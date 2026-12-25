@@ -120,10 +120,9 @@ class PreferenceRestorer(
                                             preferenceStore,
                                         )
                                     // BackupRestorer did this before it restored the library
-                                    PrivateLibraryPreferences.ENTRIES_PREF_KEY -> {}
-                                    PrivateLibraryPreferences.KEPT_PUBLIC_PREF_KEY ->
-                                        preferenceStore.getStringSet(key) += value.value -
-                                            preferenceStore.getStringSet(PrivateLibraryPreferences.ENTRIES_PREF_KEY).get()
+                                    PrivateLibraryPreferences.ENTRIES_PREF_KEY,
+                                    PrivateLibraryPreferences.KEPT_PUBLIC_PREF_KEY,
+                                    -> {}
                                     else ->
                                         // KMK <--
                                         preferenceStore.getStringSet(key).set(value.value)

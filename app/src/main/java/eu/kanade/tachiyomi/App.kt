@@ -38,6 +38,7 @@ import eu.kanade.domain.DomainModule
 import eu.kanade.domain.KMKDomainModule
 import eu.kanade.domain.SYDomainModule
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.privatelibrary.interactor.MakePrivateAutomatically
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
@@ -91,6 +92,7 @@ import org.conscrypt.Conscrypt
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
+import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
@@ -314,6 +316,13 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         // KMK -->
         privateLockJob?.cancel()
         Injekt.get<PrivateLibraryLock>().onAppOpened()
+        owner.lifecycleScope.launchIO {
+            try {
+                Injekt.get<MakePrivateAutomatically>().awaitExisting()
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e) { "Failed to look for 18+ titles" }
+            }
+        }
         // KMK <--
 
         val syncPreferences: SyncPreferences = Injekt.get()

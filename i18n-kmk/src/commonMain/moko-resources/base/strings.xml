@@ -316,7 +316,7 @@
     <string name="private_library_lock_after_1">After 1 minute</string>
     <string name="private_library_lock_after_minutes">After %1$d minutes</string>
     <string name="pref_private_library_auto_nsfw">Keep 18+ titles private</string>
-    <string name="pref_private_library_auto_nsfw_summary">Titles from 18+ sources move to Private when you add or read them</string>
+    <string name="pref_private_library_auto_nsfw_summary">Titles with 18+ tags or from adult sources go to Private. So do titles without any tags if their source has some 18+ ones.</string>
     <string name="pref_private_library_auto_sources">Always private sources</string>
     <string name="pref_private_library_auto_sources_none">None. Long-press a source in Browse to choose it.</string>
     <string name="pref_private_library_auto_sources_count">%1$d sources. Tap to change.</string>

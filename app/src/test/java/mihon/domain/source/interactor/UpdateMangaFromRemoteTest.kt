@@ -49,6 +49,7 @@ class UpdateMangaFromRemoteTest {
         coverCache = coverCache,
         libraryPreferences = mockk(relaxed = true),
         downloadManager = mockk<DownloadManager>(relaxed = true),
+        onDetailsFetched = {},
     )
 
     @Test

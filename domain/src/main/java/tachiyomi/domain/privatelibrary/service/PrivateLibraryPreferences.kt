@@ -20,8 +20,8 @@ class PrivateLibraryPreferences(
         emptySet(),
     )
 
-    /** Makes entries of 18+ sources private when they're added or read. */
-    val autoPrivateNsfw: Preference<Boolean> = preferenceStore.getBoolean("private_library_auto_nsfw", false)
+    /** Makes entries that are or may be 18+ private when they're added or read. */
+    val autoPrivateNsfw: Preference<Boolean> = preferenceStore.getBoolean("private_library_auto_nsfw", true)
 
     /** Ids of the sources whose entries become private when they're added or read. */
     val autoPrivateSources: Preference<Set<String>> = preferenceStore.getStringSet(

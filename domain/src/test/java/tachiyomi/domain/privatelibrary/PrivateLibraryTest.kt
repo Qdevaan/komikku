@@ -154,6 +154,19 @@ class PrivateLibraryTest {
         scope.cancel()
     }
 
+    @Test
+    fun `A title kept in main in a backup isn't made private by the rules on a new phone`() = runBlocking<Unit> {
+        library.restoreEntries(entries = listOf(second), keptPublic = listOf(first))
+        library.addAutomatically(listOf(manga(10, first)))
+        library.awaitIds() shouldBe setOf(20L)
+
+        // What is private on this phone stays private
+        library.restoreEntries(entries = emptyList(), keptPublic = listOf(second))
+        library.awaitIds() shouldBe setOf(20L)
+        preferences.keptPublicEntries.get() shouldBe setOf(first.serialize())
+        scope.cancel()
+    }
+
     private fun manga(id: Long, entry: PrivateEntry) = Manga.create().copy(
         id = id,
         source = entry.source,

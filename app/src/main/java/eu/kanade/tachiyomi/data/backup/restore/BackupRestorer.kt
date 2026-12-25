@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.backup.restore
 
 import android.content.Context
 import android.net.Uri
+import eu.kanade.domain.privatelibrary.interactor.MakePrivateAutomatically
 import eu.kanade.tachiyomi.data.backup.BackupDecoder
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
 import eu.kanade.tachiyomi.data.backup.models.Backup
@@ -86,10 +87,17 @@ class BackupRestorer(
     /**
      * Before anything else and whatever the options are, so private entries never show up in the main library.
      */
-    private fun restorePrivateEntries(backup: Backup) {
-        val restored = backup.backupPreferences.find { it.key == PrivateLibraryPreferences.ENTRIES_PREF_KEY }?.value
-        val entries = (restored as? StringSetPreferenceValue)?.value.orEmpty().mapNotNull(PrivateEntry::parse)
-        if (entries.isNotEmpty()) Injekt.get<PrivateLibrary>().restoreEntries(entries)
+    private suspend fun restorePrivateEntries(backup: Backup) {
+        fun getEntries(key: String): List<PrivateEntry> {
+            val restored = backup.backupPreferences.find { it.key == key }?.value
+            return (restored as? StringSetPreferenceValue)?.value.orEmpty().mapNotNull(PrivateEntry::parse)
+        }
+        Injekt.get<PrivateLibrary>().restoreEntries(
+            entries = getEntries(PrivateLibraryPreferences.ENTRIES_PREF_KEY),
+            keptPublic = getEntries(PrivateLibraryPreferences.KEPT_PUBLIC_PREF_KEY),
+        )
+        // The backup can be from another app, or older than the private library
+        Injekt.get<MakePrivateAutomatically>().awaitBackup(backup.backupManga.map { it.getMangaImpl() })
 
         notifier.hideTitles = Injekt.get<PrivateLibraryPreferences>().entries.get().isNotEmpty()
     }

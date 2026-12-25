@@ -26,7 +26,7 @@ class UpdateManga(
     suspend fun awaitAll(mangaUpdates: List<MangaUpdate>): Boolean {
         // KMK -->
         // Used by migrations, which keep an entry in the library it was in
-        makePrivateAutomatically.awaitSourceRules(mangaUpdates.filter { it.favorite == true }.map { it.id })
+        makePrivateAutomatically.awaitRules(mangaUpdates.filter { it.favorite == true }.map { it.id })
         // KMK <--
         return mangaRepository.updateAll(mangaUpdates)
     }
@@ -63,7 +63,7 @@ class UpdateManga(
         // KMK -->
         if (favorite) {
             if (isSync) {
-                makePrivateAutomatically.awaitSourceRules(listOf(mangaId))
+                makePrivateAutomatically.awaitRules(listOf(mangaId))
             } else {
                 makePrivateAutomatically.await(mangaId)
             }

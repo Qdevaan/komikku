@@ -170,10 +170,13 @@ class BackupCreator(
     internal fun backupAppPreferences(options: BackupOptions): List<BackupPreference> {
         // KMK -->
         if (!options.appSettings) {
-            // The entries need this list with them, or a restore would put the private ones in the main library
+            // The entries need these lists with them, or a restore would put the private ones in the main library
             if (!options.libraryEntries) return emptyList()
             return preferenceBackupCreator.createApp(includePrivatePreferences = false)
-                .filter { it.key == PrivateLibraryPreferences.ENTRIES_PREF_KEY }
+                .filter {
+                    it.key == PrivateLibraryPreferences.ENTRIES_PREF_KEY ||
+                        it.key == PrivateLibraryPreferences.KEPT_PUBLIC_PREF_KEY
+                }
         }
         // KMK <--
 

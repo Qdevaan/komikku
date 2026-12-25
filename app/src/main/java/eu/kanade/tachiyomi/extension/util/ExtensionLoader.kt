@@ -63,6 +63,11 @@ internal object ExtensionLoader {
     private const val METADATA_EXTENSION_LIB = "tachiyomix.extensionLib"
     private const val METADATA_CONTENT_WARNING = "tachiyomix.contentWarning"
 
+    // KMK -->
+    /** 0 is safe and 1 is mixed. */
+    private const val CONTENT_WARNING_NSFW = 2
+    // KMK <--
+
     private val SUPPORTED_LIB_VERSIONS = listOf(1.4, 1.6)
 
     @Suppress("DEPRECATION")
@@ -386,6 +391,7 @@ internal object ExtensionLoader {
             storeName = stores.firstOrNull { store ->
                 signatures.all { it == store.signingKey }
             }?.label,
+            isAdultOnly = appInfo.metaData.getInt(METADATA_CONTENT_WARNING) >= CONTENT_WARNING_NSFW,
             // KMK <--
         )
         return LoadResult.Success(extension)

@@ -140,9 +140,12 @@ class PrivateLibrary(
      * Adds the entries of a backup or another phone. The user's choices on this phone win: what was moved to the main
      * library stays there, and what is private stays private.
      */
-    fun restoreEntries(entries: Collection<PrivateEntry>) {
+    fun restoreEntries(entries: Collection<PrivateEntry>, keptPublic: Collection<PrivateEntry> = emptyList()) {
         val values = entries.mapTo(HashSet(), PrivateEntry::serialize)
+        val keptPublicValues = keptPublic.mapTo(HashSet(), PrivateEntry::serialize)
         synchronized(this) {
+            val newKeptPublic = keptPublicValues - preferences.entries.get()
+            preferences.keptPublicEntries.set(preferences.keptPublicEntries.get() + newKeptPublic)
             val newEntries = values - preferences.keptPublicEntries.get()
             preferences.entries.set(preferences.entries.get() + newEntries)
         }

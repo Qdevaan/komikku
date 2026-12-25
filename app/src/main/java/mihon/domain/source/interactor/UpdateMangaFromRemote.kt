@@ -32,6 +32,10 @@ class UpdateMangaFromRemote(
     private val coverCache: CoverCache,
     private val libraryPreferences: LibraryPreferences,
     private val downloadManager: DownloadManager,
+    // KMK -->
+    /** Called for entries in the library. Their new tags may show that they're 18+. */
+    private val onDetailsFetched: (Manga) -> Unit,
+    // KMK <--
 ) {
     /**
      * @param manualFetch Default: `false`. If `true`, it will update cover's last modified date & fetchInterval.
@@ -145,6 +149,7 @@ class UpdateMangaFromRemote(
                 }
                 val updatedManga = mangaRepository.getMangaById(manga.id)
                 // KMK -->
+                if (fetchDetails && updatedManga.favorite) onDetailsFetched(updatedManga)
                 RemoteMangaUpdate(manga = updatedManga, newChapters = newChapters)
             }
             Result.success(updateResult)

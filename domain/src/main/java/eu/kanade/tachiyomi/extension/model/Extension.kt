@@ -43,6 +43,10 @@ sealed class Extension {
         // SY -->
         val isRedundant: Boolean = false,
         // SY <--
+        // KMK -->
+        /** While [isNsfw] is also true for sources that only have some 18+ titles. */
+        val isAdultOnly: Boolean = false,
+        // KMK <--
     ) : Extension()
 
     data class Available(
