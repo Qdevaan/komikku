@@ -18,14 +18,15 @@ class UpdateManga(
 
     suspend fun await(mangaUpdate: MangaUpdate): Boolean {
         // KMK -->
-        if (mangaUpdate.favorite == true) makePrivateAutomatically.await(listOf(mangaUpdate.id))
+        if (mangaUpdate.favorite == true) makePrivateAutomatically.await(mangaUpdate.id)
         // KMK <--
         return mangaRepository.update(mangaUpdate)
     }
 
     suspend fun awaitAll(mangaUpdates: List<MangaUpdate>): Boolean {
         // KMK -->
-        makePrivateAutomatically.await(mangaUpdates.filter { it.favorite == true }.map { it.id })
+        // Used by migrations, which keep an entry in the library it was in
+        makePrivateAutomatically.awaitSourceRules(mangaUpdates.filter { it.favorite == true }.map { it.id })
         // KMK <--
         return mangaRepository.updateAll(mangaUpdates)
     }
@@ -48,13 +49,25 @@ class UpdateManga(
         return mangaRepository.update(MangaUpdate(id = mangaId, coverLastModified = Instant.now().toEpochMilli()))
     }
 
-    suspend fun awaitUpdateFavorite(mangaId: Long, favorite: Boolean): Boolean {
+    suspend fun awaitUpdateFavorite(
+        mangaId: Long,
+        favorite: Boolean,
+        // KMK -->
+        isSync: Boolean = false,
+        // KMK <--
+    ): Boolean {
         val dateAdded = when (favorite) {
             true -> Instant.now().toEpochMilli()
             false -> 0
         }
         // KMK -->
-        if (favorite) makePrivateAutomatically.await(listOf(mangaId))
+        if (favorite) {
+            if (isSync) {
+                makePrivateAutomatically.awaitSourceRules(listOf(mangaId))
+            } else {
+                makePrivateAutomatically.await(mangaId)
+            }
+        }
         // KMK <--
         return mangaRepository.update(
             MangaUpdate(id = mangaId, favorite = favorite, dateAdded = dateAdded),

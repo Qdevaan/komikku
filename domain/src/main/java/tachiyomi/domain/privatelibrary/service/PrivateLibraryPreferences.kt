@@ -29,6 +29,8 @@ class PrivateLibraryPreferences(
         emptySet(),
     )
 
+    val shakeToHide: Preference<Boolean> = preferenceStore.getBoolean("private_library_shake_to_hide", true)
+
     // App state keys are never written to backups
 
     /** Minutes that the private library stays unlocked after leaving the app. */

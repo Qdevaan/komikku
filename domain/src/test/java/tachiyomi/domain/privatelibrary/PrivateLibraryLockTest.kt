@@ -32,6 +32,41 @@ class PrivateLibraryLockTest {
     }
 
     @Test
+    fun `Private mode needs the open tab and the password, and every lock goes back to Main`() {
+        lock.setTabOpen(true)
+        lock.isInPrivateMode() shouldBe false
+        lock.createPassword("secret")
+        lock.isInPrivateMode() shouldBe true
+
+        lock.setTabOpen(false)
+        lock.isInPrivateMode() shouldBe false
+        lock.isUnlocked.value shouldBe true
+
+        lock.setTabOpen(true)
+        lock.onAppClosed()
+        lock.onAppOpened()
+        lock.isTabOpen.value shouldBe false
+        lock.isInPrivateMode() shouldBe false
+    }
+
+    @Test
+    fun `With a delay, private mode only survives a short break`() {
+        preferences.lockDelayMinutes.set(1)
+        lock.createPassword("secret")
+        lock.setTabOpen(true)
+        lock.onAppClosed()
+        elapsed += 30_000
+        lock.onAppOpened()
+        lock.isInPrivateMode() shouldBe true
+
+        lock.onAppClosed()
+        elapsed += 60_000
+        lock.onAppOpened()
+        lock.isInPrivateMode() shouldBe false
+        lock.isTabOpen.value shouldBe false
+    }
+
+    @Test
     fun `Only the right password unlocks`() {
         lock.createPassword("secret")
         lock.lock()

@@ -1,9 +1,12 @@
 package tachiyomi.domain.privatelibrary.service
 
 import android.os.SystemClock
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
  * Password and lock state of the private library. It's always locked when the app starts.
@@ -28,6 +31,17 @@ class PrivateLibraryLock(
      * anything allowed until the next lock ends even if it was locked already.
      */
     val lockCount: StateFlow<Int> = _lockCount.asStateFlow()
+
+    private val _isTabOpen = MutableStateFlow(false)
+
+    /** Whether the Private tab is chosen, in the library and the history alike. Every [lock] goes back to Main. */
+    val isTabOpen: StateFlow<Boolean> = _isTabOpen.asStateFlow()
+
+    /** In private mode, titles that are new to the user become private when they're added or read. */
+    val isPrivateMode: Flow<Boolean> = combine(isTabOpen, isUnlocked) { isTabOpen, isUnlocked ->
+        isTabOpen && isUnlocked
+    }
+        .distinctUntilChanged()
 
     /** When the app was closed, or null while it's open. */
     private var closedAt: Long? = null
@@ -75,10 +89,17 @@ class PrivateLibraryLock(
         return true
     }
 
+    fun setTabOpen(isOpen: Boolean) {
+        _isTabOpen.value = isOpen
+    }
+
+    fun isInPrivateMode(): Boolean = isTabOpen.value && isUnlocked.value
+
     fun lock() {
         synchronized(this) {
-            _lockCount.value++
+            _isTabOpen.value = false
             _isUnlocked.value = false
+            _lockCount.value++
         }
     }
 

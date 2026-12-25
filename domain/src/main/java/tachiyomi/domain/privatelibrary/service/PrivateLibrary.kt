@@ -76,6 +76,14 @@ class PrivateLibrary(
             .distinctUntilChanged()
     }
 
+    /** Whether a [PrivateLibraryLock.lock] would close anything. */
+    fun subscribeIsAnythingOpen(): Flow<Boolean> {
+        return combine(lock.isUnlocked, lock.lockCount, openedIds) { isUnlocked, lockCount, openedIds ->
+            isUnlocked || lockCount in openedIds.values
+        }
+            .distinctUntilChanged()
+    }
+
     fun getAccess(mangaId: Long): PrivateAccess {
         val ids = mangaIds.value ?: return PrivateAccess.LOADING
         val isOpen = lock.isUnlocked.value || openedIds.value[mangaId] == lock.lockCount.value

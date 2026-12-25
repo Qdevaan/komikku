@@ -94,6 +94,13 @@ class PrivateLibrarySettingsScreen : Screen() {
                     entries = delayNames,
                     onValueChange = preferences.lockDelayMinutes::set,
                 )
+                val shakeToHide by preferences.shakeToHide.collectAsState()
+                SwitchPreferenceWidget(
+                    title = stringResource(KMR.strings.pref_private_library_shake),
+                    subtitle = stringResource(KMR.strings.pref_private_library_shake_summary),
+                    checked = shakeToHide,
+                    onCheckedChanged = preferences.shakeToHide::set,
+                )
                 AutomaticRules(preferences)
                 TextPreferenceWidget(
                     title = stringResource(KMR.strings.pref_private_library_change_password),

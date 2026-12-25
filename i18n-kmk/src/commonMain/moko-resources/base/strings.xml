@@ -255,7 +255,7 @@
     <string name="moved_to_private">Moved to Private</string>
     <string name="moved_to_main">Moved to Main</string>
     <string name="private_entry">Private entry</string>
-    <string name="private_library_empty">Nothing private yet. Long-press an entry in Main, then choose More → Move to Private.</string>
+    <string name="private_library_empty">Nothing private yet. While this tab is open, titles you add or read go here. To move one, long-press it in Main and choose More → Move to Private.</string>
     <string name="private_history_empty">Nothing read from your private entries yet</string>
     <string name="private_library_locked">This entry is private. Unlock the private library first.</string>
     <string name="private_library_set_password_first">Set a password for the private library first</string>
@@ -325,6 +325,12 @@
     <string name="private_library_moved_count">%1$d titles moved to Private</string>
     <string name="action_source_always_private">Always private</string>
     <string name="action_source_stop_always_private">Stop keeping it private</string>
+
+    <!-- Private mode and quick hide -->
+    <string name="private_mode_banner">Private mode · Tap to hide</string>
+    <string name="action_quick_hide">Hide and lock</string>
+    <string name="pref_private_library_shake">Shake to hide</string>
+    <string name="pref_private_library_shake_summary">Locks the private library and goes back to Main</string>
 
     <!-- Encrypted backups -->
     <string name="pref_backup_encryption">Encrypt backups</string>

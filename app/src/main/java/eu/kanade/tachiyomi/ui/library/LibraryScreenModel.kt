@@ -430,10 +430,15 @@ class LibraryScreenModel(
             }
             .launchIn(screenModelScope)
 
-        privateLibraryLock.isUnlocked
-            .onEach { isUnlocked ->
+        privateLibraryLock.isTabOpen
+            .onEach { showPrivate ->
+                lastSelection = null
                 mutableState.update { state ->
-                    if (isUnlocked || !state.showPrivate) state else state.withoutOpenItems()
+                    if (state.showPrivate == showPrivate) {
+                        state
+                    } else {
+                        state.withoutOpenItems().copy(showPrivate = showPrivate)
+                    }
                 }
             }
             .launchIn(screenModelScope)
@@ -822,12 +827,7 @@ class LibraryScreenModel(
 
     fun hasPrivatePassword(): Boolean = privateLibraryLock.hasPassword()
 
-    fun setShowPrivate(showPrivate: Boolean) {
-        lastSelection = null
-        mutableState.update { state ->
-            if (state.showPrivate == showPrivate) state else state.withoutOpenItems().copy(showPrivate = showPrivate)
-        }
-    }
+    fun setShowPrivate(showPrivate: Boolean) = privateLibraryLock.setTabOpen(showPrivate)
 
     /**
      * Moves the selected entries to the other tab.

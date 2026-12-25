@@ -374,6 +374,9 @@ class FavoritesSyncHelper(val context: Context) {
                 forceSource = exh,
                 throttleFunc = throttleManager::throttle,
                 retry = 3,
+                // KMK -->
+                isSync = true,
+                // KMK <--
             )
 
             if (result is GalleryAddEvent.Fail) {

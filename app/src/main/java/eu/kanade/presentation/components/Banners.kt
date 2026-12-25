@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +33,7 @@ import androidx.compose.ui.util.fastMap
 import androidx.compose.ui.util.fastMaxBy
 import dev.icerock.moko.resources.StringResource
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.i18n.stringResource
 import java.math.RoundingMode
 import java.text.NumberFormat
@@ -89,6 +91,8 @@ fun AppStateBanners(
     modifier: Modifier = Modifier,
     // KMK -->
     progress: Float? = null,
+    privateMode: Boolean = false,
+    onClickPrivateMode: () -> Unit = {},
     // KMK <--
 ) {
     val density = LocalDensity.current
@@ -143,13 +147,16 @@ fun AppStateBanners(
 
         val incognitoPlaceable = subcompose(2) {
             AnimatedVisibility(
-                visible = incognitoMode,
+                visible = incognitoMode /* KMK --> */ || privateMode /* KMK <-- */,
                 enter = expandVertically(),
                 exit = shrinkVertically(),
             ) {
                 val top = (mainInsetsTop - indexingHeight - downloadedOnlyHeight).coerceAtLeast(0)
                 IncognitoModeBanner(
                     modifier = Modifier.windowInsetsPadding(WindowInsets(top = top)),
+                    // KMK -->
+                    onClickPrivateMode = onClickPrivateMode.takeIf { privateMode },
+                    // KMK <--
                 )
             }
         }.fastMap { it.measure(constraints) }
@@ -185,11 +192,25 @@ private fun DownloadedOnlyModeBanner(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun IncognitoModeBanner(modifier: Modifier = Modifier) {
+private fun IncognitoModeBanner(
+    modifier: Modifier = Modifier,
+    // KMK -->
+    onClickPrivateMode: (() -> Unit)? = null,
+    // KMK <--
+) {
     Text(
-        text = stringResource(MR.strings.pref_incognito_mode),
+        // KMK -->
+        text = if (onClickPrivateMode != null) {
+            stringResource(KMR.strings.private_mode_banner)
+        } else {
+            stringResource(MR.strings.pref_incognito_mode)
+        },
+        // KMK <--
         modifier = Modifier
             .background(IncognitoModeBannerBackgroundColor)
+            // KMK -->
+            .clickable(enabled = onClickPrivateMode != null) { onClickPrivateMode?.invoke() }
+            // KMK <--
             .fillMaxWidth()
             .padding(4.dp)
             .then(modifier),

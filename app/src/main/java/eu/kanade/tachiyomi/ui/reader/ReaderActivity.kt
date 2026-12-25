@@ -66,6 +66,7 @@ import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.domain.manga.model.readingMode
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.presentation.privatelibrary.hidePrivateLibraryOnShake
 import eu.kanade.presentation.reader.ChapterListDialog
 import eu.kanade.presentation.reader.DisplayRefreshHost
 import eu.kanade.presentation.reader.OrientationSelectDialog
@@ -143,6 +144,7 @@ import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.domain.privatelibrary.model.PrivateAccess
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
@@ -283,6 +285,8 @@ class ReaderActivity : BaseActivity() {
             .launchIn(lifecycleScope)
 
         // KMK -->
+        hidePrivateLibraryOnShake()
+
         // Finish when the private library locks, i.e. when leaving the app
         viewModel.state
             .mapNotNull { it.manga?.id }
@@ -710,6 +714,11 @@ class ReaderActivity : BaseActivity() {
         }
         // SY <--
 
+        // KMK -->
+        val privateIds by remember { privateLibrary.subscribeIds() }.collectAsState(emptySet())
+        val isPrivate = state.manga?.id in privateIds
+        // KMK <--
+
         ReaderAppBars(
             visible = state.menuVisible,
 
@@ -719,6 +728,9 @@ class ReaderActivity : BaseActivity() {
             onClickTopAppBar = ::openMangaScreen,
             bookmarked = state.bookmarked,
             onToggleBookmarked = viewModel::toggleChapterBookmark,
+            // KMK -->
+            onQuickHide = Injekt.get<PrivateLibraryLock>()::lock.takeIf { isPrivate },
+            // KMK <--
             onOpenInWebView = ::openChapterInWebView.takeIf { isHttpSource },
             onOpenInBrowser = ::openChapterInBrowser.takeIf { isHttpSource },
             onShare = ::shareChapter.takeIf { isHttpSource },

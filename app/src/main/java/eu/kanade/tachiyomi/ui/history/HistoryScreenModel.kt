@@ -145,10 +145,14 @@ class HistoryScreenModel(
             }
             .launchIn(screenModelScope)
 
-        privateLibraryLock.isUnlocked
-            .onEach { isUnlocked ->
+        privateLibraryLock.isTabOpen
+            .onEach { showPrivate ->
                 mutableState.update { state ->
-                    if (isUnlocked || !state.showPrivate) state else state.withoutOpenItems()
+                    if (state.showPrivate == showPrivate) {
+                        state
+                    } else {
+                        state.withoutOpenItems().copy(showPrivate = showPrivate, isLoading = true)
+                    }
                 }
             }
             .launchIn(screenModelScope)
@@ -158,15 +162,7 @@ class HistoryScreenModel(
     // KMK -->
     val isPrivateUnlocked = privateLibraryLock.isUnlocked
 
-    fun setShowPrivate(showPrivate: Boolean) {
-        mutableState.update { state ->
-            if (state.showPrivate == showPrivate) {
-                state
-            } else {
-                state.withoutOpenItems().copy(showPrivate = showPrivate, isLoading = true)
-            }
-        }
-    }
+    fun setShowPrivate(showPrivate: Boolean) = privateLibraryLock.setTabOpen(showPrivate)
 
     /** Closes everything that could still show an entry of the tab that is being left or locked. */
     private fun State.withoutOpenItems() = copy(

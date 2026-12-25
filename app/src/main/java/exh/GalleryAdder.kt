@@ -63,6 +63,9 @@ class GalleryAdder(
         forceSource: UrlImportableSource? = null,
         throttleFunc: suspend () -> Unit = {},
         retry: Int = 1,
+        // KMK -->
+        isSync: Boolean = false,
+        // KMK <--
     ): GalleryAddEvent {
         logger()?.d(context.stringResource(SYMR.strings.gallery_adder_importing_gallery, url, fav.toString(), forceSource?.toString().orEmpty()))
         try {
@@ -153,7 +156,7 @@ class GalleryAdder(
             }
 
             if (fav) {
-                updateManga.awaitUpdateFavorite(manga.id, true)
+                updateManga.awaitUpdateFavorite(manga.id, true/* KMK --> */, isSync/* KMK <-- */)
                 manga = manga.copy(favorite = true)
             }
 

@@ -71,6 +71,7 @@ import eu.kanade.presentation.more.settings.screen.about.AboutScreen.Companion.g
 import eu.kanade.presentation.more.settings.screen.about.WhatsNewDialog
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.presentation.more.settings.screen.data.RestoreBackupScreen
+import eu.kanade.presentation.privatelibrary.hidePrivateLibraryOnShake
 import eu.kanade.presentation.util.AssistContentScreen
 import eu.kanade.presentation.util.DefaultNavigatorScreenTransition
 import eu.kanade.tachiyomi.BuildConfig
@@ -130,6 +131,8 @@ import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
 import tachiyomi.domain.release.interactor.GetApplicationRelease
 import tachiyomi.domain.release.model.Release
 import tachiyomi.i18n.MR
@@ -156,6 +159,8 @@ class MainActivity : BaseActivity() {
     private val backupRestoreStatus: BackupRestoreStatus by injectLazy()
     private val syncStatus: SyncStatus by injectLazy()
     private val libraryUpdateStatus: LibraryUpdateStatus by injectLazy()
+    private val privateLibrary: PrivateLibrary by injectLazy()
+    private val privateLibraryLock: PrivateLibraryLock by injectLazy()
     // KMK <--
 
     private val downloadCache: DownloadCache by injectLazy()
@@ -222,6 +227,10 @@ class MainActivity : BaseActivity() {
         val hasDebugOverlay = (isDebugBuildType || BuildConfig.BUILD_TYPE == "releaseTest")
         // SY <--
 
+        // KMK -->
+        hidePrivateLibraryOnShake()
+        // KMK <--
+
         setComposeContent {
             val context = LocalContext.current
 
@@ -241,6 +250,7 @@ class MainActivity : BaseActivity() {
             val restoringProgress by backupRestoreStatus.progress.collectAsState()
             val syncingProgress by syncStatus.progress.collectAsState()
             val updatingProgress by libraryUpdateStatus.progress.collectAsState()
+            val privateMode by privateLibraryLock.isPrivateMode.collectAsState(initial = false)
             // KMK <--
 
             val isSystemInDarkTheme = isSystemInDarkTheme()
@@ -252,7 +262,7 @@ class MainActivity : BaseActivity() {
                 // KMK <--
                 indexing -> IndexingBannerBackgroundColor
                 downloadOnly -> DownloadedOnlyBannerBackgroundColor
-                incognito -> IncognitoModeBannerBackgroundColor
+                incognito /* KMK --> */ || privateMode /* KMK <-- */ -> IncognitoModeBannerBackgroundColor
                 else -> MaterialTheme.colorScheme.surface
             }
             LaunchedEffect(isSystemInDarkTheme, statusBarBackgroundColor) {
@@ -339,6 +349,8 @@ class MainActivity : BaseActivity() {
                             progress = updatingProgress.takeIf { updating }
                                 ?: syncingProgress.takeIf { syncing }
                                 ?: restoringProgress.takeIf { restoring },
+                            privateMode = privateMode,
+                            onClickPrivateMode = privateLibraryLock::lock,
                             // KMK <--
                             modifier = Modifier.windowInsetsPadding(scaffoldInsets),
                         )
@@ -410,6 +422,22 @@ class MainActivity : BaseActivity() {
                 HandleOnNewIntent(context = context, navigator = navigator)
 
                 // KMK -->
+                // Leave private entries, and everything opened in private mode, when the private library locks
+                LaunchedEffect(navigator) {
+                    privateLibraryLock.isPrivateMode
+                        .drop(1)
+                        .filter { !it }
+                        .onEach { navigator.popUntilRoot() }
+                        .launchIn(this)
+
+                    privateLibraryLock.lockCount
+                        .drop(1)
+                        .filter {
+                            navigator.items.any { it is MangaScreen && privateLibrary.isPrivateOrUnknown(it.mangaId) }
+                        }
+                        .onEach { navigator.popUntilRoot() }
+                        .launchIn(this)
+                }
                 RearmJobs()
                 // KMK <--
                 CheckForUpdates(

@@ -9,7 +9,8 @@ import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
 import tachiyomi.domain.privatelibrary.service.PrivateLibraryPreferences
 
 /**
- * Makes entries private because of their source: 18+ ones or the ones chosen by the user.
+ * Makes entries private because of their source (18+ ones or the ones chosen by the user), or because they're added or
+ * read in private mode.
  */
 class MakePrivateAutomatically(
     private val privateLibrary: PrivateLibrary,
@@ -25,15 +26,30 @@ class MakePrivateAutomatically(
      * @param parts The entries merged into [manga]. It becomes private if one of them has to be.
      */
     fun await(manga: Manga, parts: Collection<Manga> = emptyList()) {
+        // Titles that are in the main library already stay there
+        if (lock.isInPrivateMode() && !manga.favorite) {
+            privateLibrary.add(listOf(manga))
+            return
+        }
+        awaitSourceRules(manga, parts)
+    }
+
+    /** Like [await], but for entries that weren't added by hand, e.g. by a sync. Private mode doesn't apply to them. */
+    fun awaitSourceRules(manga: Manga, parts: Collection<Manga> = emptyList()) {
         val privateSourceIds = getPrivateSourceIds()
         if (manga.source in privateSourceIds || parts.any { it.source in privateSourceIds }) {
             privateLibrary.addAutomatically(manga)
         }
     }
 
-    suspend fun await(mangaIds: Collection<Long>) {
+    suspend fun await(mangaId: Long) {
+        if (!lock.isInPrivateMode() && getPrivateSourceIds().isEmpty()) return
+        await(mangaRepository.getMangaById(mangaId))
+    }
+
+    suspend fun awaitSourceRules(mangaIds: Collection<Long>) {
         if (getPrivateSourceIds().isEmpty()) return
-        mangaIds.forEach { await(mangaRepository.getMangaById(it)) }
+        mangaIds.forEach { awaitSourceRules(mangaRepository.getMangaById(it)) }
     }
 
     /**

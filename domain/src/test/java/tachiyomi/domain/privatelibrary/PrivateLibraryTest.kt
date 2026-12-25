@@ -140,6 +140,20 @@ class PrivateLibraryTest {
         scope.cancel()
     }
 
+    @Test
+    fun `Quick hide is needed while unlocked or while a title that became private is open`() = runBlocking<Unit> {
+        library.subscribeIsAnythingOpen().first() shouldBe false
+        library.addAutomatically(manga(10, first))
+        library.subscribeIsAnythingOpen().first() shouldBe true
+        lock.lock()
+        library.subscribeIsAnythingOpen().first() shouldBe false
+        library.getAccess(10) shouldBe PrivateAccess.LOCKED
+
+        lock.createPassword("secret")
+        library.subscribeIsAnythingOpen().first() shouldBe true
+        scope.cancel()
+    }
+
     private fun manga(id: Long, entry: PrivateEntry) = Manga.create().copy(
         id = id,
         source = entry.source,

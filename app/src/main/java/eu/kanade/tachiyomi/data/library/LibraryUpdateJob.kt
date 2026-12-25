@@ -628,11 +628,11 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                     )
                     // KMK -->
                     // It's inserted straight into the library, which skips the check in UpdateManga
-                    Injekt.get<MakePrivateAutomatically>().await(dbManga)
+                    Injekt.get<MakePrivateAutomatically>().awaitSourceRules(dbManga)
                     refreshCover = true
                     // KMK <--
                 } else if (!dbManga.favorite) {
-                    updateManga.awaitUpdateFavorite(dbManga.id, true)
+                    updateManga.awaitUpdateFavorite(dbManga.id, true/* KMK --> */, isSync = true/* KMK <-- */)
                 }
 
                 // KMK -->
