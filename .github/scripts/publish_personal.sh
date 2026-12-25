@@ -8,15 +8,15 @@ apk="$1"
 # The app compares this with the commit count it was built from
 tag="r$(git rev-list --count HEAD)"
 previous=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // empty')
-start=$(cat .github/komikku-version)
+mapfile -t start < .github/komikku-version
 if [ -n "$previous" ] && git merge-base --is-ancestor "$previous" HEAD; then
-  start="$previous"
+  start=("$previous")
 fi
 
 if gh release view "$tag" > /dev/null 2>&1; then
   gh release upload "$tag" "$apk" --clobber
 else
-  git log --no-merges --format='- %s' "$start..HEAD" > "$RUNNER_TEMP/notes.md"
+  git log --no-merges --format='- %s' HEAD --not "${start[@]}" > "$RUNNER_TEMP/notes.md"
   gh release create "$tag" "$apk" --target "$(git rev-parse HEAD)" --title "Personal $tag" --latest \
     --notes-file "$RUNNER_TEMP/notes.md"
 fi
