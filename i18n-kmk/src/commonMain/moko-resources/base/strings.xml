@@ -319,6 +319,14 @@
     <string name="pref_private_library_lock_downloads_no_password">Private titles can\'t be downloaded yet: set the CBZ archive password in Security and privacy first</string>
     <string name="private_library_lock_downloads_failed">Not downloaded: this title needs a CBZ archive password, but none is set</string>
 
+    <!-- Free up space -->
+    <string name="free_up_space">Free up space</string>
+    <string name="free_up_space_summary">See which titles use the most storage and delete their read chapters</string>
+    <string name="free_up_space_loading">Measured %1$d of %2$d titles</string>
+    <string name="free_up_space_title">%1$s · %2$d downloaded, %3$d read</string>
+    <string name="free_up_space_delete">Delete %1$d read chapters</string>
+    <string name="free_up_space_confirm">This deletes the downloads of %1$d read chapters from %2$d titles. Your progress and bookmarked chapters are kept.</string>
+
     <!-- Install all extensions -->
     <string name="action_install_all_extensions">Install all extensions</string>
     <string name="bulk_install_count">%1$d extensions will be installed</string>

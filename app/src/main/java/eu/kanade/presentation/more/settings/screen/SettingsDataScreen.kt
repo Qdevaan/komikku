@@ -72,6 +72,7 @@ import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.sync.SyncManager
 import eu.kanade.tachiyomi.data.sync.service.GoogleDriveService
 import eu.kanade.tachiyomi.data.sync.service.GoogleDriveSyncService
+import eu.kanade.tachiyomi.ui.setting.storage.TitleStorageScreen
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.persistentListOf
@@ -453,6 +454,17 @@ object SettingsDataScreen : SearchableSettings {
                         },
                     )
                 },
+
+                // KMK -->
+                run {
+                    val navigator = LocalNavigator.currentOrThrow
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(KMR.strings.free_up_space),
+                        subtitle = stringResource(KMR.strings.free_up_space_summary),
+                        onClick = { navigator.push(TitleStorageScreen()) },
+                    )
+                },
+                // KMK <--
 
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_clear_chapter_cache),
