@@ -6,6 +6,7 @@ import tachiyomi.data.libraryUpdateError.LibraryUpdateErrorRepositoryImpl
 import tachiyomi.data.libraryUpdateError.LibraryUpdateErrorWithRelationsRepositoryImpl
 import tachiyomi.data.libraryUpdateErrorMessage.LibraryUpdateErrorMessageRepositoryImpl
 import tachiyomi.data.privatelibrary.PrivateEntryRepositoryImpl
+import tachiyomi.domain.backup.service.BackupEncryption
 import tachiyomi.domain.libraryUpdateError.interactor.DeleteLibraryUpdateErrors
 import tachiyomi.domain.libraryUpdateError.interactor.GetLibraryUpdateErrorWithRelations
 import tachiyomi.domain.libraryUpdateError.interactor.GetLibraryUpdateErrors
@@ -47,6 +48,7 @@ class KMKDomainModule : InjektModule {
 
         addSingletonFactory<PrivateEntryRepository> { PrivateEntryRepositoryImpl(get()) }
         addSingletonFactory { PrivateLibraryLock(get()) }
+        addSingletonFactory { BackupEncryption(get()) }
         addSingletonFactory { PrivateLibrary(get(), get(), get()) }
         addFactory { MakePrivateAutomatically(get(), get(), get(), get(), get()) }
     }

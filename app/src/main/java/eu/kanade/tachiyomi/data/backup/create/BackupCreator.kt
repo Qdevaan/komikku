@@ -23,11 +23,14 @@ import eu.kanade.tachiyomi.data.backup.models.BackupSource
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
 import kotlinx.serialization.protobuf.ProtoBuf
 import logcat.LogPriority
+import okio.Buffer
+import okio.Sink
 import okio.buffer
 import okio.gzip
 import okio.sink
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.backup.service.BackupEncryption
 import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.manga.interactor.GetFavorites
 import tachiyomi.domain.manga.interactor.GetMergedManga
@@ -124,9 +127,13 @@ class BackupCreator(
                     // Force overwrite old file
                     (it as? FileOutputStream)?.channel?.truncate(0)
                 }
-                .sink().gzip().buffer().use {
-                    it.write(byteArray)
+                // KMK -->
+                .use {
+                    val compressed = Buffer()
+                    (compressed as Sink).gzip().buffer().use { gzip -> gzip.write(byteArray) }
+                    it.write(Injekt.get<BackupEncryption>().encryptIfEnabled(compressed.readByteArray()))
                 }
+            // KMK <--
             val fileUri = file.uri
 
             // Make sure it's a valid backup file

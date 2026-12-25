@@ -51,9 +51,11 @@ import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SettingsSecurityScreen.PasswordDialog
 import eu.kanade.presentation.more.settings.screen.data.CreateBackupScreen
 import eu.kanade.presentation.more.settings.screen.data.RestoreBackupScreen
+import eu.kanade.presentation.more.settings.screen.data.SetBackupPasswordDialog
 import eu.kanade.presentation.more.settings.screen.data.StorageInfo
 import eu.kanade.presentation.more.settings.screen.data.SyncSettingsSelector
 import eu.kanade.presentation.more.settings.screen.data.SyncTriggerOptionsScreen
+import eu.kanade.presentation.more.settings.screen.data.TurnOffBackupPasswordDialog
 import eu.kanade.presentation.more.settings.widget.BasePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.EditTextPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.PrefsHorizontalPadding
@@ -82,6 +84,7 @@ import tachiyomi.core.common.storage.displayablePath
 import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.backup.service.BackupEncryption
 import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetFavorites
@@ -239,6 +242,21 @@ object SettingsDataScreen : SearchableSettings {
 
         val lastAutoBackup by backupPreferences.lastAutoBackupTimestamp.collectAsState()
 
+        // KMK -->
+        val backupKey by backupPreferences.backupKey.collectAsState()
+        var showBackupPassword by remember { mutableStateOf(false) }
+        if (showBackupPassword) {
+            val encryption = remember { Injekt.get<BackupEncryption>() }
+            // Don't switch dialogs while the one that is open turns encryption on or off
+            val wasEncrypted = remember { backupKey.isNotEmpty() }
+            if (wasEncrypted) {
+                TurnOffBackupPasswordDialog(encryption, onDismissRequest = { showBackupPassword = false })
+            } else {
+                SetBackupPasswordDialog(encryption, onDismissRequest = { showBackupPassword = false })
+            }
+        }
+        // KMK <--
+
         val chooseBackup = rememberLauncherForActivityResult(
             object : ActivityResultContracts.GetContent() {
                 override fun createIntent(context: Context, input: String): Intent {
@@ -326,6 +344,15 @@ object SettingsDataScreen : SearchableSettings {
                         stringResource(MR.strings.last_auto_backup_info, relativeTimeSpanString(lastAutoBackup)),
                 ),
                 // KMK -->
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(KMR.strings.pref_backup_encryption),
+                    subtitle = if (backupKey.isEmpty()) {
+                        stringResource(KMR.strings.pref_backup_encryption_off)
+                    } else {
+                        stringResource(KMR.strings.pref_backup_encryption_on)
+                    },
+                    onClick = { showBackupPassword = true },
+                ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = backupPreferences.showRestoringProgressBanner,
                     title = stringResource(KMR.strings.pref_show_restoring_progress_banner),

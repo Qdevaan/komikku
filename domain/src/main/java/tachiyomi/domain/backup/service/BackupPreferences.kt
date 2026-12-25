@@ -19,5 +19,11 @@ class BackupPreferences(
         Preference.appStateKey("pref_show_restoring_progress_banner_key"),
         true,
     )
+
+    /** Key of [BackupEncryption], empty while encryption is turned off. */
+    val backupKey: Preference<String> = preferenceStore.getString(
+        Preference.appStateKey("backup_encryption_key"),
+        "",
+    )
     // KMK <--
 }

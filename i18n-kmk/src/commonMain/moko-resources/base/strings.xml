@@ -325,4 +325,14 @@
     <string name="private_library_moved_count">%1$d titles moved to Private</string>
     <string name="action_source_always_private">Always private</string>
     <string name="action_source_stop_always_private">Stop keeping it private</string>
+
+    <!-- Encrypted backups -->
+    <string name="pref_backup_encryption">Encrypt backups</string>
+    <string name="pref_backup_encryption_on">On, for automatic backups too. Tap to turn off.</string>
+    <string name="pref_backup_encryption_off">Off. Anyone with the file can see your library, private titles included.</string>
+    <string name="backup_encryption_info">You need this password to restore the backups on another phone or after reinstalling. It can\'t be recovered. Other apps can\'t open encrypted backups.</string>
+    <string name="backup_encryption_turn_off">Turn off backup encryption</string>
+    <string name="backup_password_required">This backup is encrypted. Enter its password to continue.</string>
+    <string name="backup_password_wrong">Wrong password, or the file is damaged</string>
+    <string name="action_open_backup">Open backup</string>
 </resources>

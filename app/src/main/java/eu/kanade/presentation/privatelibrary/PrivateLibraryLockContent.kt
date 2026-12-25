@@ -218,9 +218,12 @@ internal fun FormError(error: String?) {
 
 private fun Modifier.formWidth() = widthIn(max = 400.dp).fillMaxWidth()
 
-internal fun Context.newPasswordError(password: String, confirmation: String): String? = when {
-    password.length < MIN_PASSWORD_LENGTH ->
-        stringResource(KMR.strings.private_library_password_too_short, MIN_PASSWORD_LENGTH)
+internal fun Context.newPasswordError(
+    password: String,
+    confirmation: String,
+    minLength: Int = MIN_PASSWORD_LENGTH,
+): String? = when {
+    password.length < minLength -> stringResource(KMR.strings.private_library_password_too_short, minLength)
     password != confirmation -> stringResource(KMR.strings.private_library_passwords_differ)
     else -> null
 }

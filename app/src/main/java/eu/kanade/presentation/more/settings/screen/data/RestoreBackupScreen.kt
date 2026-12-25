@@ -32,6 +32,8 @@ import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.backup.restore.RestoreOptions
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import kotlinx.coroutines.flow.update
+import tachiyomi.core.common.util.lang.withIOContext
+import tachiyomi.domain.backup.service.BackupEncryption
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.components.LazyColumnWithAction
@@ -39,6 +41,8 @@ import tachiyomi.presentation.core.components.SectionCard
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 
 class RestoreBackupScreen(
     private val uri: String,
@@ -50,6 +54,12 @@ class RestoreBackupScreen(
         val navigator = LocalNavigator.currentOrThrow
         val model = rememberScreenModel { RestoreBackupScreenModel(context, uri) }
         val state by model.state.collectAsState()
+
+        // KMK -->
+        if (state.needsPassword) {
+            OpenBackupDialog(onDismissRequest = navigator::pop, onOpen = model::openEncrypted)
+        }
+        // KMK <--
 
         Scaffold(
             topBar = {
@@ -193,6 +203,12 @@ private class RestoreBackupScreenModel(
         val results = try {
             BackupFileValidator(context).validate(uri)
         } catch (e: Exception) {
+            // KMK -->
+            if (e.cause is BackupEncryption.PasswordRequiredException) {
+                mutableState.update { it.copy(needsPassword = true) }
+                return
+            }
+            // KMK <--
             setError(
                 error = InvalidRestore(uri, e.message.toString()),
                 canRestore = false,
@@ -211,6 +227,16 @@ private class RestoreBackupScreenModel(
         setError(error = null, canRestore = true)
     }
 
+    // KMK -->
+    suspend fun openEncrypted(password: String): Boolean = withIOContext {
+        val file = context.contentResolver.openInputStream(uri.toUri())?.use { it.readBytes() }
+        if (file == null || !Injekt.get<BackupEncryption>().open(file, password)) return@withIOContext false
+        mutableState.update { it.copy(needsPassword = false) }
+        validate(uri.toUri())
+        true
+    }
+    // KMK <--
+
     private fun setError(error: Any?, canRestore: Boolean) {
         mutableState.update {
             it.copy(
@@ -225,6 +251,9 @@ private class RestoreBackupScreenModel(
         val error: Any? = null,
         val canRestore: Boolean = false,
         val options: RestoreOptions = RestoreOptions(),
+        // KMK -->
+        val needsPassword: Boolean = false,
+        // KMK <--
     )
 }
 
