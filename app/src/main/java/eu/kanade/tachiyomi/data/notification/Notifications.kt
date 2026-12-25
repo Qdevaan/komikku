@@ -105,6 +105,14 @@ object Notifications {
     const val ID_UPDATES_TO_EXTS = -401
     const val ID_EXTENSION_INSTALLER = -402
 
+    // KMK -->
+    /**
+     * Notification channel and id used by the reminder of the reading goal.
+     */
+    const val CHANNEL_READING_REMINDER = "reading_reminder_channel"
+    const val ID_READING_REMINDER = -1801
+    // KMK <--
+
     private val deprecatedChannels = listOf(
         "downloader_channel",
         "downloader_complete_channel",
@@ -201,6 +209,11 @@ object Notifications {
                     setGroup(GROUP_APK_UPDATES)
                     setName(context.stringResource(MR.strings.channel_ext_updates))
                 },
+                // KMK -->
+                buildNotificationChannel(CHANNEL_READING_REMINDER, IMPORTANCE_DEFAULT) {
+                    setName(context.stringResource(KMR.strings.reading_goal_reminder))
+                },
+                // KMK <--
                 // AM (DISCORD) -->
                 buildNotificationChannel(CHANNEL_DISCORD_RPC, IMPORTANCE_LOW) {
                     // KMK -->

@@ -32,6 +32,9 @@ import kotlin.time.toDuration
 fun StatsScreenContent(
     state: StatsScreenState.Success,
     paddingValues: PaddingValues,
+    // KMK -->
+    onClickReadingGoal: () -> Unit,
+    // KMK <--
 ) {
     LazyColumn(
         contentPadding = paddingValues,
@@ -40,6 +43,11 @@ fun StatsScreenContent(
         item {
             OverviewSection(state.overview)
         }
+        // KMK -->
+        item {
+            ReadingGoalSection(onClick = onClickReadingGoal)
+        }
+        // KMK <--
         item {
             TitlesStats(state.titles)
         }

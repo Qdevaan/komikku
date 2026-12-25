@@ -22,6 +22,7 @@ import tachiyomi.domain.libraryUpdateErrorMessage.repository.LibraryUpdateErrorM
 import tachiyomi.domain.privatelibrary.repository.PrivateEntryRepository
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
+import tachiyomi.domain.readinggoal.service.ReadingGoal
 import uy.kohesive.injekt.api.InjektModule
 import uy.kohesive.injekt.api.InjektRegistrar
 import uy.kohesive.injekt.api.addFactory
@@ -51,6 +52,7 @@ class KMKDomainModule : InjektModule {
         addSingletonFactory<PrivateEntryRepository> { PrivateEntryRepositoryImpl(get()) }
         addSingletonFactory { PrivateLibraryLock(get()) }
         addSingletonFactory { BackupEncryption(get()) }
+        addSingletonFactory { ReadingGoal(get()) }
         addSingletonFactory { PrivateLibrary(get(), get(), get()) }
         addSingletonFactory { PrivateDownloadHider(get(), get(), get(), get(), get(), get()) }
         addFactory {

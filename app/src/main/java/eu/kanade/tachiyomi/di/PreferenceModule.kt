@@ -19,6 +19,7 @@ import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.history.service.HistoryPreferences
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.privatelibrary.service.PrivateLibraryPreferences
+import tachiyomi.domain.readinggoal.service.ReadingGoalPreferences
 import tachiyomi.domain.storage.service.StoragePreferences
 import tachiyomi.domain.updates.service.UpdatesPreferences
 import uy.kohesive.injekt.api.InjektModule
@@ -58,6 +59,9 @@ class PreferenceModule(val app: Application) : InjektModule {
         }
         addSingletonFactory {
             PrivateLibraryPreferences(get())
+        }
+        addSingletonFactory {
+            ReadingGoalPreferences(get())
         }
         // KMK <--
         addSingletonFactory {

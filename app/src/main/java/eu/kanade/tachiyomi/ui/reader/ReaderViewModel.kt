@@ -101,12 +101,16 @@ import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.GetMergedMangaById
 import tachiyomi.domain.manga.interactor.GetMergedReferencesById
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
+import tachiyomi.domain.readinggoal.service.ReadingGoal
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.isLocal
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import uy.kohesive.injekt.injectLazy
 import java.time.Instant
 import java.util.Date
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Presenter used by the activity to perform background operations.
@@ -249,6 +253,14 @@ class ReaderViewModel @JvmOverloads constructor(
      * The time the chapter was started reading
      */
     private var chapterReadStartTime: Long? = null
+
+    // KMK -->
+    private val readingGoal: ReadingGoal by injectLazy()
+    private val privateLibrary: PrivateLibrary by injectLazy()
+
+    /** Chapters that were counted for the reading goal. The last page can be shown several times. */
+    private val countedChapterIds = ConcurrentHashMap.newKeySet<Long>()
+    // KMK <--
 
     private var chapterToDownload: Download? = null
 
@@ -868,6 +880,13 @@ class ReaderViewModel @JvmOverloads constructor(
 
     private suspend fun updateChapterProgressOnComplete(readerChapter: ReaderChapter) {
         readerChapter.chapter.read = true
+        // KMK -->
+        manga?.let {
+            if (countedChapterIds.add(readerChapter.chapter.id!!)) {
+                readingGoal.addChapter(isPrivate = privateLibrary.isPrivate(it.id))
+            }
+        }
+        // KMK <--
         // SY -->
         if (manga?.isEhBasedManga() == true) {
             viewModelScope.launchNonCancellable {
