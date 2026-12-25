@@ -65,3 +65,25 @@ jobs:
       # Last, so a failing test doesn't hold back the APK
       - name: Test the other features
         run: ./gradlew :app:testDebugUnitTest --tests "eu.kanade.tachiyomi.extension.bulk.*" --tests "eu.kanade.domain.source.model.*" --tests "eu.kanade.presentation.privatelibrary.*" --tests "eu.kanade.domain.privatelibrary.*" --tests "mihon.domain.source.interactor.UpdateMangaFromRemoteTest" --tests "eu.kanade.tachiyomi.data.download.*" --tests "eu.kanade.tachiyomi.ui.library.duplicates.*" --tests "eu.kanade.tachiyomi.ui.browse.source.health.*"
+
+  # Separate, so a formatting problem doesn't hold back the APK
+  formatting:
+    runs-on: 'ubuntu-24.04'
+    steps:
+      - name: Clone Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up JDK
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          java-version-file: .github/.java-version
+          distribution: temurin
+
+      - name: Set up gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+
+      - name: Check code format
+        run: ./gradlew spotlessCheck --continue
