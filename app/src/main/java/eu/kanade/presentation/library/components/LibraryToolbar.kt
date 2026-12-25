@@ -23,6 +23,7 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.SearchToolbar
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.i18n.stringResource
@@ -49,6 +50,9 @@ fun LibraryToolbar(
     onSearchQueryChange: (String?) -> Unit,
     scrollBehavior: TopAppBarScrollBehavior?,
     onInvalidateDownloadCache: (Context) -> Unit,
+    // KMK -->
+    onClickFindDuplicates: () -> Unit,
+    // KMK <--
 ) = when {
     selectedCount > 0 -> LibrarySelectionToolbar(
         selectedCount = selectedCount,
@@ -72,6 +76,9 @@ fun LibraryToolbar(
         // SY <--
         scrollBehavior = scrollBehavior,
         onInvalidateDownloadCache = onInvalidateDownloadCache,
+        // KMK -->
+        onClickFindDuplicates = onClickFindDuplicates,
+        // KMK <--
     )
 }
 
@@ -92,6 +99,9 @@ private fun LibraryRegularToolbar(
     // SY <--
     scrollBehavior: TopAppBarScrollBehavior?,
     onInvalidateDownloadCache: (Context) -> Unit,
+    // KMK -->
+    onClickFindDuplicates: () -> Unit,
+    // KMK <--
 ) {
     val context = LocalContext.current
     val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
@@ -144,6 +154,14 @@ private fun LibraryRegularToolbar(
                         },
                     ),
                 ).builder().apply {
+                    // KMK -->
+                    add(
+                        AppBar.OverflowAction(
+                            title = stringResource(KMR.strings.action_find_duplicates),
+                            onClick = onClickFindDuplicates,
+                        ),
+                    )
+                    // KMK <--
                     // SY -->
                     if (onClickSyncExh != null) {
                         add(

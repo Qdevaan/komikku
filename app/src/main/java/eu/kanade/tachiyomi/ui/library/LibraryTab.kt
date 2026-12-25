@@ -54,6 +54,7 @@ import eu.kanade.tachiyomi.ui.browse.source.SourcesScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
+import eu.kanade.tachiyomi.ui.library.duplicates.DuplicatesScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
@@ -198,6 +199,9 @@ data object LibraryTab : Tab {
                             Injekt.get<DownloadCache>().invalidateCache()
                             context.toast(MR.strings.download_cache_invalidated)
                         },
+                        // KMK -->
+                        onClickFindDuplicates = { navigator.push(DuplicatesScreen()) },
+                        // KMK <--
                         // For scroll overlay when no tab
                         scrollBehavior = scrollBehavior.takeIf { !state.showCategoryTabs },
                     )

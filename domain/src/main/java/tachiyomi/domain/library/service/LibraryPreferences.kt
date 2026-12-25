@@ -288,6 +288,14 @@ class LibraryPreferences(
 
     // SY <--
 
+    // KMK -->
+    /** Normalized titles that the user said aren't duplicates. */
+    val ignoredDuplicateTitles: Preference<Set<String>> = preferenceStore.getStringSet(
+        "ignored_duplicate_titles",
+        emptySet(),
+    )
+    // KMK <--
+
     companion object {
         const val DEVICE_ONLY_ON_WIFI = "wifi"
         const val DEVICE_NETWORK_NOT_METERED = "network_not_metered"

@@ -28,6 +28,7 @@ import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreenModel.Listing
 import eu.kanade.tachiyomi.ui.browse.source.feed.SourceFeedScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
+import eu.kanade.tachiyomi.ui.browse.source.health.SourceHealthScreen
 import eu.kanade.tachiyomi.util.system.toast
 import exh.ui.smartsearch.SmartSearchScreen
 import kotlinx.collections.immutable.persistentListOf
@@ -79,6 +80,14 @@ fun Screen.sourcesTab(
                             onClick = { navigator.push(SourcesFilterScreen()) },
                         ),
                     )
+                        // KMK -->
+                        .add(
+                            AppBar.OverflowAction(
+                                title = stringResource(KMR.strings.action_check_sources),
+                                onClick = { navigator.push(SourceHealthScreen()) },
+                            ),
+                        )
+                    // KMK <--
                 }
                 // Merge: find in another source
                 else -> it

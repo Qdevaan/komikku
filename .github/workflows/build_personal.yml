@@ -48,8 +48,8 @@ jobs:
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
 
-      - name: Test the private library
-        run: ./gradlew :domain:testDebugUnitTest --tests "tachiyomi.domain.privatelibrary.*"
+      - name: Test the private library and backup encryption
+        run: ./gradlew :domain:testDebugUnitTest --tests "tachiyomi.domain.privatelibrary.*" --tests "tachiyomi.domain.backup.*"
 
       - name: Build app
         run: ./gradlew assemblePreview
@@ -64,4 +64,4 @@ jobs:
 
       # Last, so a failing test doesn't hold back the APK
       - name: Test the other features
-        run: ./gradlew :app:testDebugUnitTest --tests "eu.kanade.tachiyomi.extension.bulk.*" --tests "eu.kanade.domain.source.model.*" --tests "eu.kanade.tachiyomi.data.download.*"
+        run: ./gradlew :app:testDebugUnitTest --tests "eu.kanade.tachiyomi.extension.bulk.*" --tests "eu.kanade.domain.source.model.*" --tests "eu.kanade.tachiyomi.data.download.*" --tests "eu.kanade.tachiyomi.ui.library.duplicates.*" --tests "eu.kanade.tachiyomi.ui.browse.source.health.*"
