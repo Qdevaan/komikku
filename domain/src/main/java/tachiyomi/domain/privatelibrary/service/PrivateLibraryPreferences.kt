@@ -34,6 +34,9 @@ class PrivateLibraryPreferences(
     /** Gives the download folders of private entries a name that doesn't tell the title. */
     val hideDownloads: Preference<Boolean> = preferenceStore.getBoolean("private_library_hide_downloads", false)
 
+    /** Saves the downloads of private entries as archives with the CBZ password. */
+    val lockDownloads: Preference<Boolean> = preferenceStore.getBoolean("private_library_lock_downloads", false)
+
     /** Makes a second automatic backup with only the private entries. It's skipped while backups aren't encrypted. */
     val separateBackup: Preference<Boolean> = preferenceStore.getBoolean("private_library_separate_backup", false)
 

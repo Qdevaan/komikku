@@ -25,15 +25,18 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.domain.privatelibrary.interactor.MakePrivateAutomatically
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.more.settings.screen.SettingsSecurityScreen
 import eu.kanade.presentation.more.settings.screen.data.SetBackupPasswordDialog
 import eu.kanade.presentation.more.settings.widget.ListPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import mihon.core.archive.CbzCrypto
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.backup.service.BackupEncryption
 import tachiyomi.domain.backup.service.BackupPreferences
@@ -122,6 +125,7 @@ class PrivateLibrarySettingsScreen : Screen() {
                     checked = hideDownloads,
                     onCheckedChanged = preferences.hideDownloads::set,
                 )
+                LockDownloadsPreference(preferences, isDecoy)
                 SeparateBackupPreference(preferences, isDecoy)
                 DisguisePreference()
                 TextPreferenceWidget(
@@ -244,6 +248,41 @@ private fun PrivateSourcesDialog(
             }
         },
     )
+}
+
+@Composable
+private fun LockDownloadsPreference(preferences: PrivateLibraryPreferences, isDecoy: Boolean) {
+    val securityPreferences = remember { Injekt.get<SecurityPreferences>() }
+    val isOn by preferences.lockDownloads.collectAsState()
+    val password by securityPreferences.cbzPassword.collectAsState()
+    var showSetPassword by remember { mutableStateOf(false) }
+
+    SwitchPreferenceWidget(
+        title = stringResource(KMR.strings.pref_private_library_lock_downloads),
+        subtitle = if (isOn && password.isEmpty()) {
+            stringResource(KMR.strings.pref_private_library_lock_downloads_no_password)
+        } else {
+            stringResource(KMR.strings.pref_private_library_lock_downloads_summary)
+        },
+        checked = isOn,
+        onCheckedChanged = {
+            preferences.lockDownloads.set(it)
+            showSetPassword = it && password.isEmpty() && !isDecoy
+        },
+    )
+    if (showSetPassword) {
+        SettingsSecurityScreen.PasswordDialog(
+            onDismissRequest = { showSetPassword = false },
+            onReturnPassword = {
+                val newPassword = it.replace("\n", "")
+                if (newPassword.isNotEmpty()) {
+                    showSetPassword = false
+                    CbzCrypto.deleteKeyCbz()
+                    securityPreferences.cbzPassword.set(CbzCrypto.encryptCbz(newPassword))
+                }
+            },
+        )
+    }
 }
 
 @Composable

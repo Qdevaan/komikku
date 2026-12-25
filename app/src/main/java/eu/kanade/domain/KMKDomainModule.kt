@@ -52,7 +52,7 @@ class KMKDomainModule : InjektModule {
         addSingletonFactory { PrivateLibraryLock(get()) }
         addSingletonFactory { BackupEncryption(get()) }
         addSingletonFactory { PrivateLibrary(get(), get(), get()) }
-        addSingletonFactory { PrivateDownloadHider(get(), get(), get(), get(), get()) }
+        addSingletonFactory { PrivateDownloadHider(get(), get(), get(), get(), get(), get()) }
         addFactory {
             MakePrivateAutomatically(
                 get(),

@@ -6,6 +6,9 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Page
 import exh.log.xLogE
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.drop
@@ -15,6 +18,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.extension
@@ -479,9 +483,31 @@ class DownloadManager(
         if (sourceDir.findFile(newName) != null) return
 
         if (folder.renameTo(newName)) {
-            cache.setMangaDirHidden(manga, folder, isHidden)
+            // The cache has to know, even if the caller was cancelled
+            withContext(NonCancellable) { cache.setMangaDirHidden(manga, folder, isHidden) }
         } else {
             logcat(LogPriority.ERROR) { "Failed to rename the download folder of manga ${manga.id}" }
+        }
+    }
+    // KMK <--
+
+    // KMK -->
+    private val locker by lazy { DownloadLocker(context) }
+
+    /** Gives the downloaded chapters of [manga] the CBZ password. It can be cancelled between two chapters. */
+    suspend fun lockChapters(manga: Manga) {
+        val source = sourceManager.getOrStub(manga.source)
+        if (source.isLocal() || cache.getDownloadCount(manga) == 0) return
+        provider.findMangaDirs(manga.ogTitle, source).forEach { mangaDir ->
+            mangaDir.listFiles().orEmpty().forEach { chapter ->
+                currentCoroutineContext().ensureActive()
+                if (queueState.value.any { it.manga.id == manga.id }) return
+                try {
+                    locker.lock(mangaDir, chapter)
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e) { "Failed to lock a chapter of manga ${manga.id}" }
+                }
+            }
         }
     }
     // KMK <--

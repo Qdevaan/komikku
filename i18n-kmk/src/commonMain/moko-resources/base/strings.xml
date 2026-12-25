@@ -313,6 +313,12 @@
     <string name="private_library_wrong_attempts">Wrong passwords</string>
     <string name="private_library_wrong_attempts_message">Wrong tries to unlock Private since you were last told: %1$d. The last one was on %2$s.</string>
 
+    <!-- Lock private downloads -->
+    <string name="pref_private_library_lock_downloads">Lock private downloads</string>
+    <string name="pref_private_library_lock_downloads_summary">Saves them as archives with your CBZ password, also the ones you already have. Chapter names can still be seen. If you forget the password after reinstalling, you have to download them again.</string>
+    <string name="pref_private_library_lock_downloads_no_password">Private titles can\'t be downloaded yet: set the CBZ archive password in Security and privacy first</string>
+    <string name="private_library_lock_downloads_failed">Not downloaded: this title needs a CBZ archive password, but none is set</string>
+
     <!-- Install all extensions -->
     <string name="action_install_all_extensions">Install all extensions</string>
     <string name="bulk_install_count">%1$d extensions will be installed</string>

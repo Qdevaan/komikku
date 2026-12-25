@@ -69,6 +69,7 @@ import tachiyomi.domain.privatelibrary.service.PrivateLibraryPreferences
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
@@ -393,7 +394,20 @@ class Downloader(
         // KMK <--
 
         // KMK -->
-        val hideTitle = privateLibraryPreferences.hideDownloads.get() && privateLibrary.isPrivate(download.manga.id)
+        val isPrivate = privateLibrary.isPrivate(download.manga.id)
+        val hideTitle = isPrivate && privateLibraryPreferences.hideDownloads.get()
+        val lockDownload = isPrivate && privateLibraryPreferences.lockDownloads.get()
+        if (lockDownload && !CbzCrypto.isPasswordSet()) {
+            // Rather no download than one that anybody can open
+            download.status = Download.State.ERROR
+            notifier.onError(
+                context.stringResource(KMR.strings.private_library_lock_downloads_failed),
+                download.chapter.name,
+                download.manga.title,
+                download.manga.id,
+            )
+            return
+        }
         // KMK <--
         val mangaDir = /* KMK --> */ mangaDirMutex.withLock {
             // KMK <--
@@ -502,8 +516,8 @@ class Downloader(
             )
 
             // Only rename the directory if it's downloaded
-            if (downloadPreferences.saveChaptersAsCBZ.get()) {
-                archiveChapter(mangaDir, chapterDirname, tmpDir)
+            if (downloadPreferences.saveChaptersAsCBZ.get() /* KMK --> */ || lockDownload /* KMK <-- */) {
+                archiveChapter(mangaDir, chapterDirname, tmpDir, /* KMK --> */ lockDownload /* KMK <-- */)
             } else {
                 tmpDir.renameTo(chapterDirname)
             }
@@ -708,9 +722,13 @@ class Downloader(
         mangaDir: UniFile,
         dirname: String,
         tmpDir: UniFile,
+        // KMK -->
+        alwaysEncrypt: Boolean,
+        // KMK <--
     ) {
         // SY -->
-        val encrypt = CbzCrypto.getPasswordProtectDlPref() && CbzCrypto.isPasswordSet()
+        val encrypt = /* KMK --> */ alwaysEncrypt || /* KMK <-- */
+            CbzCrypto.getPasswordProtectDlPref() && CbzCrypto.isPasswordSet()
         // SY <--
 
         val zip = mangaDir.createFile("$dirname.cbz$TMP_DIR_SUFFIX")
