@@ -278,4 +278,29 @@
     <string name="pref_private_library_biometrics">Unlock with fingerprint or face</string>
     <string name="pref_private_library_biometrics_summary">Anyone whose fingerprint or face is set up on this phone can unlock it</string>
     <string name="pref_private_library_change_password">Change password</string>
+
+    <!-- Install all extensions -->
+    <string name="action_install_all_extensions">Install all extensions</string>
+    <string name="bulk_install_count">%1$d extensions will be installed</string>
+    <string name="bulk_install_none">No extensions left to install. Add an extension store if the list is empty.</string>
+    <string name="bulk_install_enabled_languages">Only my languages</string>
+    <string name="bulk_install_enabled_languages_summary">Sources in other languages stay hidden until you turn the language on</string>
+    <string name="bulk_install_include_nsfw">Include 18+</string>
+    <string name="bulk_install_private">Install without confirmations</string>
+    <string name="bulk_install_private_summary">Changes the installer to Private. Only this app can use the extensions, and they go when you uninstall it.</string>
+    <string name="bulk_install_large_warning">With this many extensions, the app will start slower and use more memory</string>
+    <string name="bulk_install_progress">Installing extensions: %1$d of %2$d</string>
+    <string name="bulk_install_finished">Installed %1$d of %2$d extensions</string>
+    <string name="bulk_install_cancelled">Cancelled. Installed %1$d of %2$d extensions.</string>
+    <string name="bulk_install_keep_open">Keep the app open until this is done</string>
+    <string name="bulk_install_failed">%1$d failed: %2$s</string>
+    <string name="bulk_install_choose_sources">Choose sources</string>
+
+    <!-- Source groups -->
+    <string name="source_groups">Groups</string>
+    <string name="source_languages">Languages</string>
+    <string name="source_group_nsfw">18+ sources</string>
+    <string name="source_group_nsfw_summary">%1$d sources. While off, new 18+ extensions are turned off too.</string>
+    <string name="source_group_count">%1$d sources</string>
+    <string name="source_group_all_languages">All languages</string>
 </resources>

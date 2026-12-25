@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import eu.kanade.domain.source.model.SourceGroup
 import eu.kanade.presentation.browse.components.BaseSourceItem
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
@@ -18,8 +19,10 @@ import eu.kanade.tachiyomi.ui.browse.source.SourcesFilterScreenModel
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import tachiyomi.domain.source.model.Source
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
+import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.Scroller.STICKY_HEADER_KEY_PREFIX
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
@@ -36,6 +39,10 @@ fun SourcesFilterScreen(
     // SY -->
     onClickSources: (Boolean, List<Source>) -> Unit,
     // SY <--
+    // KMK -->
+    onClickGroup: (SourceGroup, Boolean) -> Unit,
+    onClickAllLanguages: (Boolean) -> Unit,
+    // KMK <--
 ) {
     Scaffold(
         topBar = { scrollBehavior ->
@@ -61,6 +68,10 @@ fun SourcesFilterScreen(
             // SY -->
             onClickSources = onClickSources,
             // SY <--
+            // KMK -->
+            onClickGroup = onClickGroup,
+            onClickAllLanguages = onClickAllLanguages,
+            // KMK <--
         )
     }
 }
@@ -74,6 +85,10 @@ private fun SourcesFilterContent(
     // SY -->
     onClickSources: (Boolean, List<Source>) -> Unit,
     // SY <--
+    // KMK -->
+    onClickGroup: (SourceGroup, Boolean) -> Unit,
+    onClickAllLanguages: (Boolean) -> Unit,
+    // KMK <--
 ) {
     FastScrollLazyColumn(
         // KMK -->
@@ -81,6 +96,36 @@ private fun SourcesFilterContent(
         modifier = Modifier.padding(contentPadding),
         // KMK <--
     ) {
+        // KMK -->
+        if (state.groups.isNotEmpty()) {
+            item(key = "source-filter-groups", contentType = "source-filter-title") {
+                ListGroupHeader(text = stringResource(KMR.strings.source_groups))
+            }
+            items(
+                items = state.groups,
+                key = { "source-filter-group-${it.type}" },
+                contentType = { "source-filter-group" },
+            ) { group ->
+                SourceGroupSwitch(
+                    group = group,
+                    onClickGroup = onClickGroup,
+                    modifier = Modifier.padding(end = MaterialTheme.padding.small),
+                )
+            }
+        }
+        item(key = "source-filter-languages", contentType = "source-filter-title") {
+            ListGroupHeader(text = stringResource(KMR.strings.source_languages))
+        }
+        item(key = "source-filter-all-languages", contentType = "source-filter-group") {
+            SwitchPreferenceWidget(
+                modifier = Modifier.padding(end = MaterialTheme.padding.small),
+                title = stringResource(KMR.strings.source_group_all_languages),
+                checked = state.enabledLanguages.containsAll(state.items.keys),
+                onCheckedChanged = onClickAllLanguages,
+            )
+        }
+        // KMK <--
+
         state.items.forEach { (language, sources) ->
             val enabled = language in state.enabledLanguages
             // KMK -->
@@ -148,6 +193,30 @@ private fun SourcesFilterContent(
         }
     }
 }
+
+// KMK -->
+@Composable
+private fun SourceGroupSwitch(
+    group: SourceGroup,
+    onClickGroup: (SourceGroup, Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val count = group.sourceIds.size
+    SwitchPreferenceWidget(
+        modifier = modifier,
+        title = when (val type = group.type) {
+            SourceGroup.Type.Nsfw -> stringResource(KMR.strings.source_group_nsfw)
+            is SourceGroup.Type.Category -> type.name
+        },
+        subtitle = when (group.type) {
+            SourceGroup.Type.Nsfw -> stringResource(KMR.strings.source_group_nsfw_summary, count)
+            is SourceGroup.Type.Category -> stringResource(KMR.strings.source_group_count, count)
+        },
+        checked = group.isIncluded,
+        onCheckedChanged = { onClickGroup(group, it) },
+    )
+}
+// KMK <--
 
 @Composable
 private fun SourcesFilterHeader(

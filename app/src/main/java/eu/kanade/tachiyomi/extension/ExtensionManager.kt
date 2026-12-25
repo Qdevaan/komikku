@@ -36,10 +36,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import logcat.LogPriority
 import mihon.domain.extension.model.ChangedExtensionStore
 import mihon.domain.extension.model.label
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.preference.plusAssign
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.model.StubSource
@@ -279,7 +281,10 @@ class ExtensionManager(
      * @param availableExtensions The list of extensions given by the [api].
      */
     private fun updatedInstalledExtensionsStatuses(availableExtensions: List<Extension.Available>) {
-        val installedExtensionsMap = installedExtensionMapFlow.value.toMutableMap()
+        // KMK -->
+        val originalExtensionsMap = installedExtensionMapFlow.value
+        val installedExtensionsMap = originalExtensionsMap.toMutableMap()
+        // KMK <--
         var changed = false
         for ((pkgName, extension) in installedExtensionsMap) {
             // KMK -->
@@ -318,7 +323,16 @@ class ExtensionManager(
             }
         }
         if (changed) {
-            installedExtensionMapFlow.value = installedExtensionsMap
+            // KMK -->
+            // Leave out the extensions that were installed, updated or removed in the meantime
+            installedExtensionMapFlow.update { current ->
+                current.mapValues { (pkgName, extension) ->
+                    installedExtensionsMap[pkgName]
+                        ?.takeIf { extension === originalExtensionsMap[pkgName] }
+                        ?: extension
+                }
+            }
+            // KMK <--
         }
         updatePendingUpdatesCount()
     }
@@ -410,7 +424,15 @@ class ExtensionManager(
         }
         // SY <--
 
-        installedExtensionMapFlow.value += extension
+        // KMK -->
+        if (extension.isNsfw && preferences.excludeNsfwSources.get()) {
+            synchronized(preferences.disabledSources) {
+                preferences.disabledSources += extension.sources.map { it.id.toString() }
+            }
+        }
+        // Several extensions can be registered at once, `value +=` would lose some of them
+        installedExtensionMapFlow.update { it + extension }
+        // KMK <--
     }
 
     /**
@@ -427,7 +449,9 @@ class ExtensionManager(
         }
         // SY <--
 
-        installedExtensionMapFlow.value += extension
+        // KMK -->
+        installedExtensionMapFlow.update { it + extension }
+        // KMK <--
     }
 
     /**
@@ -437,8 +461,10 @@ class ExtensionManager(
      * @param pkgName The package name of the uninstalled application.
      */
     private fun unregisterExtension(pkgName: String) {
-        installedExtensionMapFlow.value -= pkgName
-        untrustedExtensionMapFlow.value -= pkgName
+        // KMK -->
+        installedExtensionMapFlow.update { it - pkgName }
+        untrustedExtensionMapFlow.update { it - pkgName }
+        // KMK <--
     }
 
     /**
@@ -457,8 +483,10 @@ class ExtensionManager(
         }
 
         override fun onExtensionUntrusted(extension: Extension.Untrusted) {
-            installedExtensionMapFlow.value -= extension.pkgName
-            untrustedExtensionMapFlow.value += extension
+            // KMK -->
+            installedExtensionMapFlow.update { it - extension.pkgName }
+            untrustedExtensionMapFlow.update { it + extension }
+            // KMK <--
             updatePendingUpdatesCount()
         }
 

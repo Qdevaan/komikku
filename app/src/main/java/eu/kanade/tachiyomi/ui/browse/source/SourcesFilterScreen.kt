@@ -46,6 +46,10 @@ class SourcesFilterScreen : Screen() {
             // SY -->
             onClickSources = screenModel::toggleSources,
             // SY <--
+            // KMK -->
+            onClickGroup = screenModel::toggleGroup,
+            onClickAllLanguages = screenModel::toggleAllLanguages,
+            // KMK <--
         )
     }
 }

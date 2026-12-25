@@ -157,6 +157,9 @@ class SourcePreferences(
     // KMK -->
     val relatedMangas: Preference<Boolean> = preferenceStore.getBoolean("related_mangas", true)
 
+    /** Turns off the sources of 18+ extensions as they're installed. Each one can still be turned on by itself. */
+    val excludeNsfwSources: Preference<Boolean> = preferenceStore.getBoolean("exclude_nsfw_sources", false)
+
     companion object {
         const val PINNED_SOURCES_PREF_KEY = "pinned_catalogues"
     }
