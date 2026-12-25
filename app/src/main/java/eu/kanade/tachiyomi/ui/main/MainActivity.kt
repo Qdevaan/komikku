@@ -72,6 +72,7 @@ import eu.kanade.presentation.more.settings.screen.about.WhatsNewDialog
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.presentation.more.settings.screen.data.RestoreBackupScreen
 import eu.kanade.presentation.privatelibrary.AppDisguise
+import eu.kanade.presentation.privatelibrary.WrongPasswordAlert
 import eu.kanade.presentation.privatelibrary.hidePrivateLibraryOnShake
 import eu.kanade.presentation.util.AssistContentScreen
 import eu.kanade.presentation.util.DefaultNavigatorScreenTransition
@@ -495,6 +496,9 @@ class MainActivity : BaseActivity() {
                 )
                 // KMK <--
             }
+            // KMK -->
+            WrongPasswordAlert()
+            // KMK <--
             // SY -->
             ConfigureExhDialog(run = runExhConfigureDialog, onRunning = { runExhConfigureDialog = false })
             // SY <--

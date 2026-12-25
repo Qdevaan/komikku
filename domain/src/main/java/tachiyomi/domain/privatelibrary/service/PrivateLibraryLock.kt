@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /**
  * Password and lock state of the private library. It's always locked when the app starts.
@@ -61,6 +62,9 @@ class PrivateLibraryLock(
         isTabOpen && isTabUnlocked
     }
         .distinctUntilChanged()
+
+    /** Times of wrong passwords, oldest first. Only show them while the real private library is unlocked. */
+    val wrongAttempts: Flow<List<Long>> = preferences.wrongAttempts.changes().map(::parseTimes)
 
     /** When the app was closed, or null while it's open. */
     private var closedAt: Long? = null
@@ -206,6 +210,11 @@ class PrivateLibraryLock(
         synchronized(this) {
             preferences.failedAttempts.set(preferences.failedAttempts.get() + 1)
             preferences.lastFailedAttempt.set(now())
+            // Somebody who already sees everything isn't guessing
+            if (!isUnlocked.value) {
+                val times = parseTimes(preferences.wrongAttempts.get()) + now()
+                preferences.wrongAttempts.set(times.takeLast(MAX_WRONG_ATTEMPTS).joinToString(","))
+            }
         }
     }
 
@@ -229,7 +238,19 @@ class PrivateLibraryLock(
         }
     }
 
+    /** Forgets the wrong attempts, after the user was told about them. */
+    fun dismissWrongAttempts() {
+        if (isUnlocked.value) preferences.wrongAttempts.delete()
+    }
+
+    private fun parseTimes(times: String): List<Long> = times.split(",").mapNotNull(String::toLongOrNull)
+
     private fun open(isDecoy: Boolean) {
+        if (!isDecoy) {
+            // Right before the right password, so these are typos of the user
+            val times = parseTimes(preferences.wrongAttempts.get()).filter { now() - it > TYPO_MILLIS }
+            preferences.wrongAttempts.set(times.joinToString(","))
+        }
         _isUnlocked.value = !isDecoy
         _isDecoyUnlocked.value = isDecoy
         _isTabUnlocked.value = true
@@ -246,6 +267,8 @@ class PrivateLibraryLock(
     }
 
     companion object {
+        private const val MAX_WRONG_ATTEMPTS = 100
+        private const val TYPO_MILLIS = 2 * 60_000L
         const val MIN_PASSWORD_LENGTH = 4
         private const val FREE_ATTEMPTS = 5
         private const val FIRST_WAIT_MILLIS = 30_000L

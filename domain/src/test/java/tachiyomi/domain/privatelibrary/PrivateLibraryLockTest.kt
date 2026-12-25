@@ -2,6 +2,8 @@ package tachiyomi.domain.privatelibrary
 
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
@@ -270,6 +272,44 @@ class PrivateLibraryLockTest {
         time += 30_000
         lock.unlock("secret") shouldBe Result.Success
         lock.isUnlocked.value shouldBe true
+    }
+
+    @Test
+    fun `Tells about wrong passwords, but not about typos right before unlocking`() = runTest {
+        lock.createPassword("secret")
+        lock.lock()
+        lock.unlock("guess1")
+        val firstTime = time
+        time += 1000
+        lock.unlock("guess2")
+        time += 10 * 60_000
+        lock.unlock("secrte")
+        time += 5000
+        lock.unlock("secret") shouldBe Result.Success
+        lock.wrongAttempts.first() shouldBe listOf(firstTime, firstTime + 1000)
+
+        // They stay until the user has seen them
+        lock.lock()
+        lock.dismissWrongAttempts()
+        lock.unlock("secret")
+        lock.wrongAttempts.first() shouldBe listOf(firstTime, firstTime + 1000)
+        lock.dismissWrongAttempts()
+        lock.wrongAttempts.first() shouldBe emptyList()
+    }
+
+    @Test
+    fun `The decoy keeps the wrong attempts, and a wrong current password isn't one`() = runTest {
+        lock.createPassword("secret")
+        lock.setDecoyPassword("decoy")
+        lock.changePassword("wrong", "secret2") shouldBe Result.WrongPassword
+        lock.wrongAttempts.first() shouldBe emptyList()
+
+        lock.lock()
+        lock.unlock("guess1")
+        lock.unlock("decoy") shouldBe Result.Success
+        lock.dismissWrongAttempts()
+        lock.wrongAttempts.first() shouldBe listOf(time)
+        Preference.isAppState(preferences.wrongAttempts.key()) shouldBe true
     }
 
     @Test

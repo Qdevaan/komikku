@@ -309,6 +309,10 @@
     <string name="found_backup">Backup found</string>
     <string name="found_backup_message">This folder has a backup from %1$s. Do you want to restore it?</string>
 
+    <!-- Wrong password alert -->
+    <string name="private_library_wrong_attempts">Wrong passwords</string>
+    <string name="private_library_wrong_attempts_message">Wrong tries to unlock Private since you were last told: %1$d. The last one was on %2$s.</string>
+
     <!-- Install all extensions -->
     <string name="action_install_all_extensions">Install all extensions</string>
     <string name="bulk_install_count">%1$d extensions will be installed</string>

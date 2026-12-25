@@ -56,6 +56,12 @@ class PrivateLibraryPreferences(
         "",
     )
 
+    /** Times of the wrong passwords that the user wasn't told about yet, separated by commas. */
+    val wrongAttempts: Preference<String> = preferenceStore.getString(
+        Preference.appStateKey("private_library_wrong_attempts"),
+        "",
+    )
+
     val useBiometrics: Preference<Boolean> = preferenceStore.getBoolean(
         Preference.appStateKey("private_library_biometrics"),
         false,
