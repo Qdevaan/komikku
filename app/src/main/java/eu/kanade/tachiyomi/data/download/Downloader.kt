@@ -728,7 +728,7 @@ class Downloader(
     ) {
         // SY -->
         val encrypt = /* KMK --> */ alwaysEncrypt || /* KMK <-- */
-            CbzCrypto.getPasswordProtectDlPref() && CbzCrypto.isPasswordSet()
+            (CbzCrypto.getPasswordProtectDlPref() && CbzCrypto.isPasswordSet())
         // SY <--
 
         val zip = mangaDir.createFile("$dirname.cbz$TMP_DIR_SUFFIX")

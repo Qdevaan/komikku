@@ -34,7 +34,8 @@ class GetSourcesWithFavoriteCountTest {
 
     private fun source(id: Long, name: String) = Source(id, "en", name, supportsLatest = false, isStub = false)
 
-    private fun manga(id: Long, source: Long) = Manga.create().copy(id = id, source = source, favorite = true)
+    // Not marked as a favorite: that makes Manga read its custom info through Injekt, and only the ids matter here
+    private fun manga(id: Long, source: Long) = Manga.create().copy(id = id, source = source)
 
     private suspend fun getCounts() = interactor.subscribe().first().map { (source, count) -> source.name to count }
 
