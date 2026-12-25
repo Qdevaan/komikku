@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.browse.extension
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined._18UpRating
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LocalContentColor
@@ -18,11 +19,14 @@ import androidx.compose.ui.platform.LocalContext
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.browse.ExtensionScreen
+import eu.kanade.presentation.browse.components.BulkInstallBanner
+import eu.kanade.presentation.browse.components.BulkInstallDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.ui.browse.extension.details.ExtensionDetailsScreen
+import eu.kanade.tachiyomi.ui.browse.source.SourcesFilterScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import kotlinx.collections.immutable.persistentListOf
@@ -39,6 +43,10 @@ fun extensionsTab(
 
     val state by extensionsScreenModel.state.collectAsState()
     var privateExtensionToUninstall by remember { mutableStateOf<Extension?>(null) }
+    // KMK -->
+    val bulkInstallState by extensionsScreenModel.bulkInstallState.collectAsState()
+    var showBulkInstall by remember { mutableStateOf(false) }
+    // KMK <--
 
     return TabContent(
         titleRes = MR.strings.label_extensions,
@@ -51,6 +59,12 @@ fun extensionsTab(
                 icon = Icons.Outlined._18UpRating,
                 iconTint = if (state.nsfwOnly) MaterialTheme.colorScheme.error else LocalContentColor.current,
                 onClick = { extensionsScreenModel.toggleNsfwOnly() },
+            ),
+            AppBar.Action(
+                title = stringResource(KMR.strings.action_install_all_extensions),
+                icon = Icons.Outlined.Download,
+                onClick = { showBulkInstall = true },
+                enabled = bulkInstallState?.isRunning != true,
             ),
             AppBar.OverflowAction(
                 title = stringResource(MR.strings.action_webview_refresh),
@@ -105,7 +119,35 @@ fun extensionsTab(
                 onUninstallExtension = { extensionsScreenModel.uninstallExtension(it) },
                 onUpdateExtension = extensionsScreenModel::updateExtension,
                 onRefresh = extensionsScreenModel::findAvailableExtensions,
+                // KMK -->
+                bulkInstallBanner = bulkInstallState?.let { bulkState ->
+                    {
+                        BulkInstallBanner(
+                            state = bulkState,
+                            onClickCancel = extensionsScreenModel::cancelBulkInstall,
+                            onClickRetry = extensionsScreenModel::retryBulkInstall,
+                            onClickChooseSources = { navigator.push(SourcesFilterScreen()) },
+                            onClickDismiss = extensionsScreenModel::dismissBulkInstall,
+                        )
+                    }
+                },
+                // KMK <--
             )
+
+            // KMK -->
+            if (showBulkInstall) {
+                BulkInstallDialog(
+                    canIncludeNsfw = extensionsScreenModel.canBulkInstallNsfw,
+                    needsConfirmations = state.installer?.requiresSystemPermission == true,
+                    findExtensions = extensionsScreenModel::findExtensionsToInstall,
+                    onDismissRequest = { showBulkInstall = false },
+                    onConfirm = { extensions, usePrivateInstaller ->
+                        extensionsScreenModel.installAllExtensions(extensions, usePrivateInstaller)
+                        showBulkInstall = false
+                    },
+                )
+            }
+            // KMK <--
 
             privateExtensionToUninstall?.let { extension ->
                 ExtensionUninstallConfirmation(

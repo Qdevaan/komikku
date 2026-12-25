@@ -94,6 +94,9 @@ fun ExtensionScreen(
     onOpenExtension: (Extension.Installed) -> Unit,
     onClickUpdateAll: () -> Unit,
     onRefresh: () -> Unit,
+    // KMK -->
+    bulkInstallBanner: (@Composable () -> Unit)? = null,
+    // KMK <--
 ) {
     val navigator = LocalNavigator.currentOrThrow
 
@@ -135,6 +138,9 @@ fun ExtensionScreen(
                     onTrustExtension = onTrustExtension,
                     onOpenExtension = onOpenExtension,
                     onClickUpdateAll = onClickUpdateAll,
+                    // KMK -->
+                    bulkInstallBanner = bulkInstallBanner,
+                    // KMK <--
                 )
             }
         }
@@ -154,6 +160,9 @@ private fun ExtensionContent(
     onTrustExtension: (Extension.Untrusted) -> Unit,
     onOpenExtension: (Extension.Installed) -> Unit,
     onClickUpdateAll: () -> Unit,
+    // KMK -->
+    bulkInstallBanner: (@Composable () -> Unit)?,
+    // KMK <--
 ) {
     val context = LocalContext.current
     var trustState by remember { mutableStateOf<Extension.Untrusted?>(null) }
@@ -175,6 +184,14 @@ private fun ExtensionContent(
                 )
             }
         }
+
+        // KMK -->
+        if (bulkInstallBanner != null) {
+            item(key = "extension-bulk-install") {
+                bulkInstallBanner()
+            }
+        }
+        // KMK <--
 
         state.items.forEach { (header, items) ->
             item(

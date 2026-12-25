@@ -61,3 +61,7 @@ jobs:
           path: app/build/outputs/apk/preview/app-arm64-v8a-preview.apk
           if-no-files-found: error
           retention-days: 30
+
+      # Last, so a failing test doesn't hold back the APK
+      - name: Test the source features
+        run: ./gradlew :app:testDebugUnitTest --tests "eu.kanade.tachiyomi.extension.bulk.*" --tests "eu.kanade.domain.source.model.*"

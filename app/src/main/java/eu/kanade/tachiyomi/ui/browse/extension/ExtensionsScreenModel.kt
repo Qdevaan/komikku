@@ -10,6 +10,7 @@ import eu.kanade.domain.extension.interactor.GetExtensionsByType
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.components.SEARCH_DEBOUNCE_MILLIS
 import eu.kanade.tachiyomi.extension.ExtensionManager
+import eu.kanade.tachiyomi.extension.bulk.BulkExtensionInstaller
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.source.getHomeUrlOrNull
@@ -38,10 +39,13 @@ import uy.kohesive.injekt.api.get
 import kotlin.time.Duration.Companion.seconds
 
 class ExtensionsScreenModel(
-    preferences: SourcePreferences = Injekt.get(),
-    basePreferences: BasePreferences = Injekt.get(),
+    private val preferences: SourcePreferences = Injekt.get(),
+    private val basePreferences: BasePreferences = Injekt.get(),
     private val extensionManager: ExtensionManager = Injekt.get(),
     private val getExtensions: GetExtensionsByType = Injekt.get(),
+    // KMK -->
+    private val bulkInstaller: BulkExtensionInstaller = Injekt.get(),
+    // KMK <--
 ) : StateScreenModel<ExtensionsScreenModel.State>(State()) {
 
     private val currentDownloads = MutableStateFlow<Map<String, InstallStep>>(hashMapOf())
@@ -262,6 +266,28 @@ class ExtensionsScreenModel(
     }
 
     // KMK -->
+    val bulkInstallState = bulkInstaller.state
+
+    val canBulkInstallNsfw: Boolean
+        get() = preferences.showNsfwSource.get()
+
+    fun findExtensionsToInstall(onlyEnabledLanguages: Boolean, includeNsfw: Boolean): List<Extension.Available> {
+        return bulkInstaller.findExtensions(onlyEnabledLanguages, includeNsfw)
+    }
+
+    fun installAllExtensions(extensions: List<Extension.Available>, usePrivateInstaller: Boolean) {
+        if (usePrivateInstaller) {
+            basePreferences.extensionInstaller.set(BasePreferences.ExtensionInstaller.PRIVATE)
+        }
+        bulkInstaller.start(extensions)
+    }
+
+    fun retryBulkInstall() = bulkInstaller.retryFailed()
+
+    fun cancelBulkInstall() = bulkInstaller.cancel()
+
+    fun dismissBulkInstall() = bulkInstaller.dismiss()
+
     fun toggleNsfwOnly() {
         mutableState.update {
             it.copy(nsfwOnly = !it.nsfwOnly)
