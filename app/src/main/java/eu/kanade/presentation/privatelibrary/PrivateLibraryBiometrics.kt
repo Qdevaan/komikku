@@ -18,6 +18,12 @@ fun Context.canUsePrivateLibraryBiometrics(): Boolean {
         BiometricManager.BIOMETRIC_SUCCESS
 }
 
+/** Whether the phone has a fingerprint or face scanner that isn't set up yet. */
+fun Context.hasUnusedBiometrics(): Boolean {
+    return BiometricManager.from(this).canAuthenticate(Authenticators.BIOMETRIC_WEAK) ==
+        BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED
+}
+
 fun FragmentActivity.showPrivateLibraryBiometricPrompt(onSuccess: () -> Unit) {
     val callback = object : BiometricPrompt.AuthenticationCallback() {
         override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {

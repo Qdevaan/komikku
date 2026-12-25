@@ -277,6 +277,7 @@
     <string name="pref_private_library_summary">Change the password or unlock with a fingerprint</string>
     <string name="pref_private_library_biometrics">Unlock with fingerprint or face</string>
     <string name="pref_private_library_biometrics_summary">Anyone whose fingerprint or face is set up on this phone can unlock it</string>
+    <string name="pref_private_library_biometrics_not_set_up">Add a fingerprint or face in your phone\'s settings first</string>
     <string name="pref_private_library_change_password">Change password</string>
 
     <!-- Install all extensions -->

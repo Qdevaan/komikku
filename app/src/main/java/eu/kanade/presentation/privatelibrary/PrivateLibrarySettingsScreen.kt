@@ -56,6 +56,7 @@ class PrivateLibrarySettingsScreen : Screen() {
         val isUnlocked by lock.isUnlocked.collectAsState()
         val useBiometrics by preferences.useBiometrics.collectAsState()
         val canUseBiometrics = remember { context.canUsePrivateLibraryBiometrics() }
+        val hasUnusedBiometrics = remember { context.hasUnusedBiometrics() }
         val lockDelay by preferences.lockDelayMinutes.collectAsState()
         var showChangePassword by remember { mutableStateOf(false) }
 
@@ -83,6 +84,11 @@ class PrivateLibrarySettingsScreen : Screen() {
                         subtitle = stringResource(KMR.strings.pref_private_library_biometrics_summary),
                         checked = useBiometrics,
                         onCheckedChanged = preferences.useBiometrics::set,
+                    )
+                } else if (hasUnusedBiometrics) {
+                    TextPreferenceWidget(
+                        title = stringResource(KMR.strings.pref_private_library_biometrics),
+                        subtitle = stringResource(KMR.strings.pref_private_library_biometrics_not_set_up),
                     )
                 }
                 val delayNames = LOCK_DELAYS.associateWith { lockDelayName(it) }

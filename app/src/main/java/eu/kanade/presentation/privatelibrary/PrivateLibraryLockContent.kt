@@ -44,6 +44,7 @@ import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
 import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock.Companion.MIN_PASSWORD_LENGTH
 import tachiyomi.domain.privatelibrary.service.PrivateLibraryPreferences
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
@@ -91,7 +92,9 @@ private fun UnlockForm() {
     val preferences = remember { Injekt.get<PrivateLibraryPreferences>() }
     val useBiometrics by preferences.useBiometrics.collectAsState()
     val activity = context as? FragmentActivity
-    val canUseBiometrics = remember(useBiometrics) { useBiometrics && context.canUsePrivateLibraryBiometrics() }
+    val hasBiometrics = remember { context.canUsePrivateLibraryBiometrics() }
+    val canUseBiometrics = useBiometrics && hasBiometrics
+    var turnOnBiometrics by remember { mutableStateOf(false) }
 
     val password = remember { TextFieldState() }
     var error by remember { mutableStateOf<String?>(null) }
@@ -101,7 +104,14 @@ private fun UnlockForm() {
         if (isChecking) return
         isChecking = true
         scope.launch {
-            val result = withContext(Dispatchers.Default) { lock.unlock(password.text.toString()) }
+            val result = withContext(Dispatchers.Default) {
+                lock.unlock(password.text.toString()).also {
+                    // In here, because this form is gone as soon as it's unlocked
+                    if (it == PrivateLibraryLock.Result.Success && turnOnBiometrics) {
+                        preferences.useBiometrics.set(true)
+                    }
+                }
+            }
             error = context.privateLibraryErrorMessage(result)
             password.clearText()
             isChecking = false
@@ -126,6 +136,9 @@ private fun UnlockForm() {
         isError = error != null,
     )
     FormError(error)
+    if (hasBiometrics && !useBiometrics) {
+        BiometricsCheckbox(checked = turnOnBiometrics, onCheckedChange = { turnOnBiometrics = it })
+    }
     Button(
         onClick = ::submit,
         enabled = !isChecking && password.text.isNotEmpty(),
@@ -147,11 +160,14 @@ private fun CreatePasswordForm() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val lock = remember { Injekt.get<PrivateLibraryLock>() }
+    val preferences = remember { Injekt.get<PrivateLibraryPreferences>() }
+    val hasBiometrics = remember { context.canUsePrivateLibraryBiometrics() }
 
     val password = remember { TextFieldState() }
     val confirmation = remember { TextFieldState() }
     var error by remember { mutableStateOf<String?>(null) }
     var isSaving by remember { mutableStateOf(false) }
+    var turnOnBiometrics by remember { mutableStateOf(false) }
 
     fun submit() {
         if (isSaving) return
@@ -160,7 +176,12 @@ private fun CreatePasswordForm() {
         if (error != null) return
         isSaving = true
         scope.launch {
-            withContext(Dispatchers.Default) { lock.createPassword(newPassword) }
+            withContext(Dispatchers.Default) {
+                // In here, because this form is gone as soon as there's a password
+                if (lock.createPassword(newPassword) && turnOnBiometrics) {
+                    preferences.useBiometrics.set(true)
+                }
+            }
             isSaving = false
         }
     }
@@ -187,12 +208,35 @@ private fun CreatePasswordForm() {
         isError = error != null,
     )
     FormError(error)
+    if (hasBiometrics) {
+        BiometricsCheckbox(checked = turnOnBiometrics, onCheckedChange = { turnOnBiometrics = it })
+    }
     Button(
         onClick = ::submit,
         enabled = !isSaving,
         modifier = Modifier.formWidth(),
     ) {
         Text(text = stringResource(KMR.strings.action_set_password))
+    }
+}
+
+@Composable
+private fun BiometricsCheckbox(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Column(modifier = Modifier.formWidth()) {
+        LabeledCheckbox(
+            label = stringResource(KMR.strings.pref_private_library_biometrics),
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+        )
+        if (checked) {
+            Text(
+                text = stringResource(KMR.strings.pref_private_library_biometrics_summary),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 }
 
