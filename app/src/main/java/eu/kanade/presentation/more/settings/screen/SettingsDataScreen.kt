@@ -56,6 +56,7 @@ import eu.kanade.presentation.more.settings.screen.data.StorageInfo
 import eu.kanade.presentation.more.settings.screen.data.SyncSettingsSelector
 import eu.kanade.presentation.more.settings.screen.data.SyncTriggerOptionsScreen
 import eu.kanade.presentation.more.settings.screen.data.TurnOffBackupPasswordDialog
+import eu.kanade.presentation.more.settings.screen.data.rememberDriveSignIn
 import eu.kanade.presentation.more.settings.widget.BasePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.EditTextPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.PrefsHorizontalPadding
@@ -72,6 +73,7 @@ import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.sync.SyncManager
 import eu.kanade.tachiyomi.data.sync.service.GoogleDriveService
 import eu.kanade.tachiyomi.data.sync.service.GoogleDriveSyncService
+import eu.kanade.tachiyomi.ui.setting.drive.DriveBackupsScreen
 import eu.kanade.tachiyomi.ui.setting.storage.TitleStorageScreen
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.toast
@@ -103,6 +105,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.io.IOException
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -317,6 +320,29 @@ object SettingsDataScreen : SearchableSettings {
                 SetBackupPasswordDialog(encryption, onDismissRequest = { showBackupPassword = false })
             }
         }
+
+        val driveBackup by backupPreferences.driveBackup.collectAsState()
+        val lastDriveBackup by backupPreferences.lastDriveBackup.collectAsState()
+        val driveBackupError by backupPreferences.driveBackupError.collectAsState()
+        val backupInterval by backupPreferences.backupInterval.collectAsState()
+        val backUpToDrive = rememberDriveSignIn {
+            backupPreferences.driveBackup.set(true)
+            backupPreferences.driveBackupError.delete()
+            BackupCreateJob.startAutomaticNow(context)
+            context.toast(KMR.strings.drive_backup_started)
+        }
+        val restoreFromDrive = rememberDriveSignIn { navigator.push(DriveBackupsScreen()) }
+        var showDriveBackupPassword by remember { mutableStateOf(false) }
+        if (showDriveBackupPassword) {
+            val encryption = remember { Injekt.get<BackupEncryption>() }
+            SetBackupPasswordDialog(
+                encryption = encryption,
+                onDismissRequest = {
+                    showDriveBackupPassword = false
+                    if (encryption.isEnabled()) backUpToDrive()
+                },
+            )
+        }
         // KMK <--
 
         val chooseBackup = rememberLauncherForActivityResult(
@@ -414,6 +440,37 @@ object SettingsDataScreen : SearchableSettings {
                         stringResource(KMR.strings.pref_backup_encryption_on)
                     },
                     onClick = { showBackupPassword = true },
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = backupPreferences.driveBackup,
+                    title = stringResource(KMR.strings.pref_drive_backup),
+                    subtitle = when {
+                        !driveBackup -> stringResource(KMR.strings.pref_drive_backup_off)
+                        backupKey.isEmpty() -> stringResource(KMR.strings.drive_backup_error_not_encrypted)
+                        driveBackupError.isNotEmpty() -> driveBackupError
+                        backupInterval == 0 -> stringResource(KMR.strings.pref_drive_backup_no_interval)
+                        else -> stringResource(
+                            KMR.strings.pref_drive_backup_last,
+                            relativeTimeSpanString(lastDriveBackup),
+                        )
+                    },
+                    onValueChanged = { enable ->
+                        // It only turns on after signing in
+                        if (enable) {
+                            if (backupKey.isEmpty()) showDriveBackupPassword = true else backUpToDrive()
+                        }
+                        !enable
+                    },
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(KMR.strings.action_drive_backup_now),
+                    enabled = driveBackup && backupKey.isNotEmpty(),
+                    onClick = backUpToDrive,
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(KMR.strings.action_drive_restore),
+                    subtitle = stringResource(KMR.strings.action_drive_restore_summary),
+                    onClick = restoreFromDrive,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = backupPreferences.showRestoringProgressBanner,
@@ -749,8 +806,16 @@ object SettingsDataScreen : SearchableSettings {
             Preference.PreferenceItem.TextPreference(
                 title = stringResource(SYMR.strings.pref_google_drive_sign_in),
                 onClick = {
-                    val intent = googleDriveSync.getSignInIntent()
-                    context.startActivity(intent)
+                    // KMK -->
+                    // Only official versions have the file that this needs
+                    try {
+                        val intent = googleDriveSync.getSignInIntent()
+                        context.startActivity(intent)
+                    } catch (e: IOException) {
+                        logcat(LogPriority.ERROR, e)
+                        context.toast(KMR.strings.drive_sync_not_available)
+                    }
+                    // KMK <--
                 },
             ),
             getGoogleDrivePurge(),

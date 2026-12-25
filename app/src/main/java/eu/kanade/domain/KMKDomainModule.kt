@@ -1,8 +1,12 @@
 package eu.kanade.domain
 
+import android.app.Application
 import eu.kanade.domain.extension.interactor.RefreshExtensionStores
 import eu.kanade.domain.privatelibrary.interactor.MakePrivateAutomatically
+import eu.kanade.tachiyomi.data.backup.drive.DriveBackupClient
+import eu.kanade.tachiyomi.data.backup.drive.GoogleDriveAuth
 import eu.kanade.tachiyomi.data.download.PrivateDownloadHider
+import eu.kanade.tachiyomi.network.NetworkHelper
 import mihon.domain.source.interactor.UpdateMangaFromRemote
 import tachiyomi.data.libraryUpdateError.LibraryUpdateErrorRepositoryImpl
 import tachiyomi.data.libraryUpdateError.LibraryUpdateErrorWithRelationsRepositoryImpl
@@ -52,6 +56,10 @@ class KMKDomainModule : InjektModule {
         addSingletonFactory<PrivateEntryRepository> { PrivateEntryRepositoryImpl(get()) }
         addSingletonFactory { PrivateLibraryLock(get()) }
         addSingletonFactory { BackupEncryption(get()) }
+        addSingletonFactory { GoogleDriveAuth(get<Application>()) }
+        addSingletonFactory {
+            DriveBackupClient(DriveBackupClient.createHttpClient(get<NetworkHelper>().client), get<GoogleDriveAuth>())
+        }
         addSingletonFactory { ReadingGoal(get()) }
         addSingletonFactory { PrivateLibrary(get(), get(), get()) }
         addSingletonFactory { PrivateDownloadHider(get(), get(), get(), get(), get(), get()) }

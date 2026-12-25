@@ -410,6 +410,29 @@
     <string name="backup_password_wrong">Wrong password, or the file is damaged</string>
     <string name="action_open_backup">Open backup</string>
 
+    <!-- Backups in Google Drive -->
+    <string name="pref_drive_backup">Back up to Google Drive</string>
+    <string name="pref_drive_backup_off">Keeps an encrypted copy of your automatic backups in your Google Drive</string>
+    <string name="pref_drive_backup_last">Last backup to Google Drive: %1$s</string>
+    <string name="pref_drive_backup_no_interval">Automatic backups are off, so it only backs up when you tap Back up now</string>
+    <string name="action_drive_backup_now">Back up now</string>
+    <string name="drive_backup_started">Backing up to Google Drive</string>
+    <string name="action_drive_restore">Restore from Google Drive</string>
+    <string name="action_drive_restore_summary">Also finds the backups of your other phones</string>
+    <string name="drive_backup_none">No backups in your Google Drive yet</string>
+    <string name="drive_backup_this_phone">This phone</string>
+    <string name="drive_backup_other_phone">Another phone, or before reinstalling</string>
+    <string name="drive_backup_only_private">Only private titles</string>
+    <string name="drive_backup_not_signed_in">You didn\'t sign in to Google Drive</string>
+    <string name="drive_backup_error">Google Drive didn\'t work: %1$s</string>
+    <string name="drive_backup_error_signed_out">Not signed in to Google Drive. Turn Back up to Google Drive off and on again.</string>
+    <string name="drive_backup_error_sign_in">Couldn\'t sign in to Google (error %1$s). Check the Google setup of this app.</string>
+    <string name="drive_backup_error_not_encrypted">Only encrypted backups go to Google Drive. Turn on Encrypt backups first.</string>
+    <string name="drive_backup_error_full">Your Google Drive is full</string>
+    <string name="drive_backup_error_api_off">The Google Drive API is off in the Google setup of this app</string>
+    <string name="drive_backup_error_connection">Couldn\'t reach Google Drive. Check your internet connection.</string>
+    <string name="drive_sync_not_available">Google Drive sync doesn\'t work in this version. Use Back up to Google Drive instead.</string>
+
     <!-- Source health check -->
     <string name="action_check_sources">Check sources</string>
     <string name="source_health_info">Finds out which of your %1$d sources still work, by loading the first page of each one</string>

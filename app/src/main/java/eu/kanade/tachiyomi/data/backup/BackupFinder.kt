@@ -29,13 +29,16 @@ object BackupFinder {
 
     /** Leaves out backups with only the private library, because the normal ones have those entries too. */
     fun findLatest(filenames: List<String>): String? {
-        return filenames.filterNot(PRIVATE_FILENAME_REGEX::matches)
+        return filenames.filterNot(::isOnlyPrivate)
             .mapNotNull { name -> getDate(name)?.let { name to it } }
             .maxByOrNull { (_, date) -> date }
             ?.first
     }
 
-    private fun getDate(filename: String): LocalDateTime? {
+    fun isOnlyPrivate(filename: String): Boolean = PRIVATE_FILENAME_REGEX.matches(filename)
+
+    /** @return When the backup was made, or null if [filename] isn't the name of a backup. */
+    fun getDate(filename: String): LocalDateTime? {
         val date = FILENAME_REGEX.matchEntire(filename)?.groupValues?.get(1) ?: return null
         return try {
             LocalDateTime.parse(date, DATE_FORMAT)

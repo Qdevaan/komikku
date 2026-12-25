@@ -25,5 +25,28 @@ class BackupPreferences(
         Preference.appStateKey("backup_encryption_key"),
         "",
     )
+
+    // The sign-in to Google Drive stays on the phone, so these aren't part of backups
+    val driveBackup: Preference<Boolean> = preferenceStore.getBoolean(
+        Preference.appStateKey("drive_backup"),
+        false,
+    )
+
+    val lastDriveBackup: Preference<Long> = preferenceStore.getLong(
+        Preference.appStateKey("last_drive_backup"),
+        0L,
+    )
+
+    /** What went wrong with the last try, empty if nothing did. */
+    val driveBackupError: Preference<String> = preferenceStore.getString(
+        Preference.appStateKey("drive_backup_error"),
+        "",
+    )
+
+    /** Random, only tells the backups of this phone apart from others. */
+    val driveDeviceId: Preference<String> = preferenceStore.getString(
+        Preference.appStateKey("drive_backup_device_id"),
+        "",
+    )
     // KMK <--
 }

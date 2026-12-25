@@ -303,6 +303,8 @@ dependencies {
     implementation(libs.haze)
     implementation(libs.composeColorPicker)
     implementation(projects.flagkit)
+    // Sign-in for backups in Google Drive
+    implementation(libs.playServices.auth)
     // KMK <--
 
     // Logging

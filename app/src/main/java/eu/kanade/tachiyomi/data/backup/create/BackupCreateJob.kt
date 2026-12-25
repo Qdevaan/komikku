@@ -17,6 +17,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
+import eu.kanade.tachiyomi.data.backup.drive.DriveBackupJob
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.cancelNotification
@@ -61,7 +62,10 @@ class BackupCreateJob(private val context: Context, workerParams: WorkerParamete
                 notifier.showBackupComplete(UniFile.fromUri(context, location.toUri())!!)
             }
             // KMK -->
-            if (isAutoBackup) createPrivateBackup(uri)
+            if (isAutoBackup) {
+                createPrivateBackup(uri)
+                DriveBackupJob.startIfEnabled(context)
+            }
             // KMK <--
             Result.success()
         } catch (e: Exception) {
@@ -152,6 +156,15 @@ class BackupCreateJob(private val context: Context, workerParams: WorkerParamete
         }
 
         // KMK -->
+        /** Makes an automatic backup now, instead of waiting for the next one. */
+        fun startAutomaticNow(context: Context) {
+            val request = OneTimeWorkRequestBuilder<BackupCreateJob>()
+                .addTag(TAG_AUTO_NOW)
+                .setInputData(workDataOf(IS_AUTO_BACKUP_KEY to true))
+                .build()
+            context.workManager.enqueueUniqueWork(TAG_AUTO_NOW, ExistingWorkPolicy.KEEP, request)
+        }
+
         /**
          * Returns true if a periodic job is currently scheduled.
          * @param context The application context.
@@ -167,6 +180,10 @@ class BackupCreateJob(private val context: Context, workerParams: WorkerParamete
 
 private const val TAG_AUTO = "BackupCreator"
 private const val TAG_MANUAL = "$TAG_AUTO:manual"
+
+// KMK -->
+private const val TAG_AUTO_NOW = "$TAG_AUTO:now"
+// KMK <--
 
 private const val IS_AUTO_BACKUP_KEY = "is_auto_backup" // Boolean
 private const val LOCATION_URI_KEY = "location_uri" // String
