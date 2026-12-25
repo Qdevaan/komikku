@@ -47,6 +47,7 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.browse.components.BaseBrowseItem
 import eu.kanade.presentation.browse.components.ExtensionIcon
+import eu.kanade.presentation.browse.components.TrustExtensionsDialog
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.presentation.manga.components.DotSeparatorNoSpaceText
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
@@ -96,6 +97,7 @@ fun ExtensionScreen(
     onRefresh: () -> Unit,
     // KMK -->
     bulkInstallBanner: (@Composable () -> Unit)? = null,
+    onTrustExtensions: (List<Extension.Untrusted>) -> Unit = {},
     // KMK <--
 ) {
     val navigator = LocalNavigator.currentOrThrow
@@ -140,6 +142,7 @@ fun ExtensionScreen(
                     onClickUpdateAll = onClickUpdateAll,
                     // KMK -->
                     bulkInstallBanner = bulkInstallBanner,
+                    onTrustExtensions = onTrustExtensions,
                     // KMK <--
                 )
             }
@@ -162,6 +165,7 @@ private fun ExtensionContent(
     onClickUpdateAll: () -> Unit,
     // KMK -->
     bulkInstallBanner: (@Composable () -> Unit)?,
+    onTrustExtensions: (List<Extension.Untrusted>) -> Unit,
     // KMK <--
 ) {
     val context = LocalContext.current
@@ -169,6 +173,7 @@ private fun ExtensionContent(
     val installGranted = rememberRequestPackageInstallsPermissionState(initialValue = true)
     // KMK -->
     val navigator = LocalNavigator.current
+    var extensionsToTrust by remember { mutableStateOf<List<Extension.Untrusted>?>(null) }
     // KMK <--
 
     FastScrollLazyColumn(
@@ -215,6 +220,23 @@ private fun ExtensionContent(
                                     }
                                 }
                                 // KMK -->
+                                MR.strings.ext_installed -> {
+                                    {
+                                        val untrusted = remember(items) {
+                                            items.map { it.extension }.filterIsInstance<Extension.Untrusted>()
+                                        }
+                                        if (untrusted.size > 1) {
+                                            Button(onClick = { extensionsToTrust = untrusted }) {
+                                                Text(
+                                                    text = stringResource(KMR.strings.action_trust_all),
+                                                    style = LocalTextStyle.current.copy(
+                                                        color = MaterialTheme.colorScheme.onPrimary,
+                                                    ),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                                 KMR.strings.extensions_page_more -> {
                                     {
                                         Button(onClick = { navigator?.push(ExtensionStoresScreen()) }) {
@@ -302,6 +324,18 @@ private fun ExtensionContent(
             }
         }
     }
+    // KMK -->
+    extensionsToTrust?.let { extensions ->
+        TrustExtensionsDialog(
+            extensions = extensions,
+            onDismissRequest = { extensionsToTrust = null },
+            onConfirm = {
+                onTrustExtensions(it)
+                extensionsToTrust = null
+            },
+        )
+    }
+    // KMK <--
     if (trustState != null) {
         ExtensionTrustDialog(
             onClickConfirm = {

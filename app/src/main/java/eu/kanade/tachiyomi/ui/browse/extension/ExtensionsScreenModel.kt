@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import uy.kohesive.injekt.Injekt
@@ -266,6 +267,13 @@ class ExtensionsScreenModel(
     }
 
     // KMK -->
+    fun trustExtensions(extensions: List<Extension.Untrusted>) {
+        // Loading many extensions takes a while, so don't stop halfway if the screen is closed
+        screenModelScope.launchNonCancellable {
+            extensions.forEach { extensionManager.trust(it) }
+        }
+    }
+
     val bulkInstallState = bulkInstaller.state
 
     val canBulkInstallNsfw: Boolean

@@ -131,6 +131,7 @@ fun extensionsTab(
                         )
                     }
                 },
+                onTrustExtensions = extensionsScreenModel::trustExtensions,
                 // KMK <--
             )
 
