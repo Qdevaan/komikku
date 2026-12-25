@@ -1,11 +1,17 @@
 name: Personal build
 # Builds an installable APK from the "personal" branch. It needs one secret, SIGNING_KEY: a base64 encoded debug keystore.
 # Android only installs an update that is signed with the same key, so always keep the same one.
+#
+# A build that passes the tests is published as a release, where the app finds its updates. Each week, and when it's
+# started by hand, this also merges the latest Komikku release first. The schedule only works while "personal" is the
+# default branch of the repository.
 
 on:
   push:
     branches:
       - personal
+  schedule:
+    - cron: '17 4 * * 1'
   workflow_dispatch:
 
 concurrency:
@@ -16,7 +22,48 @@ permissions:
   contents: read
 
 jobs:
+  update:
+    runs-on: 'ubuntu-24.04'
+    outputs:
+      result: ${{ steps.merge.outputs.result }}
+    steps:
+      - name: Clone Repository
+        if: github.event_name != 'push'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: personal
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Merge the latest Komikku release
+        id: merge
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          old=$(git rev-parse HEAD)
+          result=$(bash .github/scripts/merge_komikku.sh)
+          echo "result=$result" | tee -a "$GITHUB_OUTPUT"
+          if [ "$result" = merged ]; then
+            git branch --force komikku-update
+            git bundle create "$RUNNER_TEMP/update.bundle" "$old..komikku-update"
+          fi
+
+      - name: Keep the merged version for the next jobs
+        if: steps.merge.outputs.result == 'merged'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: komikku-update
+          path: ${{ runner.temp }}/update.bundle
+          if-no-files-found: error
+          retention-days: 1
+
   build:
+    needs: update
+    # Nothing to do in most weeks
+    if: github.event_name != 'schedule' || needs.update.outputs.result == 'merged'
     runs-on: 'ubuntu-24.04'
     env:
       ANDROID_USER_HOME: ${{ github.workspace }}/.android-user
@@ -24,8 +71,22 @@ jobs:
       - name: Clone Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event_name == 'push' && github.sha || 'personal' }}
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Get the merged version
+        if: needs.update.outputs.result == 'merged'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: komikku-update
+          path: ${{ runner.temp }}
+
+      - name: Switch to the merged version
+        if: needs.update.outputs.result == 'merged'
+        run: |
+          git fetch "$RUNNER_TEMP/update.bundle" komikku-update
+          git checkout --detach FETCH_HEAD
 
       - name: Write signing key
         env:
@@ -52,7 +113,9 @@ jobs:
         run: ./gradlew :domain:testDebugUnitTest --tests "tachiyomi.domain.privatelibrary.*" --tests "tachiyomi.domain.backup.*" --tests "tachiyomi.domain.readinggoal.*" --tests "tachiyomi.domain.release.*"
 
       - name: Build app
-        run: ./gradlew assemblePreview
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: ./gradlew assemblePreview -Penable-updater -Pupdate-repository="$REPOSITORY"
 
       - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -66,8 +129,50 @@ jobs:
       - name: Test the other features
         run: ./gradlew :app:testDebugUnitTest --tests "eu.kanade.tachiyomi.extension.bulk.*" --tests "eu.kanade.domain.source.*" --tests "eu.kanade.presentation.privatelibrary.*" --tests "eu.kanade.domain.privatelibrary.*" --tests "mihon.domain.source.interactor.UpdateMangaFromRemoteTest" --tests "eu.kanade.tachiyomi.data.download.*" --tests "eu.kanade.tachiyomi.data.backup.BackupFinderTest" --tests "eu.kanade.tachiyomi.data.readinggoal.*" --tests "eu.kanade.tachiyomi.ui.library.duplicates.*" --tests "eu.kanade.tachiyomi.ui.browse.source.health.*"
 
+  # The only job that can write to the repository. It doesn't run any code of the app.
+  publish:
+    needs: [update, build]
+    runs-on: 'ubuntu-24.04'
+    permissions:
+      contents: write
+    steps:
+      - name: Clone Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'push' && github.sha || 'personal' }}
+          fetch-depth: 0
+
+      - name: Get the merged version
+        if: needs.update.outputs.result == 'merged'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: komikku-update
+          path: ${{ runner.temp }}
+
+      - name: Switch to the merged version
+        if: needs.update.outputs.result == 'merged'
+        run: |
+          git fetch "$RUNNER_TEMP/update.bundle" komikku-update
+          git checkout --detach FETCH_HEAD
+
+      - name: Get the APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: komikku-personal
+          path: ${{ runner.temp }}/apk
+
+      - name: Add the merged version to the branch
+        if: needs.update.outputs.result == 'merged'
+        run: git push origin HEAD:refs/heads/personal
+
+      - name: Publish the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publish_personal.sh "$RUNNER_TEMP/apk/app-arm64-v8a-preview.apk"
+
   # Separate, so a formatting problem doesn't hold back the APK
   formatting:
+    if: github.event_name == 'push'
     runs-on: 'ubuntu-24.04'
     steps:
       - name: Clone Repository

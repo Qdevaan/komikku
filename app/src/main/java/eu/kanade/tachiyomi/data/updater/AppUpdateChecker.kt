@@ -42,8 +42,9 @@ class AppUpdateChecker(
                     repository = getGithubRepo(peekIntoPreview),
                     forceCheck = forceCheck,
                     // KMK -->
-                    // "What's coming" lists all upcoming changes, real updates go one version at a time
-                    peek = peekIntoPreview,
+                    // "What's coming" lists all upcoming changes, real updates go one version at a time. Another
+                    // repository has a release for every push, so there it goes to the latest one.
+                    peek = peekIntoPreview || BuildConfig.UPDATE_REPOSITORY.isNotEmpty(),
                     // KMK <--
                 ),
             )
@@ -100,7 +101,11 @@ class AppUpdateChecker(
 val GITHUB_REPO: String by lazy { getGithubRepo() }
 
 fun getGithubRepo(peekIntoPreview: Boolean = false): String =
-    if (isPreviewBuildType || peekIntoPreview) {
+    // KMK -->
+    if (!peekIntoPreview && BuildConfig.UPDATE_REPOSITORY.isNotEmpty()) {
+        BuildConfig.UPDATE_REPOSITORY
+    } else if (isPreviewBuildType || peekIntoPreview) {
+        // KMK <--
         "komikku-app/komikku-preview"
     } else {
         "komikku-app/komikku"
