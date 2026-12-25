@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.notificationBuilder
 import eu.kanade.tachiyomi.util.system.notify
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.injectLazy
 import java.util.regex.Pattern
@@ -28,6 +29,10 @@ import java.util.regex.Pattern
 internal class DownloadNotifier(private val context: Context) {
 
     private val preferences: SecurityPreferences by injectLazy()
+
+    // KMK -->
+    private val privateLibrary: PrivateLibrary by injectLazy()
+    // KMK <--
 
     private val progressNotificationBuilder by lazy {
         context.notificationBuilder(Notifications.CHANNEL_DOWNLOADER_PROGRESS) {
@@ -110,7 +115,12 @@ internal class DownloadNotifier(private val context: Context) {
                 download.pages!!.size,
             )
 
-            if (preferences.hideNotificationContent.get()) {
+            if (
+                preferences.hideNotificationContent.get() ||
+                // KMK -->
+                privateLibrary.isPrivateOrUnknown(download.manga.id)
+                // KMK <--
+            ) {
                 setContentTitle(downloadingProgressText)
                 setContentText(null)
             } else {
@@ -221,8 +231,11 @@ internal class DownloadNotifier(private val context: Context) {
     fun onError(error: String? = null, chapter: String? = null, mangaTitle: String? = null, mangaId: Long? = null) {
         // Create notification
         with(errorNotificationBuilder) {
+            // KMK -->
+            val isPrivate = mangaId != null && privateLibrary.isPrivateOrUnknown(mangaId)
+            // KMK <--
             setContentTitle(
-                mangaTitle?.plus(": $chapter") ?: context.stringResource(MR.strings.download_notifier_downloader_title),
+                mangaTitle/* KMK --> */?.takeUnless { isPrivate } /* KMK <-- */?.plus(": $chapter") ?: context.stringResource(MR.strings.download_notifier_downloader_title),
             )
             setContentText(error ?: context.stringResource(MR.strings.download_notifier_unknown_error))
             setSmallIcon(R.drawable.ic_warning_white_24dp)

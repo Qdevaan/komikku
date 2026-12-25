@@ -50,6 +50,8 @@ import tachiyomi.domain.manga.interactor.GetDuplicateLibraryManga
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaWithChapterCount
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
 import tachiyomi.domain.source.service.SourceManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -69,6 +71,8 @@ class HistoryScreenModel(
     private val sourceManager: SourceManager = Injekt.get(),
     // KMK -->
     private val historyPreferences: HistoryPreferences = Injekt.get(),
+    private val privateLibrary: PrivateLibrary = Injekt.get(),
+    private val privateLibraryLock: PrivateLibraryLock = Injekt.get(),
     // KMK <--
 ) : StateScreenModel<HistoryScreenModel.State>(State()) {
 
@@ -90,9 +94,12 @@ class HistoryScreenModel(
                 // KMK -->
                 getHistoryItemPreferenceFlow()
                     .distinctUntilChanged(),
-            ) { query, itemPreferences -> query to itemPreferences }
-                .flatMapLatest { (query, pref) ->
-                    subscribeHistory(query, pref)
+                state.map { it.showPrivate }
+                    .distinctUntilChanged(),
+                ::Triple,
+            )
+                .flatMapLatest { (query, pref, showPrivate) ->
+                    subscribeHistory(query, pref, showPrivate)
                         // KMK <--
                         .distinctUntilChanged()
                         .catch { error ->
@@ -100,9 +107,16 @@ class HistoryScreenModel(
                             _events.send(Event.InternalError)
                         }
                         .flowOn(Dispatchers.IO)
+                        // KMK -->
+                        .map { it to showPrivate }
+                    // KMK <--
                 }
-                .collect { newList ->
+                .collect { (newList, isPrivate) ->
                     mutableState.update {
+                        // KMK -->
+                        // A list that was still loading when the tab was switched
+                        if (it.showPrivate != isPrivate) return@update it
+                        // KMK <--
                         it.copy(
                             // KMK -->
                             isLoading = false,
@@ -130,8 +144,39 @@ class HistoryScreenModel(
                 }
             }
             .launchIn(screenModelScope)
+
+        privateLibraryLock.isUnlocked
+            .onEach { isUnlocked ->
+                mutableState.update { state ->
+                    if (isUnlocked || !state.showPrivate) state else state.withoutOpenItems()
+                }
+            }
+            .launchIn(screenModelScope)
         // KMK <--
     }
+
+    // KMK -->
+    val isPrivateUnlocked = privateLibraryLock.isUnlocked
+
+    fun setShowPrivate(showPrivate: Boolean) {
+        mutableState.update { state ->
+            if (state.showPrivate == showPrivate) {
+                state
+            } else {
+                state.withoutOpenItems().copy(showPrivate = showPrivate, isLoading = true)
+            }
+        }
+    }
+
+    /** Closes everything that could still show an entry of the tab that is being left or locked. */
+    private fun State.withoutOpenItems() = copy(
+        searchQuery = null,
+        list = persistentListOf(),
+        dialog = null,
+        selection = emptySet(),
+        selectionMode = false,
+    )
+    // KMK <--
 
     suspend fun getNextChapter(): Chapter? {
         return withIOContext {
@@ -141,7 +186,12 @@ class HistoryScreenModel(
             // are the same entry. Query the database instead of reading `state.list`, which lags behind a search or
             // filter change and never loads if the history query fails. If this query fails, fall back to the list
             // on screen, which a failed query leaves as it was.
-            val latestHistory = subscribeHistory(state.value.searchQuery, getHistoryItemPreferenceFlow().first())
+            val currentState = state.value
+            val latestHistory = subscribeHistory(
+                currentState.searchQuery,
+                getHistoryItemPreferenceFlow().first(),
+                currentState.showPrivate,
+            )
                 .catch { error ->
                     logcat(LogPriority.ERROR, error)
                     emit(state.value.list)
@@ -183,8 +233,20 @@ class HistoryScreenModel(
 
     fun removeAllHistory() {
         screenModelScope.launchIO {
-            val result = removeHistory.awaitAll()
-            if (!result) return@launchIO
+            // KMK -->
+            // Only clear the open tab, main or private
+            val privateIds = privateLibrary.awaitIds()
+            if (privateIds.isEmpty()) {
+                val result = removeHistory.awaitAll()
+                if (!result) return@launchIO
+            } else {
+                val showPrivate = state.value.showPrivate
+                val mangaIds = getHistory.subscribe("", null, null, null).first()
+                    .map { it.mangaId }
+                    .filter { it in privateIds == showPrivate }
+                removeHistory.awaitManga(mangaIds)
+            }
+            // KMK <--
             _events.send(Event.HistoryCleared)
         }
         toggleSelectionMode(false)
@@ -426,13 +488,26 @@ class HistoryScreenModel(
         }
     }
 
-    private fun subscribeHistory(query: String?, pref: ItemPreferences): Flow<List<HistoryWithRelations>> {
+    private fun subscribeHistory(
+        query: String?,
+        pref: ItemPreferences,
+        showPrivate: Boolean,
+    ): Flow<List<HistoryWithRelations>> {
         return getHistory.subscribe(
             query ?: "",
             unfinishedManga = pref.filterUnfinishedManga.toBooleanOrNull(),
             unfinishedChapter = pref.filterUnfinishedChapter.toBooleanOrNull(),
             nonLibraryEntries = pref.filterNonLibraryManga.toBooleanOrNull(),
         )
+            .combine(
+                combine(privateLibrary.subscribeIds(), privateLibraryLock.isUnlocked, ::Pair),
+            ) { history, (privateIds, isUnlocked) ->
+                when {
+                    !showPrivate -> history.fastFilter { it.mangaId !in privateIds }
+                    isUnlocked -> history.fastFilter { it.mangaId in privateIds }
+                    else -> emptyList()
+                }
+            }
     }
 
     fun showFilterDialog() {
@@ -459,6 +534,7 @@ class HistoryScreenModel(
         val selection: Set<Long> = emptySet(),
         val hasActiveFilters: Boolean = false,
         val selectionMode: Boolean = false,
+        val showPrivate: Boolean = false,
     ) {
         val selected
             get() = list.fastFilter { it.chapterId in selection }

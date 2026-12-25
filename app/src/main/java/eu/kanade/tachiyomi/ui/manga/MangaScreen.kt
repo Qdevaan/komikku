@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -46,6 +47,7 @@ import eu.kanade.domain.manga.model.hasCustomCover
 import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.presentation.browse.components.BulkFavoriteDialogs
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
+import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.NavigatorAdaptiveSheet
 import eu.kanade.presentation.manga.ChapterSettingsDialog
 import eu.kanade.presentation.manga.DuplicateMangaDialog
@@ -57,6 +59,8 @@ import eu.kanade.presentation.manga.components.MangaCoverDialog
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
 import eu.kanade.presentation.manga.components.SetIntervalDialog
 import eu.kanade.presentation.more.settings.screen.SettingsEhScreen
+import eu.kanade.presentation.privatelibrary.PrivateLibraryLockContent
+import eu.kanade.presentation.privatelibrary.PrivateLibrarySettingsScreen
 import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.presentation.util.AssistContentScreen
 import eu.kanade.presentation.util.Screen
@@ -111,12 +115,17 @@ import tachiyomi.core.common.util.lang.withNonCancellableContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.privatelibrary.model.PrivateAccess
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
 import tachiyomi.domain.source.interactor.GetRemoteManga
 import tachiyomi.domain.source.model.StubSource
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
+import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -144,6 +153,32 @@ class MangaScreen(
         }
 
         val navigator = LocalNavigator.currentOrThrow
+        // KMK -->
+        // Search, notifications and links can all open a private entry while it's locked
+        val privateLibrary = remember { Injekt.get<PrivateLibrary>() }
+        val privateAccess by remember { privateLibrary.subscribeAccess(mangaId) }
+            .collectAsState(initial = privateLibrary.getAccess(mangaId))
+        when (privateAccess) {
+            PrivateAccess.LOADING -> {
+                LoadingScreen()
+                return
+            }
+            PrivateAccess.LOCKED -> {
+                Scaffold(
+                    topBar = {
+                        AppBar(
+                            title = stringResource(KMR.strings.private_entry),
+                            navigateUp = navigator::pop,
+                        )
+                    },
+                ) { contentPadding ->
+                    PrivateLibraryLockContent(Modifier.padding(contentPadding))
+                }
+                return
+            }
+            PrivateAccess.ALLOWED -> {}
+        }
+        // KMK <--
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         val lifecycleOwner = LocalLifecycleOwner.current
@@ -266,6 +301,10 @@ class MangaScreen(
         val isHentaiEnabled: Boolean = Injekt.get<ExhPreferences>().isHentaiEnabled.get()
         val isConfigurableSource = successState.source.anyIs<ConfigurableSource>() ||
             (successState.source.isEhBasedSource() && isHentaiEnabled)
+
+        val privateLibrary = remember { Injekt.get<PrivateLibrary>() }
+        val privateIds by remember { privateLibrary.subscribeIds() }.collectAsState(initial = emptySet())
+        val isPrivate = successState.manga.id in privateIds
         // KMK <--
 
         MangaScreen(
@@ -415,6 +454,26 @@ class MangaScreen(
                 }
             }.takeIf { isConfigurableSource },
             onClearManga = { screenModel.showClearMangaDialog() },
+            isPrivate = isPrivate,
+            onTogglePrivate = {
+                val lock = Injekt.get<PrivateLibraryLock>()
+                when {
+                    isPrivate -> {
+                        privateLibrary.remove(listOf(successState.manga))
+                        context.toast(KMR.strings.moved_to_main)
+                    }
+                    lock.hasPassword() -> {
+                        privateLibrary.add(listOf(successState.manga))
+                        context.toast(KMR.strings.moved_to_private)
+                        // It can't be shown anymore while locked
+                        if (!lock.isUnlocked.value) navigator.pop()
+                    }
+                    else -> {
+                        context.toast(KMR.strings.private_library_set_password_first)
+                        navigator.push(PrivateLibrarySettingsScreen())
+                    }
+                }
+            },
             onOpenMangaFolder = {
                 if (successState.mergedData == null) {
                     screenModel.openMangaFolder(screenModel.source, screenModel.manga)

@@ -13,6 +13,7 @@ import kotlinx.coroutines.awaitAll
 import logcat.LogPriority
 import tachiyomi.core.common.util.lang.withNonCancellableContext
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.InsertTrack
 
@@ -21,6 +22,9 @@ class TrackChapter(
     private val trackerManager: TrackerManager,
     private val insertTrack: InsertTrack,
     private val delayedTrackingStore: DelayedTrackingStore,
+    // KMK -->
+    private val privateLibrary: PrivateLibrary,
+    // KMK <--
 ) {
 
     /**
@@ -30,6 +34,11 @@ class TrackChapter(
      */
     suspend fun await(context: Context, mangaId: Long, chapterNumber: Double, setupJobOnFailure: Boolean = true) {
         withNonCancellableContext {
+            // KMK -->
+            // Tracker profiles are often public, so don't send the progress of private entries
+            if (privateLibrary.isPrivate(mangaId)) return@withNonCancellableContext
+            // KMK <--
+
             val tracks = getTracks.await(mangaId)
             if (tracks.isEmpty()) return@withNonCancellableContext
 

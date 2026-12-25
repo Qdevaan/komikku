@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
@@ -40,6 +41,8 @@ import eu.kanade.presentation.library.components.SyncFavoritesProgressDialog
 import eu.kanade.presentation.library.components.SyncFavoritesWarningDialog
 import eu.kanade.presentation.manga.components.LibraryBottomActionMenu
 import eu.kanade.presentation.more.onboarding.GETTING_STARTED_URL
+import eu.kanade.presentation.privatelibrary.PrivateLibraryLockContent
+import eu.kanade.presentation.privatelibrary.PrivateLibraryTabs
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
@@ -115,6 +118,9 @@ data object LibraryTab : Tab {
         val screenModel = rememberScreenModel { LibraryScreenModel() }
         val settingsScreenModel = rememberScreenModel { LibrarySettingsScreenModel() }
         val state by screenModel.state.collectAsState()
+        // KMK -->
+        val isPrivateUnlocked by screenModel.isPrivateUnlocked.collectAsState()
+        // KMK <--
 
         val snackbarHostState = remember { SnackbarHostState() }
 
@@ -150,48 +156,58 @@ data object LibraryTab : Tab {
                     defaultCategoryTitle = stringResource(MR.strings.label_default),
                     page = state.coercedActiveCategoryIndex,
                 )
-                LibraryToolbar(
-                    hasActiveFilters = state.hasActiveFilters,
-                    selectedCount = state.selection.size,
-                    title = title,
-                    onClickUnselectAll = screenModel::clearSelection,
-                    onClickSelectAll = screenModel::selectAll,
-                    onClickInvertSelection = screenModel::invertSelection,
-                    onClickFilter = screenModel::showSettingsDialog,
-                    onClickRefresh = { onClickRefresh(state.activeCategory) },
-                    onClickGlobalUpdate = { onClickRefresh(null) },
-                    onClickOpenRandomManga = {
-                        scope.launch {
-                            val randomItem = screenModel.getRandomLibraryItemForCurrentCategory()
-                            if (randomItem != null) {
-                                navigator.push(MangaScreen(randomItem.libraryManga.manga.id))
-                            } else {
-                                snackbarHostState.showSnackbar(
-                                    context.stringResource(MR.strings.information_no_entries_found),
-                                )
+                // KMK -->
+                Column {
+                    // KMK <--
+                    LibraryToolbar(
+                        hasActiveFilters = state.hasActiveFilters,
+                        selectedCount = state.selection.size,
+                        title = title,
+                        onClickUnselectAll = screenModel::clearSelection,
+                        onClickSelectAll = screenModel::selectAll,
+                        onClickInvertSelection = screenModel::invertSelection,
+                        onClickFilter = screenModel::showSettingsDialog,
+                        onClickRefresh = { onClickRefresh(state.activeCategory) },
+                        onClickGlobalUpdate = { onClickRefresh(null) },
+                        onClickOpenRandomManga = {
+                            scope.launch {
+                                val randomItem = screenModel.getRandomLibraryItemForCurrentCategory()
+                                if (randomItem != null) {
+                                    navigator.push(MangaScreen(randomItem.libraryManga.manga.id))
+                                } else {
+                                    snackbarHostState.showSnackbar(
+                                        context.stringResource(MR.strings.information_no_entries_found),
+                                    )
+                                }
                             }
-                        }
-                    },
-                    onClickSyncNow = {
-                        if (!SyncDataJob.isRunning(context)) {
-                            SyncDataJob.startNow(context, manual = true)
-                        } else {
-                            context.toast(SYMR.strings.sync_in_progress)
-                        }
-                    },
-                    // SY -->
-                    onClickSyncExh = screenModel::openFavoritesSyncDialog.takeIf { state.showSyncExh },
-                    isSyncEnabled = state.isSyncEnabled,
-                    // SY <--
-                    searchQuery = state.searchQuery,
-                    onSearchQueryChange = screenModel::search,
-                    onInvalidateDownloadCache = { context ->
-                        Injekt.get<DownloadCache>().invalidateCache()
-                        context.toast(MR.strings.download_cache_invalidated)
-                    },
-                    // For scroll overlay when no tab
-                    scrollBehavior = scrollBehavior.takeIf { !state.showCategoryTabs },
-                )
+                        },
+                        onClickSyncNow = {
+                            if (!SyncDataJob.isRunning(context)) {
+                                SyncDataJob.startNow(context, manual = true)
+                            } else {
+                                context.toast(SYMR.strings.sync_in_progress)
+                            }
+                        },
+                        // SY -->
+                        onClickSyncExh = screenModel::openFavoritesSyncDialog.takeIf { state.showSyncExh },
+                        isSyncEnabled = state.isSyncEnabled,
+                        // SY <--
+                        searchQuery = state.searchQuery,
+                        onSearchQueryChange = screenModel::search,
+                        onInvalidateDownloadCache = { context ->
+                            Injekt.get<DownloadCache>().invalidateCache()
+                            context.toast(MR.strings.download_cache_invalidated)
+                        },
+                        // For scroll overlay when no tab
+                        scrollBehavior = scrollBehavior.takeIf { !state.showCategoryTabs },
+                    )
+                    // KMK -->
+                    PrivateLibraryTabs(
+                        showPrivate = state.showPrivate,
+                        onShowPrivateChange = screenModel::setShowPrivate,
+                    )
+                }
+                // KMK <--
             },
             bottomBar = {
                 LibraryBottomActionMenu(
@@ -271,6 +287,21 @@ data object LibraryTab : Tab {
                             snackbarHostState.showSnackbar(context.stringResource(msgRes))
                         }
                     },
+                    isPrivate = state.showPrivate,
+                    onTogglePrivateClicked = {
+                        if (state.showPrivate || screenModel.hasPrivatePassword()) {
+                            val msgRes = if (state.showPrivate) {
+                                KMR.strings.moved_to_main
+                            } else {
+                                KMR.strings.moved_to_private
+                            }
+                            screenModel.moveSelectionToOtherTab()
+                            scope.launch { snackbarHostState.showSnackbar(context.stringResource(msgRes)) }
+                        } else {
+                            context.toast(KMR.strings.private_library_set_password_first)
+                            screenModel.setShowPrivate(true)
+                        }
+                    },
                     // KMK <--
                     // SY -->
                     onClickCleanTitles = screenModel::cleanTitles.takeIf { state.showCleanTitles },
@@ -286,9 +317,23 @@ data object LibraryTab : Tab {
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         ) { contentPadding ->
             when {
-                state.isLoading -> {
+                // KMK -->
+                state.showPrivate && !isPrivateUnlocked -> {
+                    PrivateLibraryLockContent(Modifier.padding(contentPadding))
+                }
+                state.isLoading || state.isSwitchingTab -> {
+                    // KMK <--
                     LoadingScreen(Modifier.padding(contentPadding))
                 }
+                // KMK -->
+                state.showPrivate && state.searchQuery.isNullOrEmpty() && !state.hasActiveFilters &&
+                    state.isLibraryEmpty -> {
+                    EmptyScreen(
+                        stringRes = KMR.strings.private_library_empty,
+                        modifier = Modifier.padding(contentPadding),
+                    )
+                }
+                // KMK <--
                 state.searchQuery.isNullOrEmpty() && !state.hasActiveFilters && state.isLibraryEmpty -> {
                     val handler = LocalUriHandler.current
                     EmptyScreen(

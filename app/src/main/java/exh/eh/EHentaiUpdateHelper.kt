@@ -25,6 +25,7 @@ import tachiyomi.domain.manga.interactor.InsertFavoriteEntryAlternative
 import tachiyomi.domain.manga.model.FavoriteEntryAlternative
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import uy.kohesive.injekt.injectLazy
 import java.io.File
 
@@ -47,6 +48,10 @@ class EHentaiUpdateHelper(context: Context) {
     private val removeHistory: RemoveHistory by injectLazy()
     private val getHistory: GetHistory by injectLazy()
     private val insertFavoriteEntryAlternative: InsertFavoriteEntryAlternative by injectLazy()
+
+    // KMK -->
+    private val privateLibrary: PrivateLibrary by injectLazy()
+    // KMK <--
 
     /**
      * @param chapters Cannot be an empty list!
@@ -93,6 +98,13 @@ class EHentaiUpdateHelper(context: Context) {
         val chainsAsHistory = chains.flatMap { it.history }
 
         return if (toDiscard.isNotEmpty()) {
+            // KMK -->
+            // The accepted gallery replaces the discarded ones, so it has to stay private if one of them was
+            if (toDiscard.any { privateLibrary.isPrivate(it.manga.id) }) {
+                privateLibrary.add(listOf(accepted.manga))
+            }
+            // KMK <--
+
             // Copy chain chapters to curChapters
             val (chapterUpdates, newChapters, new) = getChapterList(accepted, toDiscard, chainsAsChapters)
 

@@ -90,6 +90,7 @@ data object HistoryTab : Tab {
         // KMK -->
         val settingsScreenModel = rememberScreenModel { HistorySettingsScreenModel() }
         val usePanoramaCover by settingsScreenModel.historyPreferences.usePanoramaCover.collectAsState()
+        val isPrivateUnlocked by screenModel.isPrivateUnlocked.collectAsState()
         // KMK <--
 
         HistoryScreen(
@@ -108,6 +109,8 @@ data object HistoryTab : Tab {
             onFilterClicked = screenModel::showFilterDialog,
             hasActiveFilters = state.hasActiveFilters,
             usePanoramaCover = usePanoramaCover,
+            isPrivateUnlocked = isPrivateUnlocked,
+            onShowPrivateChange = screenModel::setShowPrivate,
             // KMK <--
         )
 

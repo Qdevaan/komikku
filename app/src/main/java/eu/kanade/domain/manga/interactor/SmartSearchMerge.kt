@@ -16,6 +16,8 @@ import tachiyomi.domain.manga.interactor.InsertMergedReference
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MergedMangaReference
+import tachiyomi.domain.privatelibrary.model.PrivateEntry
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.i18n.sy.SYMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -29,6 +31,9 @@ class SmartSearchMerge(
     private val deleteByMergeId: DeleteByMergeId = Injekt.get(),
     private val getCategories: GetCategories = Injekt.get(),
     private val setMangaCategories: SetMangaCategories = Injekt.get(),
+    // KMK -->
+    private val privateLibrary: PrivateLibrary = Injekt.get(),
+    // KMK <--
 ) {
     /**
      * @param originalMangaId ID of the existed merged entry or the original manga which will be used to create the new merged entry
@@ -40,6 +45,14 @@ class SmartSearchMerge(
         // KMK <--
         val originalManga = getManga.await(originalMangaId)
             ?: throw IllegalArgumentException(context.stringResource(SYMR.strings.merge_unknown_entry, originalMangaId))
+
+        // KMK -->
+        // A merged entry keeps the url of the original one. If any part of it is private, all of it has to be.
+        if (privateLibrary.isPrivate(manga.id) || privateLibrary.isPrivate(originalMangaId)) {
+            privateLibrary.addEntries(listOf(PrivateEntry(MERGED_SOURCE_ID, originalManga.url)))
+        }
+        // KMK <--
+
         if (originalManga.source == MERGED_SOURCE_ID) {
             val children = getMergedReferencesById.await(originalMangaId)
             if (children.any { it.mangaSourceId == manga.source && it.mangaUrl == manga.url }) {

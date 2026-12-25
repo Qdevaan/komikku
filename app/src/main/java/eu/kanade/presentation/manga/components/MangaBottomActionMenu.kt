@@ -267,6 +267,8 @@ fun LibraryBottomActionMenu(
     // KMK -->
     onMergeClicked: () -> Unit,
     onSelectionUpdateClicked: () -> Unit,
+    isPrivate: Boolean,
+    onTogglePrivateClicked: () -> Unit,
     // KMK <--
     // SY -->
     onClickCleanTitles: (() -> Unit)?,
@@ -401,6 +403,20 @@ fun LibraryBottomActionMenu(
                             onClick = onDeleteClicked,
                         )
                         // KMK -->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    stringResource(
+                                        if (isPrivate) {
+                                            KMR.strings.action_move_to_main
+                                        } else {
+                                            KMR.strings.action_move_to_private
+                                        },
+                                    ),
+                                )
+                            },
+                            onClick = onTogglePrivateClicked,
+                        )
                         DropdownMenuItem(
                             text = { Text(stringResource(SYMR.strings.merge)) },
                             onClick = onMergeClicked,

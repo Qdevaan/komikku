@@ -121,16 +121,18 @@ class DomainModule : InjektModule {
         // KMK <--
 
         addSingletonFactory<MangaRepository> { MangaRepositoryImpl(get()) }
-        addFactory { GetDuplicateLibraryManga(get()) }
-        addFactory { GetFavorites(get()) }
+        // KMK -->
+        addFactory { GetDuplicateLibraryManga(get(), get()) }
+        addFactory { GetFavorites(get(), get()) }
+        // KMK <--
         addFactory { GetLibraryManga(get()) }
         addFactory { GetMangaWithChapters(get(), get()) }
         addFactory { GetMangaByUrlAndSourceId(get()) }
         addFactory { GetManga(get()) }
         // KMK -->
         addFactory { GetNextChapters(get(), get(), get(), get(), get()) }
+        addFactory { GetUpcomingManga(get(), get()) }
         // KMK <--
-        addFactory { GetUpcomingManga(get()) }
         addFactory { ResetViewerFlags(get()) }
         addFactory { SetMangaChapterFlags(get()) }
         addFactory { FetchInterval(get()) }
@@ -145,6 +147,9 @@ class DomainModule : InjektModule {
         addFactory {
             MigrateMangaUseCase(
                 get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
+                // KMK -->
+                get(),
+                // KMK <--
             )
         }
 
@@ -152,7 +157,9 @@ class DomainModule : InjektModule {
         addFactory { GetApplicationRelease(get()) }
 
         addSingletonFactory<TrackRepository> { TrackRepositoryImpl(get()) }
-        addFactory { TrackChapter(get(), get(), get(), get()) }
+        // KMK -->
+        addFactory { TrackChapter(get(), get(), get(), get(), get()) }
+        // KMK <--
         addFactory { AddTracks(get(), get(), get(), get()) }
         addFactory { RefreshTracks(get(), get(), get(), get()) }
         addFactory { DeleteTrack(get()) }
@@ -186,7 +193,9 @@ class DomainModule : InjektModule {
         addFactory { GetExtensionLanguages(get(), get()) }
 
         addSingletonFactory<UpdatesRepository> { UpdatesRepositoryImpl(get()) }
-        addFactory { GetUpdates(get()) }
+        // KMK -->
+        addFactory { GetUpdates(get(), get()) }
+        // KMK <--
 
         addSingletonFactory<SourceRepository> { SourceRepositoryImpl(get(), get()) }
         addSingletonFactory<StubSourceRepository> { StubSourceRepositoryImpl(get()) }

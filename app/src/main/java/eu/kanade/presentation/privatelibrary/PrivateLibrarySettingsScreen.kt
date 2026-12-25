@@ -1,0 +1,162 @@
+package eu.kanade.presentation.privatelibrary
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.currentOrThrow
+import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
+import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
+import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryPreferences
+import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+
+class PrivateLibrarySettingsScreen : Screen() {
+
+    @Composable
+    override fun Content() {
+        val navigator = LocalNavigator.currentOrThrow
+        val context = LocalContext.current
+        val lock = remember { Injekt.get<PrivateLibraryLock>() }
+        val preferences = remember { Injekt.get<PrivateLibraryPreferences>() }
+        val isUnlocked by lock.isUnlocked.collectAsState()
+        val useBiometrics by preferences.useBiometrics.collectAsState()
+        val canUseBiometrics = remember { context.canUsePrivateLibraryBiometrics() }
+        var showChangePassword by remember { mutableStateOf(false) }
+
+        Scaffold(
+            topBar = { scrollBehavior ->
+                AppBar(
+                    title = stringResource(KMR.strings.pref_private_library),
+                    navigateUp = navigator::pop,
+                    scrollBehavior = scrollBehavior,
+                )
+            },
+        ) { contentPadding ->
+            if (!isUnlocked) {
+                PrivateLibraryLockContent(Modifier.padding(contentPadding))
+                return@Scaffold
+            }
+            Column(modifier = Modifier.padding(contentPadding)) {
+                if (canUseBiometrics) {
+                    SwitchPreferenceWidget(
+                        title = stringResource(KMR.strings.pref_private_library_biometrics),
+                        subtitle = stringResource(KMR.strings.pref_private_library_biometrics_summary),
+                        checked = useBiometrics,
+                        onCheckedChanged = preferences.useBiometrics::set,
+                    )
+                }
+                TextPreferenceWidget(
+                    title = stringResource(KMR.strings.pref_private_library_change_password),
+                    onPreferenceClick = { showChangePassword = true },
+                )
+            }
+        }
+
+        if (showChangePassword && isUnlocked) {
+            ChangePasswordDialog(
+                lock = lock,
+                onDismissRequest = { showChangePassword = false },
+                onChanged = {
+                    showChangePassword = false
+                    context.toast(KMR.strings.private_library_password_changed)
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChangePasswordDialog(
+    lock: PrivateLibraryLock,
+    onDismissRequest: () -> Unit,
+    onChanged: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val current = remember { TextFieldState() }
+    val new = remember { TextFieldState() }
+    val confirmation = remember { TextFieldState() }
+    var error by remember { mutableStateOf<String?>(null) }
+    var isSaving by remember { mutableStateOf(false) }
+
+    fun submit() {
+        if (isSaving) return
+        val newPassword = new.text.toString()
+        error = context.newPasswordError(newPassword, confirmation.text.toString())
+        if (error != null) return
+        isSaving = true
+        scope.launch {
+            val result = withContext(Dispatchers.Default) {
+                lock.changePassword(current.text.toString(), newPassword)
+            }
+            error = context.privateLibraryErrorMessage(result)
+            isSaving = false
+            if (error == null) onChanged()
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = { Text(text = stringResource(KMR.strings.pref_private_library_change_password)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PasswordField(
+                    state = current,
+                    label = stringResource(KMR.strings.private_library_current_password),
+                    onDone = {},
+                    imeAction = ImeAction.Next,
+                )
+                PasswordField(
+                    state = new,
+                    label = stringResource(KMR.strings.private_library_new_password),
+                    onDone = {},
+                    imeAction = ImeAction.Next,
+                )
+                PasswordField(
+                    state = confirmation,
+                    label = stringResource(KMR.strings.private_library_confirm_password),
+                    onDone = ::submit,
+                )
+                FormError(error)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = ::submit, enabled = !isSaving) {
+                Text(text = stringResource(MR.strings.action_ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(MR.strings.action_cancel))
+            }
+        },
+    )
+}

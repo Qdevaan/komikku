@@ -3,6 +3,7 @@ package mihon.domain.upcoming.interactor
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_HAS_UNREAD
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_COMPLETED
@@ -11,6 +12,7 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_OUTSI
 import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.repository.MangaRepository
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.time.LocalDate
@@ -18,6 +20,9 @@ import java.time.ZoneId
 
 class GetUpcomingManga(
     private val mangaRepository: MangaRepository,
+    // KMK -->
+    private val privateLibrary: PrivateLibrary,
+    // KMK <--
 ) {
     // KMK -->
     private val libraryPreferences: LibraryPreferences = Injekt.get()
@@ -31,11 +36,17 @@ class GetUpcomingManga(
 
     suspend fun subscribe(): Flow<List<Manga>> {
         return mangaRepository.getUpcomingManga(includedStatuses)
+            // KMK -->
+            .combine(privateLibrary.subscribeHiddenIds()) { upcoming, hiddenIds ->
+                upcoming.filterNot { it.id in hiddenIds }
+            }
+        // KMK <--
     }
 
     // KMK -->
     suspend fun updatingMangas(): List<Manga> {
-        val libraryManga = getLibraryManga.await()
+        val hiddenIds = privateLibrary.awaitHiddenIds()
+        val libraryManga = getLibraryManga.await().filterNot { it.id in hiddenIds }
 
         val includedCategories = libraryPreferences.updateCategories.get().map { it.toLong() }.toSet()
         val excludedCategories = libraryPreferences.updateCategoriesExclude.get().map { it.toLong() }.toSet()

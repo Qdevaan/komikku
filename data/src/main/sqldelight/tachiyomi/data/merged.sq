@@ -67,6 +67,11 @@ DELETE FROM merged WHERE merge_url = ?;
 selectAll:
 SELECT * FROM merged;
 
+-- KMK -->
+selectMergeAndMangaIds:
+SELECT merge_id, manga_id FROM merged;
+-- KMK <--
+
 selectChaptersByMergedId:
 SELECT chapters.*
 FROM (

@@ -1,6 +1,7 @@
 package eu.kanade.presentation.history
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
@@ -26,6 +27,8 @@ import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.history.components.HistoryItem
+import eu.kanade.presentation.privatelibrary.PrivateLibraryLockContent
+import eu.kanade.presentation.privatelibrary.PrivateLibraryTabs
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.animateItemFastScroll
 import eu.kanade.tachiyomi.ui.history.HistoryScreenModel
@@ -33,6 +36,7 @@ import eu.kanade.tachiyomi.ui.history.HistoryScreenModel.HistorySelectionOptions
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -59,6 +63,8 @@ fun HistoryScreen(
     onFilterClicked: () -> Unit,
     hasActiveFilters: Boolean,
     usePanoramaCover: Boolean,
+    isPrivateUnlocked: Boolean = false,
+    onShowPrivateChange: (Boolean) -> Unit = {},
     // KMK <--
 ) {
     // KMK -->
@@ -68,54 +74,68 @@ fun HistoryScreen(
     Scaffold(
         topBar = { scrollBehavior ->
             // KMK -->
-            when {
-                state.selectionMode -> HistorySelectionToolbar(
-                    selectedCount = state.selection.size,
-                    onCancelActionMode = toggleSelectionMode,
-                    onClickSelectAll = { onSelectAll(true) },
-                    onClickInvertSelection = onInvertSelection,
-                    onClickClearHistory = { onDialogChange(HistoryScreenModel.Dialog.Delete(state.selected)) },
-                )
-                // KMK <--
-                else -> SearchToolbar(
-                    titleContent = { AppBarTitle(stringResource(MR.strings.history)) },
-                    searchQuery = state.searchQuery,
-                    onChangeSearchQuery = onSearchQueryChange,
-                    actions = {
-                        AppBarActions(
-                            persistentListOf(
-                                // KMK -->
-                                AppBar.Action(
-                                    title = stringResource(MR.strings.action_filter),
-                                    icon = Icons.Outlined.FilterList,
-                                    iconTint = if (hasActiveFilters) MaterialTheme.colorScheme.active else LocalContentColor.current,
-                                    onClick = onFilterClicked,
-                                ),
-                                // KMK <--
-                                AppBar.Action(
-                                    title = stringResource(MR.strings.pref_clear_history),
+            Column {
+                when {
+                    state.selectionMode -> HistorySelectionToolbar(
+                        selectedCount = state.selection.size,
+                        onCancelActionMode = toggleSelectionMode,
+                        onClickSelectAll = { onSelectAll(true) },
+                        onClickInvertSelection = onInvertSelection,
+                        onClickClearHistory = { onDialogChange(HistoryScreenModel.Dialog.Delete(state.selected)) },
+                    )
+                    // KMK <--
+                    else -> SearchToolbar(
+                        titleContent = { AppBarTitle(stringResource(MR.strings.history)) },
+                        searchQuery = state.searchQuery,
+                        onChangeSearchQuery = onSearchQueryChange,
+                        actions = {
+                            AppBarActions(
+                                persistentListOf(
                                     // KMK -->
-                                    icon = Icons.Outlined.Checklist,
-                                    onClick = toggleSelectionMode,
+                                    AppBar.Action(
+                                        title = stringResource(MR.strings.action_filter),
+                                        icon = Icons.Outlined.FilterList,
+                                        iconTint = if (hasActiveFilters) MaterialTheme.colorScheme.active else LocalContentColor.current,
+                                        onClick = onFilterClicked,
+                                    ),
                                     // KMK <--
+                                    AppBar.Action(
+                                        title = stringResource(MR.strings.pref_clear_history),
+                                        // KMK -->
+                                        icon = Icons.Outlined.Checklist,
+                                        onClick = toggleSelectionMode,
+                                        // KMK <--
+                                    ),
                                 ),
-                            ),
-                        )
-                    },
-                    scrollBehavior = scrollBehavior,
+                            )
+                        },
+                        scrollBehavior = scrollBehavior,
+                    )
+                }
+                // KMK -->
+                PrivateLibraryTabs(
+                    showPrivate = state.showPrivate,
+                    onShowPrivateChange = onShowPrivateChange,
                 )
             }
+            // KMK <--
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { contentPadding ->
         state.list.let {
             // KMK -->
-            if (state.isLoading) {
+            if (state.showPrivate && !isPrivateUnlocked) {
+                PrivateLibraryLockContent(Modifier.padding(contentPadding))
+            } else if (state.isLoading) {
                 // KMK <--
                 LoadingScreen(Modifier.padding(contentPadding))
             } else if (it.isEmpty()) {
                 val msg = if (!state.searchQuery.isNullOrEmpty()) {
                     MR.strings.no_results_found
+                    // KMK -->
+                } else if (state.showPrivate) {
+                    KMR.strings.private_history_empty
+                    // KMK <--
                 } else {
                     MR.strings.information_no_recent_manga
                 }

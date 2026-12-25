@@ -54,6 +54,8 @@ fun MangaToolbar(
     onClickRelatedMangas: (() -> Unit)?,
     onClickSourceSettings: (() -> Unit)?,
     onClearManga: () -> Unit,
+    isPrivate: Boolean,
+    onTogglePrivate: () -> Unit,
     onOpenMangaFolder: (() -> Unit)?,
     // KMK <--
     onClickRecommend: (() -> Unit)?,
@@ -243,6 +245,18 @@ fun MangaToolbar(
                             ),
                         )
                     }
+                    add(
+                        AppBar.OverflowAction(
+                            title = stringResource(
+                                if (isPrivate) {
+                                    KMR.strings.action_move_to_main
+                                } else {
+                                    KMR.strings.action_move_to_private
+                                },
+                            ),
+                            onClick = onTogglePrivate,
+                        ),
+                    )
                     add(
                         AppBar.OverflowAction(
                             title = stringResource(KMR.strings.action_clear_manga),

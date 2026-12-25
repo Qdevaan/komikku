@@ -8,6 +8,11 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.databinding.DownloadItemBinding
 import eu.kanade.tachiyomi.util.view.popupMenu
+import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.domain.privatelibrary.model.PrivateAccess
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
+import tachiyomi.i18n.kmk.KMR
+import uy.kohesive.injekt.injectLazy
 
 /**
  * Class used to hold the data of a download.
@@ -28,6 +33,10 @@ class DownloadHolder(private val view: View, val adapter: DownloadAdapter) :
 
     private lateinit var download: Download
 
+    // KMK -->
+    private val privateLibrary: PrivateLibrary by injectLazy()
+    // KMK <--
+
     /**
      * Binds this holder with the given download.
      *
@@ -35,11 +44,23 @@ class DownloadHolder(private val view: View, val adapter: DownloadAdapter) :
      */
     fun bind(download: Download) {
         this.download = download
+        // KMK -->
+        // Keep hidden entries in the list, since removing them would drop them from the queue on a reorder
+        val isHidden = privateLibrary.getAccess(download.manga.id) != PrivateAccess.ALLOWED
+        // KMK <--
+
         // Update the chapter name.
-        binding.chapterTitle.text = download.chapter.name
+        binding.chapterTitle.text = download.chapter.name/* KMK --> */.takeUnless { isHidden } /* KMK <-- */
 
         // Update the manga title
-        binding.mangaFullTitle.text = download.manga.title
+        binding.mangaFullTitle.text =
+            // KMK -->
+            if (isHidden) {
+                view.context.stringResource(KMR.strings.private_entry)
+            } else {
+                // KMK <--
+                download.manga.title
+            }
 
         // Update the progress bar and the number of downloaded pages
         val pages = download.pages

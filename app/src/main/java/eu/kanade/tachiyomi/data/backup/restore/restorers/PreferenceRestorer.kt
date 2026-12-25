@@ -24,6 +24,7 @@ import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryPreferences
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -118,6 +119,9 @@ class PreferenceRestorer(
                                             value.value,
                                             preferenceStore,
                                         )
+                                    // Merge the lists, so an older backup can't make an entry public again
+                                    PrivateLibraryPreferences.ENTRIES_PREF_KEY ->
+                                        preferenceStore.getStringSet(key) += value.value
                                     else ->
                                         // KMK <--
                                         preferenceStore.getStringSet(key).set(value.value)

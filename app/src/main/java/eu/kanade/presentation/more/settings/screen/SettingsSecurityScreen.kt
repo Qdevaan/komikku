@@ -43,6 +43,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.presentation.privatelibrary.PrivateLibrarySettingsScreen
 import eu.kanade.tachiyomi.core.security.PrivacyPreferences
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegate
@@ -55,6 +56,7 @@ import kotlinx.collections.immutable.toImmutableMap
 import mihon.core.archive.CbzCrypto
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -138,6 +140,16 @@ object SettingsSecurityScreen : SearchableSettings {
                         .toImmutableMap(),
                     title = stringResource(MR.strings.secure_screen),
                 ),
+                // KMK -->
+                run {
+                    val navigator = LocalNavigator.currentOrThrow
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(KMR.strings.pref_private_library),
+                        subtitle = stringResource(KMR.strings.pref_private_library_summary),
+                        onClick = { navigator.push(PrivateLibrarySettingsScreen()) },
+                    )
+                },
+                // KMK <--
                 // SY -->
                 Preference.PreferenceItem.SwitchPreference(
                     preference = securityPreferences.passwordProtectDownloads,

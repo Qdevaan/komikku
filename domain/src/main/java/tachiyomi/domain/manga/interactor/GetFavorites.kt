@@ -3,15 +3,20 @@ package tachiyomi.domain.manga.interactor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.retry
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.repository.MangaRepository
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import kotlin.time.Duration.Companion.seconds
 
 class GetFavorites(
     private val mangaRepository: MangaRepository,
+    // KMK -->
+    private val privateLibrary: PrivateLibrary,
+    // KMK <--
 ) {
 
     suspend fun await(): List<Manga> {
@@ -30,6 +35,9 @@ class GetFavorites(
                 }
             }.catch {
                 this@GetFavorites.logcat(LogPriority.ERROR, it)
+            }
+            .combine(privateLibrary.subscribeHiddenIds()) { favorites, hiddenIds ->
+                favorites.filterNot { it.id in hiddenIds }
             }
         // KMK <--
     }

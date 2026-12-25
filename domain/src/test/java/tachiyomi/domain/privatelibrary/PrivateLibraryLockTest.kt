@@ -1,0 +1,133 @@
+package tachiyomi.domain.privatelibrary
+
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import org.junit.jupiter.api.Test
+import tachiyomi.core.common.preference.Preference
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock.Result
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryPreferences
+import tachiyomi.domain.privatelibrary.service.PrivatePasswordHasher
+
+class PrivateLibraryLockTest {
+
+    private var time = 1_000_000L
+    private val store = FakePreferenceStore()
+    private val preferences = PrivateLibraryPreferences(store)
+    private val hasher = PrivatePasswordHasher(iterations = 10)
+    private val lock = newLock()
+
+    private fun newLock() = PrivateLibraryLock(preferences, hasher, now = { time })
+
+    @Test
+    fun `Creating a password unlocks and a restart locks again`() {
+        lock.hasPassword() shouldBe false
+        lock.createPassword("secret") shouldBe true
+        lock.isUnlocked.value shouldBe true
+
+        val afterRestart = newLock()
+        afterRestart.hasPassword() shouldBe true
+        afterRestart.isUnlocked.value shouldBe false
+    }
+
+    @Test
+    fun `Only the right password unlocks`() {
+        lock.createPassword("secret")
+        lock.lock()
+
+        lock.unlock("Secret") shouldBe Result.WrongPassword
+        lock.unlock("") shouldBe Result.WrongPassword
+        lock.isUnlocked.value shouldBe false
+        lock.unlock("secret") shouldBe Result.Success
+        lock.isUnlocked.value shouldBe true
+    }
+
+    @Test
+    fun `Nothing unlocks without a password set`() {
+        lock.unlock("") shouldBe Result.WrongPassword
+        lock.unlock("anything") shouldBe Result.WrongPassword
+        preferences.useBiometrics.set(true)
+        lock.unlockWithBiometrics() shouldBe false
+        lock.isUnlocked.value shouldBe false
+    }
+
+    @Test
+    fun `An existing password can't be replaced without the current one`() {
+        lock.createPassword("secret")
+        lock.createPassword("other") shouldBe false
+        lock.changePassword("wrong", "other") shouldBe Result.WrongPassword
+        lock.changePassword("secret", "abc") shouldBe Result.TooShort
+        lock.unlock("secret") shouldBe Result.Success
+
+        lock.changePassword("secret", "other") shouldBe Result.Success
+        lock.unlock("secret") shouldBe Result.WrongPassword
+        lock.unlock("other") shouldBe Result.Success
+    }
+
+    @Test
+    fun `Short passwords are refused`() {
+        lock.createPassword("123") shouldBe false
+        lock.hasPassword() shouldBe false
+    }
+
+    @Test
+    fun `Biometrics unlock only when enabled`() {
+        lock.createPassword("secret")
+        lock.lock()
+        lock.unlockWithBiometrics() shouldBe false
+        preferences.useBiometrics.set(true)
+        lock.unlockWithBiometrics() shouldBe true
+    }
+
+    @Test
+    fun `Wrong attempts have to wait, even after a restart`() {
+        lock.createPassword("secret")
+        lock.lock()
+        repeat(5) { lock.unlock("wrong") shouldBe Result.WrongPassword }
+
+        lock.unlock("secret") shouldBe Result.TooManyAttempts(30_000)
+        newLock().unlock("secret") shouldBe Result.TooManyAttempts(30_000)
+        time += 29_999
+        lock.unlock("secret") shouldBe Result.TooManyAttempts(1)
+        time += 1
+        lock.unlock("wrong") shouldBe Result.WrongPassword
+        lock.unlock("secret") shouldBe Result.TooManyAttempts(60_000)
+
+        // Moving the clock back doesn't skip the wait
+        time -= 500_000
+        lock.unlock("secret") shouldBe Result.TooManyAttempts(60_000)
+        time += 560_000
+        lock.unlock("secret") shouldBe Result.Success
+        lock.unlock("wrong") shouldBe Result.WrongPassword
+    }
+
+    @Test
+    fun `Closing the app during the password check keeps it locked`() {
+        lock.createPassword("secret")
+        lock.lock()
+        lateinit var slowLock: PrivateLibraryLock
+        // The password check reads the clock, which stands in for the app closing in the middle of it
+        slowLock = PrivateLibraryLock(preferences, hasher, now = { slowLock.lock().let { time } })
+        preferences.failedAttempts.set(5)
+
+        slowLock.unlock("secret") shouldBe Result.Success
+        slowLock.isUnlocked.value shouldBe false
+    }
+
+    @Test
+    fun `The password isn't stored as text and stays out of backups`() {
+        lock.createPassword("secret")
+        preferences.passwordHash.get().contains("secret") shouldBe false
+        Preference.isAppState(preferences.passwordHash.key()) shouldBe true
+        Preference.isAppState(preferences.entries.key()) shouldBe false
+        Preference.isPrivate(preferences.entries.key()) shouldBe false
+        hasher.hash("secret") shouldNotBe hasher.hash("secret")
+    }
+
+    @Test
+    fun `Damaged hashes never match`() {
+        listOf("", "x", "10:a:b:c", "ten:AAAA:AAAA", "10:!!:AAAA", "0:AAAA:AAAA").forEach {
+            hasher.verify("secret", it) shouldBe false
+        }
+    }
+}

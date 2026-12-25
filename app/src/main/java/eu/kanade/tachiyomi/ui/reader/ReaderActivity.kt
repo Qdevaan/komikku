@@ -121,9 +121,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
@@ -138,6 +141,8 @@ import tachiyomi.core.common.util.system.UrlUtils
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.domain.manga.model.asMangaCover
+import tachiyomi.domain.privatelibrary.model.PrivateAccess
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
@@ -170,6 +175,7 @@ class ReaderActivity : BaseActivity() {
 
     // KMK -->
     val themeCoverBased = Injekt.get<UiPreferences>().themeCoverBased.get()
+    private val privateLibrary = Injekt.get<PrivateLibrary>()
     // KMK <--
 
     // AM (CONNECTIONS) -->
@@ -242,6 +248,17 @@ class ReaderActivity : BaseActivity() {
             NotificationReceiver.dismissNotification(this, manga.hashCode(), Notifications.ID_NEW_CHAPTERS)
 
             lifecycleScope.launchNonCancellable {
+                // KMK -->
+                // Notifications and shortcuts can open a private entry while it's locked
+                val access = privateLibrary.subscribeAccess(manga).first { it != PrivateAccess.LOADING }
+                if (access == PrivateAccess.LOCKED) {
+                    withUIContext {
+                        toast(KMR.strings.private_library_locked)
+                        finish()
+                    }
+                    return@launchNonCancellable
+                }
+                // KMK <--
                 val initResult = viewModel.init(manga, chapter/* SY --> */, page/* SY <-- */)
                 if (!initResult.getOrDefault(false)) {
                     val exception = initResult.exceptionOrNull() ?: IllegalStateException("Unknown err")
@@ -264,6 +281,16 @@ class ReaderActivity : BaseActivity() {
             .drop(1)
             .onEach { if (!it) finish() }
             .launchIn(lifecycleScope)
+
+        // KMK -->
+        // Finish when the private library locks, i.e. when leaving the app
+        viewModel.state
+            .mapNotNull { it.manga?.id }
+            .distinctUntilChanged()
+            .flatMapLatest(privateLibrary::subscribeAccess)
+            .onEach { if (it == PrivateAccess.LOCKED) finish() }
+            .launchIn(lifecycleScope)
+        // KMK <--
 
         viewModel.state
             .map { it.isLoadingAdjacentChapter }
@@ -1539,7 +1566,8 @@ class ReaderActivity : BaseActivity() {
                     DiscordRPCService.setReaderActivity(
                         context = this@ReaderActivity,
                         ReaderData(
-                            incognitoMode = viewModel.incognitoMode,
+                            incognitoMode = viewModel.incognitoMode /* KMK --> */ ||
+                                privateLibrary.isPrivate(manga.id) /* KMK <-- */,
                             mangaId = manga.id,
                             mangaTitle = manga.ogTitle,
                             thumbnailUrl = manga.thumbnailUrl.takeIf { UrlUtils.isOnlineUrl(it) } ?: manga.ogThumbnailUrl,

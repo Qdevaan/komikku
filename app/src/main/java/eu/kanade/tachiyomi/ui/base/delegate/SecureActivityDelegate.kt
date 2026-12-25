@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.util.view.setSecureScreen
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
@@ -125,6 +126,10 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
     private val preferences: BasePreferences by injectLazy()
     private val securityPreferences: SecurityPreferences by injectLazy()
 
+    // KMK -->
+    private val privateLibraryLock: PrivateLibraryLock by injectLazy()
+    // KMK <--
+
     override fun registerSecureActivity(activity: AppCompatActivity) {
         this.activity = activity
         activity.lifecycle.addObserver(this)
@@ -141,9 +146,19 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
     private fun setSecureScreen() {
         val secureScreenFlow = securityPreferences.secureScreen.changes()
         val incognitoModeFlow = preferences.incognitoMode.changes()
-        combine(secureScreenFlow, incognitoModeFlow) { secureScreen, incognitoMode ->
+        // KMK -->
+        // Treat the unlocked private library like incognito mode, so it doesn't show in the recent apps
+        combine(
+            secureScreenFlow,
+            incognitoModeFlow,
+            privateLibraryLock.isUnlocked,
+        ) { secureScreen, incognitoMode, isPrivateUnlocked ->
+            // KMK <--
             secureScreen == SecurityPreferences.SecureScreenMode.ALWAYS ||
-                (secureScreen == SecurityPreferences.SecureScreenMode.INCOGNITO && incognitoMode)
+                (
+                    secureScreen == SecurityPreferences.SecureScreenMode.INCOGNITO &&
+                        (incognitoMode /* KMK --> */ || isPrivateUnlocked /* KMK <-- */)
+                    )
         }
             .onEach(activity.window::setSecureScreen)
             .launchIn(activity.lifecycleScope)

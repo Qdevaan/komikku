@@ -35,6 +35,7 @@ import tachiyomi.core.common.util.lang.launchUI
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
@@ -51,6 +52,7 @@ class LibraryUpdateNotifier(
 ) {
     // KMK -->
     private val libraryUpdateStatus: LibraryUpdateStatus = Injekt.get()
+    private val privateLibrary: PrivateLibrary = Injekt.get()
     // KMK <--
 
     private val percentFormatter = NumberFormat.getPercentInstance().apply {
@@ -108,7 +110,11 @@ class LibraryUpdateNotifier(
         // KMK <--
 
         if (!securityPreferences.hideNotificationContent.get()) {
-            val updatingText = manga.joinToString("\n") { it.title.chop(40) }
+            val updatingText = manga
+                // KMK -->
+                .filterNot { privateLibrary.isPrivateOrUnknown(it.id) }
+                // KMK <--
+                .joinToString("\n") { it.title.chop(40) }
             progressNotificationBuilder.setStyle(NotificationCompat.BigTextStyle().bigText(updatingText))
         }
 
@@ -174,9 +180,14 @@ class LibraryUpdateNotifier(
     /**
      * Shows the notification containing the result of the update done by the service.
      *
-     * @param updates a list of manga with new updates.
+     * @param allUpdates a list of manga with new updates.
      */
-    fun showUpdateNotifications(updates: List<Pair<Manga, Array<Chapter>>>) {
+    fun showUpdateNotifications(/* KMK --> */ allUpdates /* KMK <-- */: List<Pair<Manga, Array<Chapter>>>) {
+        // KMK -->
+        val updates = allUpdates.filterNot { (manga) -> privateLibrary.isPrivateOrUnknown(manga.id) }
+        if (updates.isEmpty()) return
+        // KMK <--
+
         // Parent group notification
         context.notify(
             Notifications.ID_NEW_CHAPTERS,

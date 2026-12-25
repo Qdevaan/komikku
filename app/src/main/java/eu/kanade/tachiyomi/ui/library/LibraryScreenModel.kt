@@ -118,6 +118,8 @@ import tachiyomi.domain.manga.model.CustomMangaInfo
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.manga.model.applyFilter
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
 import tachiyomi.domain.source.model.StubSource
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
@@ -164,6 +166,8 @@ class LibraryScreenModel(
     // SY <--
     // KMK -->
     private val smartSearchMerge: SmartSearchMerge = Injekt.get(),
+    private val privateLibrary: PrivateLibrary = Injekt.get(),
+    private val privateLibraryLock: PrivateLibraryLock = Injekt.get(),
     // KMK <--
 ) : StateScreenModel<LibraryScreenModel.State>(State()) {
 
@@ -183,7 +187,9 @@ class LibraryScreenModel(
                 combine(
                     state.map { it.searchQuery }.distinctUntilChanged().debounce(SEARCH_DEBOUNCE_MILLIS),
                     getCategories.subscribe(),
-                    getFavoritesFlow(),
+                    // KMK -->
+                    getShownFavoritesFlow(),
+                    // KMK <--
                     ::Triple,
                 ),
                 combine(getTracksPerManga.subscribe(), getTrackingFiltersFlow(), ::Pair),
@@ -195,7 +201,10 @@ class LibraryScreenModel(
                 ),
                 // KMK <--
                 getLibraryItemPreferencesFlow(),
-            ) { (searchQuery, categories, favorites), (tracksMap, trackingFilters), (includedCategories, excludedCategories), itemPreferences ->
+            ) { (searchQuery, categories, shownFavorites), (tracksMap, trackingFilters), (includedCategories, excludedCategories), itemPreferences ->
+                // KMK -->
+                val (favorites, isPrivate) = shownFavorites
+                // KMK <--
                 val filteredFavorites = favorites
                     .applyFilters(
                         tracksMap,
@@ -226,6 +235,9 @@ class LibraryScreenModel(
                     favorites = filteredFavorites,
                     tracksMap = tracksMap,
                     loggedInTrackerIds = trackingFilters.keys,
+                    // KMK -->
+                    isPrivate = isPrivate,
+                    // KMK <--
                 )
             }
                 .distinctUntilChanged()
@@ -414,6 +426,14 @@ class LibraryScreenModel(
                         includedCategories = included,
                         excludedCategories = excluded,
                     )
+                }
+            }
+            .launchIn(screenModelScope)
+
+        privateLibraryLock.isUnlocked
+            .onEach { isUnlocked ->
+                mutableState.update { state ->
+                    if (isUnlocked || !state.showPrivate) state else state.withoutOpenItems()
                 }
             }
             .launchIn(screenModelScope)
@@ -777,6 +797,53 @@ class LibraryScreenModel(
             )
         }
     }
+
+    // KMK -->
+    /**
+     * Entries of the open tab, main or private, and whether it's the private one.
+     */
+    private fun getShownFavoritesFlow(): Flow<Pair<List<LibraryItem>, Boolean>> {
+        return combine(
+            getFavoritesFlow(),
+            privateLibrary.subscribeIds(),
+            state.map { it.showPrivate }.distinctUntilChanged(),
+            privateLibraryLock.isUnlocked,
+        ) { favorites, privateIds, showPrivate, isUnlocked ->
+            val shownFavorites = when {
+                !showPrivate -> favorites.fastFilterNot { it.id in privateIds }
+                isUnlocked -> favorites.fastFilter { it.id in privateIds }
+                else -> emptyList()
+            }
+            shownFavorites to showPrivate
+        }
+    }
+
+    val isPrivateUnlocked = privateLibraryLock.isUnlocked
+
+    fun hasPrivatePassword(): Boolean = privateLibraryLock.hasPassword()
+
+    fun setShowPrivate(showPrivate: Boolean) {
+        lastSelection = null
+        mutableState.update { state ->
+            if (state.showPrivate == showPrivate) state else state.withoutOpenItems().copy(showPrivate = showPrivate)
+        }
+    }
+
+    /**
+     * Moves the selected entries to the other tab.
+     */
+    fun moveSelectionToOtherTab() {
+        val mangas = state.value.selectedManga
+        val toMain = state.value.showPrivate
+        clearSelection()
+        screenModelScope.launchNonCancellable {
+            if (toMain) privateLibrary.remove(mangas) else privateLibrary.add(mangas)
+        }
+    }
+
+    /** Closes everything that could still show an entry of the tab that is being left or locked. */
+    private fun State.withoutOpenItems() = copy(selection = emptySet(), searchQuery = null, dialog = null)
+    // KMK <--
 
     private fun getFavoritesFlow(): Flow<List<LibraryItem>> {
         return combine(
@@ -1736,6 +1803,9 @@ class LibraryScreenModel(
         val favorites: List<LibraryItem> = emptyList(),
         val tracksMap: Map</* Manga */ Long, List<Track>> = emptyMap(),
         val loggedInTrackerIds: Set<Long> = emptySet(),
+        // KMK -->
+        val isPrivate: Boolean = false,
+        // KMK <--
     ) {
         val favoritesById by lazy { favorites.associateBy { it.id } }
     }
@@ -1766,8 +1836,14 @@ class LibraryScreenModel(
         val filterCategory: Boolean = false,
         val includedCategories: ImmutableSet<Long> = persistentSetOf(),
         val excludedCategories: ImmutableSet<Long> = persistentSetOf(),
+        val showPrivate: Boolean = false,
         // KMK <--
     ) {
+        // KMK -->
+        /** The tab was just switched and [libraryData] still holds the entries of the other one. */
+        val isSwitchingTab = libraryData.isPrivate != showPrivate
+        // KMK <--
+
         /**
          * The grouped tabs which is displayed above the library screen.
          * They can be actual [Category] or [Source], [Track]...

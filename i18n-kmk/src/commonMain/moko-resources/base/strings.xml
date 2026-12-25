@@ -244,4 +244,38 @@
     <string name="pref_discord_show_download_button_summary">Displays a button to download the app</string>
     <string name="pref_discord_show_discord_button">Show Discord Button</string>
     <string name="pref_discord_show_discord_button_summary">Displays a button to join the Discord server</string>
+
+    <!-- Private library -->
+    <string name="label_main_library">Main</string>
+    <string name="label_private_library">Private</string>
+    <string name="action_move_to_private">Move to Private</string>
+    <string name="action_move_to_main">Move to Main</string>
+    <string name="action_unlock">Unlock</string>
+    <string name="action_set_password">Set password</string>
+    <string name="moved_to_private">Moved to Private</string>
+    <string name="moved_to_main">Moved to Main</string>
+    <string name="private_entry">Private entry</string>
+    <string name="private_library_empty">Nothing private yet. Long-press an entry in Main, then choose More → Move to Private.</string>
+    <string name="private_history_empty">Nothing read from your private entries yet</string>
+    <string name="private_library_locked">This entry is private. Unlock the private library first.</string>
+    <string name="private_library_set_password_first">Set a password for the private library first</string>
+    <string name="private_library_unlock">Unlock the private library</string>
+    <string name="private_library_password">Password</string>
+    <string name="private_library_confirm_password">Confirm password</string>
+    <string name="private_library_current_password">Current password</string>
+    <string name="private_library_new_password">New password</string>
+    <string name="private_library_create_password">Protect your private library</string>
+    <string name="private_library_create_password_info">Choose a password. It can\'t be recovered if you forget it.</string>
+    <string name="private_library_password_too_short">Use at least %1$d characters</string>
+    <string name="private_library_passwords_differ">The passwords don\'t match</string>
+    <string name="private_library_wrong_password">Wrong password</string>
+    <string name="private_library_too_many_attempts">Too many wrong attempts. Try again in %1$d seconds.</string>
+    <string name="private_library_password_changed">Password changed</string>
+    <string name="private_library_use_biometrics">Use fingerprint or face</string>
+    <string name="private_library_use_password">Use password</string>
+    <string name="pref_private_library">Private library</string>
+    <string name="pref_private_library_summary">Change the password or unlock with a fingerprint</string>
+    <string name="pref_private_library_biometrics">Unlock with fingerprint or face</string>
+    <string name="pref_private_library_biometrics_summary">Anyone whose fingerprint or face is set up on this phone can unlock it</string>
+    <string name="pref_private_library_change_password">Change password</string>
 </resources>

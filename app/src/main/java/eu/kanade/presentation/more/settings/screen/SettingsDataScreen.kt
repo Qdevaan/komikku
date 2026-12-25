@@ -86,6 +86,7 @@ import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetFavorites
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.storage.service.StorageManager.Companion.allowAccessStorage
 import tachiyomi.domain.storage.service.StorageManager.Companion.directoryAccessible
 import tachiyomi.domain.storage.service.StoragePreferences
@@ -429,7 +430,10 @@ object SettingsDataScreen : SearchableSettings {
         val getFavorites = remember { Injekt.get<GetFavorites>() }
         var favorites by remember { mutableStateOf<List<Manga>>(emptyList()) }
         LaunchedEffect(Unit) {
-            favorites = getFavorites.await()
+            // KMK -->
+            val hiddenIds = Injekt.get<PrivateLibrary>().awaitHiddenIds()
+            favorites = getFavorites.await().filterNot { it.id in hiddenIds }
+            // KMK <--
         }
 
         val saveFileLauncher = rememberLauncherForActivityResult(

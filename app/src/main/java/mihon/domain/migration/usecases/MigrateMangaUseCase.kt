@@ -20,6 +20,7 @@ import tachiyomi.domain.history.interactor.UpsertHistory
 import tachiyomi.domain.history.model.HistoryUpdate
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.InsertTrack
@@ -42,6 +43,7 @@ class MigrateMangaUseCase(
     // KMK -->
     private val getHistory: GetHistory,
     private val upsertHistory: UpsertHistory,
+    private val privateLibrary: PrivateLibrary,
     // KMK <--
 ) {
     private val enhancedServices by lazy { trackerManager.trackers.filterIsInstance<EnhancedTracker>() }
@@ -62,6 +64,11 @@ class MigrateMangaUseCase(
         val flags = /* KMK --> */ presetFlags ?: /* KMK <-- */ sourcePreferences.migrationFlags.get()
 
         try {
+            // KMK -->
+            // Before anything is copied, so the new entry never shows up in the main library or history
+            if (privateLibrary.isPrivate(current.id)) privateLibrary.add(listOf(target))
+            // KMK <--
+
             updateMangaFromRemote(
                 manga = target,
                 fetchChapters = true,
