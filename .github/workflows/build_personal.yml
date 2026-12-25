@@ -63,5 +63,5 @@ jobs:
           retention-days: 30
 
       # Last, so a failing test doesn't hold back the APK
-      - name: Test the source features
-        run: ./gradlew :app:testDebugUnitTest --tests "eu.kanade.tachiyomi.extension.bulk.*" --tests "eu.kanade.domain.source.model.*"
+      - name: Test the other features
+        run: ./gradlew :app:testDebugUnitTest --tests "eu.kanade.tachiyomi.extension.bulk.*" --tests "eu.kanade.domain.source.model.*" --tests "eu.kanade.tachiyomi.data.download.*"

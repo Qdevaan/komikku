@@ -59,6 +59,9 @@ class DownloadPreferences(
 
     // KMK -->
     val downloadCacheRenewInterval: Preference<Int> = preferenceStore.getInt("download_cache_renew_interval", 1)
+
+    /** Chapters downloaded at the same time from each source. */
+    val parallelChapterLimit: Preference<Int> = preferenceStore.getInt("download_parallel_chapter_limit", 1)
     // KMK <--
 
     companion object {

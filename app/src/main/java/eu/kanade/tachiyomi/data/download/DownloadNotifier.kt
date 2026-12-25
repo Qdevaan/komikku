@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.util.system.notify
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import uy.kohesive.injekt.injectLazy
 import java.util.regex.Pattern
 
@@ -56,6 +57,11 @@ internal class DownloadNotifier(private val context: Context) {
      */
     private var isDownloading = false
 
+    // KMK -->
+    /** The entry that the progress notification can open, or null while it shows several downloads. */
+    private var openableMangaId: Long? = null
+    // KMK <--
+
     /**
      * Shows a notification from this builder.
      *
@@ -88,9 +94,15 @@ internal class DownloadNotifier(private val context: Context) {
      *
      * @param download download object containing download information.
      */
+    // KMK -->
+    // KMK <--
+    @Synchronized
     fun onProgressChange(download: Download) {
         with(progressNotificationBuilder) {
-            if (!isDownloading) {
+            if (!isDownloading /* KMK --> */ || openableMangaId != download.manga.id /* KMK <-- */) {
+                // KMK -->
+                openableMangaId = download.manga.id
+                // KMK <--
                 setSmallIcon(android.R.drawable.stat_sys_download)
                 clearActions()
                 // Open download manager when clicked
@@ -141,9 +153,45 @@ internal class DownloadNotifier(private val context: Context) {
         }
     }
 
+    // KMK -->
+    /**
+     * Shows the total progress of chapters that are downloading at the same time.
+     */
+    @Synchronized
+    fun onProgressChange(downloads: List<Download>) {
+        val downloadedPages = downloads.sumOf { it.downloadedImages }
+        val totalPages = downloads.sumOf { it.pages?.size ?: 0 }
+        with(progressNotificationBuilder) {
+            if (!isDownloading || openableMangaId != null) {
+                openableMangaId = null
+                setSmallIcon(android.R.drawable.stat_sys_download)
+                clearActions()
+                setContentIntent(NotificationHandler.openDownloadManagerPendingActivity(context))
+                isDownloading = true
+                addAction(
+                    R.drawable.ic_pause_24dp,
+                    context.stringResource(MR.strings.action_pause),
+                    NotificationReceiver.pauseDownloadsPendingBroadcast(context),
+                )
+            }
+            setContentTitle(context.stringResource(KMR.strings.notification_downloading_chapters, downloads.size))
+            setContentText(
+                context.stringResource(MR.strings.chapter_downloading_progress, downloadedPages, totalPages),
+            )
+            setProgress(totalPages, downloadedPages, false)
+            setOngoing(true)
+
+            show(Notifications.ID_DOWNLOAD_CHAPTER_PROGRESS)
+        }
+    }
+    // KMK <--
+
     /**
      * Show notification when download is paused.
      */
+    // KMK -->
+    // KMK <--
+    @Synchronized
     fun onPaused() {
         with(progressNotificationBuilder) {
             setContentTitle(context.stringResource(MR.strings.chapter_paused))

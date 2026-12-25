@@ -303,4 +303,10 @@
     <string name="source_group_nsfw_summary">%1$d sources. While off, new 18+ extensions are turned off too.</string>
     <string name="source_group_count">%1$d sources</string>
     <string name="source_group_all_languages">All languages</string>
+
+    <!-- Concurrent chapter downloads -->
+    <string name="pref_download_concurrent_chapters">Concurrent chapter downloads</string>
+    <string name="pref_download_concurrent_chapters_summary">Chapters downloaded at the same time from each source. Faster on good internet, but some sources may block you for a while if it\'s too high.</string>
+    <string name="pref_download_concurrent_pages_per_chapter_summary">Pages downloaded at the same time in each chapter</string>
+    <string name="notification_downloading_chapters">Downloading %1$d chapters</string>
 </resources>

@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.data.cache.ChapterCache
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.library.LibraryUpdateNotifier
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
+import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.source.UnmeteredSource
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -43,6 +44,8 @@ import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import logcat.LogPriority
 import mihon.core.archive.CbzCrypto
 import mihon.core.archive.ZipWriter
@@ -88,6 +91,9 @@ class Downloader(
     // SY -->
     private val sourcePreferences: SourcePreferences = Injekt.get(),
     // SY <--
+    // KMK -->
+    private val networkHelper: NetworkHelper = Injekt.get(),
+    // KMK <--
 ) {
 
     /**
@@ -108,6 +114,11 @@ class Downloader(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var downloaderJob: Job? = null
+
+    // KMK -->
+    /** Chapters of a new entry can start together, and creating its folder twice would leave two of them. */
+    private val mangaDirMutex = Mutex()
+    // KMK <--
 
     /**
      * Whether the downloader is running.
@@ -209,15 +220,26 @@ class Downloader(
             val activeDownloadsFlow = combine(
                 queueState,
                 downloadPreferences.parallelSourceLimit.changes(),
-            ) { a, b -> a to b }.transformLatest { (queue, parallelCount) ->
+                // KMK -->
+                downloadPreferences.parallelChapterLimit.changes(),
+                ::Triple,
+            ).transformLatest { (queue, parallelCount, parallelChapterCount) ->
+                allowParallelRequests(parallelChapterCount)
+                // KMK <--
                 while (true) {
                     val activeDownloads = queue.asSequence()
                         // Ignore completed downloads, leave them in the queue
                         .filter { it.status.value <= Download.State.DOWNLOADING.value }
-                        .groupBy { it.source }
+                        // KMK -->
                         .toList()
-                        .take(parallelCount)
-                        .map { (_, downloads) -> downloads.first() }
+                        .selectActiveDownloads(
+                            sourceLimit = parallelCount,
+                            // E-Hentai bans users who download too fast
+                            chapterLimit = { source -> if (source.isEhBasedSource()) 1 else parallelChapterCount },
+                            sourceOf = Download::source,
+                            folderOf = ::getFolderNames,
+                        )
+                    // KMK <--
                     emit(activeDownloads)
 
                     if (activeDownloads.isEmpty()) break
@@ -250,6 +272,23 @@ class Downloader(
             }
         }
     }
+
+    // KMK -->
+    /**
+     * OkHttp only runs 5 requests per host by default, which the pages of a single chapter can already use up.
+     */
+    private fun allowParallelRequests(parallelChapterCount: Int) {
+        val requests = parallelChapterCount * downloadPreferences.parallelPageLimit.get()
+        networkHelper.client.dispatcher.maxRequestsPerHost =
+            requests.coerceIn(DEFAULT_REQUESTS_PER_HOST, MAX_REQUESTS_PER_HOST)
+    }
+
+    private fun getFolderNames(download: Download): Pair<String, String> {
+        val chapter = download.chapter
+        return provider.getMangaDirName(download.manga.ogTitle) to
+            provider.getChapterDirName(chapter.name, chapter.scanlator, chapter.url)
+    }
+    // KMK <--
 
     private fun CoroutineScope.launchDownloadJob(download: Download) = launchIO {
         try {
@@ -347,7 +386,10 @@ class Downloader(
         if (download.source.id == MERGED_SOURCE_ID) return
         // KMK <--
 
-        val mangaDir = provider.getMangaDir(/* SY --> */ download.manga.ogTitle /* SY <-- */, download.source).getOrElse { e ->
+        val mangaDir = /* KMK --> */ mangaDirMutex.withLock {
+            // KMK <--
+            provider.getMangaDir(/* SY --> */ download.manga.ogTitle /* SY <-- */, download.source)
+        }.getOrElse { e ->
             download.status = Download.State.ERROR
             notifier.onError(e.message, download.chapter.name, download.manga.title, download.manga.id)
             return
@@ -420,7 +462,14 @@ class Downloader(
             }
                 .collect {
                     // Do when page is downloaded.
-                    notifier.onProgressChange(download)
+                    // KMK -->
+                    val activeDownloads = queueState.value.filter { it.status == Download.State.DOWNLOADING }
+                    if (activeDownloads.size > 1) {
+                        notifier.onProgressChange(activeDownloads)
+                    } else {
+                        // KMK <--
+                        notifier.onProgressChange(download)
+                    }
                 }
 
             // Do after download completes
@@ -777,6 +826,11 @@ class Downloader(
         const val WARNING_NOTIF_TIMEOUT_MS = 30_000L
         const val CHAPTERS_PER_SOURCE_QUEUE_WARNING_THRESHOLD = 15
         private const val DOWNLOADS_QUEUED_WARNING_THRESHOLD = 30
+
+        // KMK -->
+        private const val DEFAULT_REQUESTS_PER_HOST = 5
+        private const val MAX_REQUESTS_PER_HOST = 30
+        // KMK <--
     }
 }
 
