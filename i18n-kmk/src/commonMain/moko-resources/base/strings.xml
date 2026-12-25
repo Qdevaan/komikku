@@ -399,6 +399,7 @@
     <string name="source_health_turn_off">Turn off</string>
     <string name="source_health_turned_off">Turned off</string>
     <string name="source_health_turn_off_broken">Turn off %1$d broken</string>
+    <string name="source_health_move_titles">Move %1$d titles from broken sources</string>
     <string name="source_health_checking">Checking…</string>
     <string name="source_health_working">Works</string>
     <string name="source_health_empty">Returned no titles. The site may have changed.</string>

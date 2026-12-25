@@ -24,6 +24,7 @@ import eu.kanade.presentation.browse.components.BaseSourceItem
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
+import mihon.feature.migration.config.MigrationConfigScreen
 import tachiyomi.domain.source.model.Source
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
@@ -61,6 +62,7 @@ class SourceHealthScreen : Screen() {
                         onClickStart = screenModel::start,
                         onClickStop = screenModel::stop,
                         onClickTurnOffBroken = { screenModel.turnOff(state.brokenSources) },
+                        onClickMoveTitles = { navigator.push(MigrationConfigScreen(state.titleIdsToMove)) },
                     )
                 }
                 items(
@@ -86,6 +88,7 @@ private fun Summary(
     onClickStart: () -> Unit,
     onClickStop: () -> Unit,
     onClickTurnOffBroken: () -> Unit,
+    onClickMoveTitles: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -118,6 +121,11 @@ private fun Summary(
             } else {
                 Button(onClick = onClickStart, enabled = state.sources.isNotEmpty()) {
                     Text(text = stringResource(KMR.strings.source_health_start))
+                }
+                if (state.titleIdsToMove.isNotEmpty()) {
+                    OutlinedButton(onClick = onClickMoveTitles) {
+                        Text(text = stringResource(KMR.strings.source_health_move_titles, state.titleIdsToMove.size))
+                    }
                 }
                 if (state.brokenSources.isNotEmpty()) {
                     OutlinedButton(onClick = onClickTurnOffBroken) {

@@ -8,9 +8,15 @@ import eu.kanade.domain.source.interactor.GetEnabledSources
 import eu.kanade.domain.source.interactor.ToggleSource
 import eu.kanade.tachiyomi.util.system.isOnline
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.domain.manga.interactor.GetFavorites
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.source.model.Source
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.isLocal
@@ -21,6 +27,8 @@ class SourceHealthScreenModel(
     private val getEnabledSources: GetEnabledSources = Injekt.get(),
     private val sourceManager: SourceManager = Injekt.get(),
     private val toggleSource: ToggleSource = Injekt.get(),
+    private val getFavorites: GetFavorites = Injekt.get(),
+    private val privateLibrary: PrivateLibrary = Injekt.get(),
 ) : StateScreenModel<SourceHealthScreenModel.State>(State()) {
 
     private val checker = SourceHealthChecker(isOnline = { Injekt.get<Application>().isOnline() })
@@ -33,6 +41,21 @@ class SourceHealthScreenModel(
                 .filterNot { it.isLocal() || it.isStub }
                 .distinctBy { it.id }
             mutableState.update { it.copy(isLoading = false, sources = sources) }
+        }
+        screenModelScope.launchIO {
+            combine(
+                state.map { if (it.isRunning) emptySet() else it.brokenSourceIds }.distinctUntilChanged(),
+                privateLibrary.subscribeHiddenIds(),
+                ::Pair,
+            )
+                .collectLatest { (sourceIds, hiddenIds) ->
+                    val ids = if (sourceIds.isEmpty()) {
+                        emptyList()
+                    } else {
+                        getFavorites.await().filter { it.source in sourceIds && it.id !in hiddenIds }.map { it.id }
+                    }
+                    mutableState.update { it.copy(titleIdsToMove = ids) }
+                }
         }
     }
 
@@ -76,9 +99,13 @@ class SourceHealthScreenModel(
         val sources: List<Source> = emptyList(),
         val health: Map<Long, SourceHealth> = emptyMap(),
         val turnedOffIds: Set<Long> = emptySet(),
+        /** Library entries from broken sources, turned off or not. */
+        val titleIdsToMove: List<Long> = emptyList(),
     ) {
         val checkedCount = health.count { it.value != SourceHealth.Checking }
         val workingCount = health.count { it.value == SourceHealth.Working }
+
+        val brokenSourceIds = health.filterValues { it is SourceHealth.Broken }.keys
 
         /** Sources that are blocked or slow may work later, so they aren't part of this. */
         val brokenSources = sources.filter { health[it.id] is SourceHealth.Broken && it.id !in turnedOffIds }
