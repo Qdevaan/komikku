@@ -28,6 +28,7 @@ import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.history.components.HistoryItem
 import eu.kanade.presentation.privatelibrary.PrivateLibraryLockContent
+import eu.kanade.presentation.privatelibrary.PrivateLibrarySwipeBox
 import eu.kanade.presentation.privatelibrary.PrivateLibraryTabs
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.animateItemFastScroll
@@ -122,49 +123,59 @@ fun HistoryScreen(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { contentPadding ->
-        state.list.let {
-            // KMK -->
-            if (state.showPrivate && !isPrivateUnlocked) {
-                PrivateLibraryLockContent(Modifier.padding(contentPadding))
-            } else if (state.isLoading) {
-                // KMK <--
-                LoadingScreen(Modifier.padding(contentPadding))
-            } else if (it.isEmpty()) {
-                val msg = if (!state.searchQuery.isNullOrEmpty()) {
-                    MR.strings.no_results_found
-                    // KMK -->
-                } else if (state.showPrivate) {
-                    KMR.strings.private_history_empty
-                    // KMK <--
-                } else {
-                    MR.strings.information_no_recent_manga
-                }
-                EmptyScreen(
-                    stringRes = msg,
-                    modifier = Modifier.padding(contentPadding),
-                )
-            } else {
+        // KMK -->
+        PrivateLibrarySwipeBox(
+            showPrivate = state.showPrivate,
+            onShowPrivateChange = onShowPrivateChange,
+            enabled = !state.selectionMode,
+        ) {
+            // KMK <--
+            state.list.let {
                 // KMK -->
-                val uiModels = remember(state.list) { state.getUiModel() }
-                // KMK <--
-                HistoryScreenContent(
-                    // KMK -->
-                    state = state,
-                    history = uiModels,
+                if (state.showPrivate && !isPrivateUnlocked) {
+                    PrivateLibraryLockContent(Modifier.padding(contentPadding))
+                } else if (state.isLoading) {
                     // KMK <--
-                    contentPadding = contentPadding,
-                    onClickCover = { history -> onClickCover(history.mangaId) },
-                    onClickResume = { history -> onClickResume(history.mangaId, history.chapterId) },
-                    onClickDelete = { item -> onDialogChange(HistoryScreenModel.Dialog.Delete(item)) },
-                    onClickFavorite = { history -> onClickFavorite(history.mangaId) },
+                    LoadingScreen(Modifier.padding(contentPadding))
+                } else if (it.isEmpty()) {
+                    val msg = if (!state.searchQuery.isNullOrEmpty()) {
+                        MR.strings.no_results_found
+                        // KMK -->
+                    } else if (state.showPrivate) {
+                        KMR.strings.private_history_empty
+                        // KMK <--
+                    } else {
+                        MR.strings.information_no_recent_manga
+                    }
+                    EmptyScreen(
+                        stringRes = msg,
+                        modifier = Modifier.padding(contentPadding),
+                    )
+                } else {
                     // KMK -->
-                    selectionMode = state.selectionMode,
-                    onHistorySelected = onHistorySelected,
-                    usePanoramaCover = usePanoramaCover,
+                    val uiModels = remember(state.list) { state.getUiModel() }
                     // KMK <--
-                )
+                    HistoryScreenContent(
+                        // KMK -->
+                        state = state,
+                        history = uiModels,
+                        // KMK <--
+                        contentPadding = contentPadding,
+                        onClickCover = { history -> onClickCover(history.mangaId) },
+                        onClickResume = { history -> onClickResume(history.mangaId, history.chapterId) },
+                        onClickDelete = { item -> onDialogChange(HistoryScreenModel.Dialog.Delete(item)) },
+                        onClickFavorite = { history -> onClickFavorite(history.mangaId) },
+                        // KMK -->
+                        selectionMode = state.selectionMode,
+                        onHistorySelected = onHistorySelected,
+                        usePanoramaCover = usePanoramaCover,
+                        // KMK <--
+                    )
+                }
             }
+            // KMK -->
         }
+        // KMK <--
     }
 }
 

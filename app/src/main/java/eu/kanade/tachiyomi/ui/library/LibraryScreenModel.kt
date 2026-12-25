@@ -830,6 +830,20 @@ class LibraryScreenModel(
     fun setShowPrivate(showPrivate: Boolean) = privateLibraryLock.setTabOpen(showPrivate)
 
     /**
+     * Opens the tab at the category next to the one that was swiped away, as if both tabs were in one row: the first one
+     * of Private, or the last one of Main.
+     */
+    fun swipeToTab(showPrivate: Boolean) {
+        mutableState.update {
+            it.copy(
+                activeCategoryIndex = if (showPrivate) 0 else Int.MAX_VALUE,
+                activeCategoryId = null,
+            )
+        }
+        setShowPrivate(showPrivate)
+    }
+
+    /**
      * Moves the selected entries to the other tab.
      */
     fun moveSelectionToOtherTab() {
