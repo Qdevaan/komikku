@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
+import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.privatelibrary.model.PrivateAccess
 import tachiyomi.domain.privatelibrary.model.PrivateEntry
 import tachiyomi.domain.privatelibrary.repository.PrivateEntryRepository
@@ -39,7 +40,7 @@ class PrivateLibraryTest {
     }
 
     private val preferences = PrivateLibraryPreferences(FakePreferenceStore())
-    private val lock = PrivateLibraryLock(preferences, PrivatePasswordHasher(iterations = 10))
+    private val lock = PrivateLibraryLock(preferences, PrivatePasswordHasher(iterations = 10), elapsedRealtime = { 0 })
     private val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
 
     /** Lazy, so a test can save entries before the app "starts". */
@@ -96,6 +97,41 @@ class PrivateLibraryTest {
         library.subscribeIds().first { it == setOf(10L) }
         scope.cancel()
     }
+
+    @Test
+    fun `An entry that becomes private while open stays open until the next lock`() = runBlocking {
+        lock.createPassword("secret")
+        lock.lock()
+        library.addAutomatically(manga(10, first))
+
+        // Out of the shared lists at once, but the reader can stay open
+        library.awaitHiddenIds() shouldBe setOf(10L)
+        library.getAccess(10) shouldBe PrivateAccess.ALLOWED
+        lock.lock()
+        library.subscribeAccess(10).first() shouldBe PrivateAccess.LOCKED
+        scope.cancel()
+    }
+
+    @Test
+    fun `Moving an entry to main wins over the automatic rule`() = runBlocking {
+        library.addAutomatically(manga(10, first))
+        library.remove(listOf(manga(10, first)))
+        library.addAutomatically(manga(10, first))
+        library.addAutomatically(listOf(manga(10, first), manga(20, second))) shouldBe 1
+        library.awaitIds() shouldBe setOf(20L)
+
+        // Making it private by hand turns the rule on again
+        library.add(listOf(manga(10, first)))
+        preferences.keptPublicEntries.get() shouldBe emptySet()
+        library.awaitIds() shouldBe setOf(10L, 20L)
+        scope.cancel()
+    }
+
+    private fun manga(id: Long, entry: PrivateEntry) = Manga.create().copy(
+        id = id,
+        source = entry.source,
+        url = entry.url,
+    )
 
     @Test
     fun `Serialized entries can be read back`() {

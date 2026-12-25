@@ -1,5 +1,6 @@
 package tachiyomi.domain.privatelibrary.service
 
+import android.os.SystemClock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,12 +15,25 @@ class PrivateLibraryLock(
     private val preferences: PrivateLibraryPreferences,
     private val hasher: PrivatePasswordHasher = PrivatePasswordHasher(),
     private val now: () -> Long = System::currentTimeMillis,
+    /** Unlike [now], this can't be changed in the phone's settings. */
+    private val elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
 ) {
     private val _isUnlocked = MutableStateFlow(false)
     val isUnlocked: StateFlow<Boolean> = _isUnlocked.asStateFlow()
 
-    /** Counts the calls to [lock], so a password check that was running when the app closed can't unlock it. */
-    private var lockCount = 0
+    private val _lockCount = MutableStateFlow(0)
+
+    /**
+     * Counts the calls to [lock], so a password check that was running when the app closed can't unlock it, and
+     * anything allowed until the next lock ends even if it was locked already.
+     */
+    val lockCount: StateFlow<Int> = _lockCount.asStateFlow()
+
+    /** When the app was closed, or null while it's open. */
+    private var closedAt: Long? = null
+
+    val lockDelayMillis: Long
+        get() = preferences.lockDelayMinutes.get().coerceAtLeast(0) * 60_000L
 
     fun hasPassword(): Boolean = preferences.passwordHash.get().isNotEmpty()
 
@@ -63,8 +77,24 @@ class PrivateLibraryLock(
 
     fun lock() {
         synchronized(this) {
-            lockCount++
+            _lockCount.value++
             _isUnlocked.value = false
+        }
+    }
+
+    /** Locks right away, or remembers the time if there's a delay. Call [onAppOpened] when the app is back. */
+    fun onAppClosed() {
+        synchronized(this) {
+            closedAt = elapsedRealtime()
+            if (lockDelayMillis == 0L) lock()
+        }
+    }
+
+    fun onAppOpened() {
+        synchronized(this) {
+            val closedFor = closedAt?.let { elapsedRealtime() - it } ?: return
+            closedAt = null
+            if (closedFor >= lockDelayMillis) lock()
         }
     }
 
@@ -96,11 +126,11 @@ class PrivateLibraryLock(
         return if (elapsed < 0) wait else (wait - elapsed).coerceAtLeast(0)
     }
 
-    private fun currentLockCount(): Int = synchronized(this) { lockCount }
+    private fun currentLockCount(): Int = lockCount.value
 
     private fun openIfNotLockedSince(startCount: Int) {
         synchronized(this) {
-            if (lockCount == startCount) _isUnlocked.value = true
+            if (lockCount.value == startCount) _isUnlocked.value = true
         }
     }
 

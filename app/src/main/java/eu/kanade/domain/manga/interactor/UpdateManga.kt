@@ -1,5 +1,6 @@
 package eu.kanade.domain.manga.interactor
 
+import eu.kanade.domain.privatelibrary.interactor.MakePrivateAutomatically
 import tachiyomi.domain.manga.interactor.FetchInterval
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
@@ -10,13 +11,22 @@ import java.time.ZonedDateTime
 class UpdateManga(
     private val mangaRepository: MangaRepository,
     private val fetchInterval: FetchInterval,
+    // KMK -->
+    private val makePrivateAutomatically: MakePrivateAutomatically,
+    // KMK <--
 ) {
 
     suspend fun await(mangaUpdate: MangaUpdate): Boolean {
+        // KMK -->
+        if (mangaUpdate.favorite == true) makePrivateAutomatically.await(listOf(mangaUpdate.id))
+        // KMK <--
         return mangaRepository.update(mangaUpdate)
     }
 
     suspend fun awaitAll(mangaUpdates: List<MangaUpdate>): Boolean {
+        // KMK -->
+        makePrivateAutomatically.await(mangaUpdates.filter { it.favorite == true }.map { it.id })
+        // KMK <--
         return mangaRepository.updateAll(mangaUpdates)
     }
 
@@ -43,6 +53,9 @@ class UpdateManga(
             true -> Instant.now().toEpochMilli()
             false -> 0
         }
+        // KMK -->
+        if (favorite) makePrivateAutomatically.await(listOf(mangaId))
+        // KMK <--
         return mangaRepository.update(
             MangaUpdate(id = mangaId, favorite = favorite, dateAdded = dateAdded),
         )

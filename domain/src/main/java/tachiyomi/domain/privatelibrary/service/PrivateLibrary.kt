@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retry
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.model.Manga
@@ -52,6 +54,12 @@ class PrivateLibrary(
         }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
+    /**
+     * Entries that became private while they were open, with the lock count at that time. They stay open until the next
+     * lock. Otherwise the reader would close on the first page.
+     */
+    private val openedIds = MutableStateFlow<Map<Long, Int>>(emptyMap())
+
     /** Ids of all the private entries, whether the private library is locked or not. */
     fun subscribeIds(): Flow<Set<Long>> = mangaIds.filterNotNull()
 
@@ -64,11 +72,15 @@ class PrivateLibrary(
     }
 
     fun subscribeAccess(mangaId: Long): Flow<PrivateAccess> {
-        return combine(mangaIds, lock.isUnlocked) { ids, isUnlocked -> getAccess(mangaId, ids, isUnlocked) }
+        return combine(mangaIds, lock.isUnlocked, lock.lockCount, openedIds) { _, _, _, _ -> getAccess(mangaId) }
             .distinctUntilChanged()
     }
 
-    fun getAccess(mangaId: Long): PrivateAccess = getAccess(mangaId, mangaIds.value, lock.isUnlocked.value)
+    fun getAccess(mangaId: Long): PrivateAccess {
+        val ids = mangaIds.value ?: return PrivateAccess.LOADING
+        val isOpen = lock.isUnlocked.value || openedIds.value[mangaId] == lock.lockCount.value
+        return if (mangaId !in ids || isOpen) PrivateAccess.ALLOWED else PrivateAccess.LOCKED
+    }
 
     suspend fun awaitIds(): Set<Long> = subscribeIds().first()
 
@@ -81,17 +93,46 @@ class PrivateLibrary(
 
     fun add(mangas: Collection<Manga>) = addEntries(mangas.map(Manga::toPrivateEntry))
 
-    fun addEntries(entries: Collection<PrivateEntry>) = synchronized(this) {
-        preferences.entries.set(preferences.entries.get() + entries.map(PrivateEntry::serialize))
+    fun addEntries(entries: Collection<PrivateEntry>) {
+        val values = entries.mapTo(HashSet(), PrivateEntry::serialize)
+        synchronized(this) {
+            preferences.entries.set(preferences.entries.get() + values)
+            preferences.keptPublicEntries.set(preferences.keptPublicEntries.get() - values)
+        }
     }
 
-    fun remove(mangas: Collection<Manga>) = synchronized(this) {
-        preferences.entries.set(preferences.entries.get() - mangas.mapTo(HashSet()) { it.toPrivateEntry().serialize() })
+    /**
+     * Makes [manga] private, but keeps it open if the user is looking at it. Leaves it alone if the user moved it to the
+     * main library before.
+     */
+    fun addAutomatically(manga: Manga) {
+        val value = manga.toPrivateEntry().serialize()
+        synchronized(this) {
+            val entries = preferences.entries.get()
+            if (value in entries || value in preferences.keptPublicEntries.get()) return
+            openedIds.update { it + (manga.id to lock.lockCount.value) }
+            preferences.entries.set(entries + value)
+        }
     }
 
-    private fun getAccess(mangaId: Long, ids: Set<Long>?, isUnlocked: Boolean): PrivateAccess = when {
-        ids == null -> PrivateAccess.LOADING
-        mangaId in ids && !isUnlocked -> PrivateAccess.LOCKED
-        else -> PrivateAccess.ALLOWED
+    /**
+     * @return How many entries were made private.
+     */
+    fun addAutomatically(mangas: Collection<Manga>): Int {
+        synchronized(this) {
+            val entries = preferences.entries.get()
+            val newEntries = mangas.mapTo(HashSet()) { it.toPrivateEntry().serialize() } - entries -
+                preferences.keptPublicEntries.get()
+            if (newEntries.isNotEmpty()) preferences.entries.set(entries + newEntries)
+            return newEntries.size
+        }
+    }
+
+    fun remove(mangas: Collection<Manga>) {
+        val values = mangas.mapTo(HashSet()) { it.toPrivateEntry().serialize() }
+        synchronized(this) {
+            preferences.entries.set(preferences.entries.get() - values)
+            preferences.keptPublicEntries.set(preferences.keptPublicEntries.get() + values)
+        }
     }
 }

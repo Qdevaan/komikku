@@ -33,6 +33,7 @@ import tachiyomi.domain.manga.interactor.GetFavorites
 import tachiyomi.domain.manga.interactor.GetMergedManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.repository.MangaRepository
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryPreferences
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -160,7 +161,14 @@ class BackupCreator(
     }
 
     internal fun backupAppPreferences(options: BackupOptions): List<BackupPreference> {
-        if (!options.appSettings) return emptyList()
+        // KMK -->
+        if (!options.appSettings) {
+            // The entries need this list with them, or a restore would put the private ones in the main library
+            if (!options.libraryEntries) return emptyList()
+            return preferenceBackupCreator.createApp(includePrivatePreferences = false)
+                .filter { it.key == PrivateLibraryPreferences.ENTRIES_PREF_KEY }
+        }
+        // KMK <--
 
         return preferenceBackupCreator.createApp(includePrivatePreferences = options.privateSettings)
     }

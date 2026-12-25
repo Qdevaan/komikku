@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import eu.kanade.tachiyomi.data.backup.BackupDecoder
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
+import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupExtensionStore
 import eu.kanade.tachiyomi.data.backup.models.BackupFeed
@@ -11,6 +12,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BackupSavedSearch
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
+import eu.kanade.tachiyomi.data.backup.models.StringSetPreferenceValue
 import eu.kanade.tachiyomi.data.backup.restore.restorers.CategoriesRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.ExtensionStoreRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.FeedRestorer
@@ -24,8 +26,13 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.domain.privatelibrary.model.PrivateEntry
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -75,8 +82,25 @@ class BackupRestorer(
         )
     }
 
+    // KMK -->
+    /**
+     * Before anything else and whatever the options are, so private entries never show up in the main library.
+     */
+    private fun restorePrivateEntries(backup: Backup) {
+        val restored = backup.backupPreferences.find { it.key == PrivateLibraryPreferences.ENTRIES_PREF_KEY }?.value
+        val entries = (restored as? StringSetPreferenceValue)?.value.orEmpty().mapNotNull(PrivateEntry::parse)
+        if (entries.isNotEmpty()) Injekt.get<PrivateLibrary>().addEntries(entries)
+
+        notifier.hideTitles = Injekt.get<PrivateLibraryPreferences>().entries.get().isNotEmpty()
+    }
+    // KMK <--
+
     private suspend fun restoreFromFile(uri: Uri, options: RestoreOptions) {
         val backup = BackupDecoder(context).decode(uri)
+
+        // KMK -->
+        restorePrivateEntries(backup)
+        // KMK <--
 
         // Store source mapping for error messages
         val backupMaps = backup.backupSources

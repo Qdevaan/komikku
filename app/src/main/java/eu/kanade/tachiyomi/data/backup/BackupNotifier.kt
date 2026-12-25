@@ -101,6 +101,11 @@ class BackupNotifier(private val context: Context) {
         }
     }
 
+    // KMK -->
+    /** The titles that are being restored don't have an id yet, so there's no telling the private ones apart. */
+    var hideTitles = false
+    // KMK <--
+
     suspend fun showRestoreProgress(
         content: String = "",
         progress: Int = 0,
@@ -115,7 +120,7 @@ class BackupNotifier(private val context: Context) {
             }
             setContentTitle(contentTitle)
 
-            if (!preferences.hideNotificationContent.get()) {
+            if (!preferences.hideNotificationContent.get() /* KMK --> */ && !hideTitles /* KMK <-- */) {
                 setContentText(content)
             }
 

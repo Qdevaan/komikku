@@ -35,7 +35,10 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import logcat.LogPriority
+import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryPreferences
 import tachiyomi.domain.source.model.Pin
 import tachiyomi.domain.source.model.Source
 import uy.kohesive.injekt.Injekt
@@ -55,6 +58,10 @@ class SourcesScreenModel(
     private val sourcePreferences: SourcePreferences = Injekt.get(),
     val smartSearchConfig: SourcesScreen.SmartSearchConfig?,
     // SY <--
+    // KMK -->
+    private val privateLibraryPreferences: PrivateLibraryPreferences = Injekt.get(),
+    private val privateLibraryLock: PrivateLibraryLock = Injekt.get(),
+    // KMK <--
 ) : StateScreenModel<SourcesScreenModel.State>(State()) {
 
     private val _events = Channel<Event>(Int.MAX_VALUE)
@@ -208,6 +215,20 @@ class SourcesScreenModel(
     }
 
     // KMK -->
+    fun isAlwaysPrivate(source: Source): Boolean {
+        return source.id.toString() in privateLibraryPreferences.autoPrivateSources.get()
+    }
+
+    /**
+     * @return False if a password has to be set first.
+     */
+    fun toggleAlwaysPrivate(source: Source): Boolean {
+        val id = source.id.toString()
+        if (!isAlwaysPrivate(source) && !privateLibraryLock.hasPassword()) return false
+        privateLibraryPreferences.autoPrivateSources.getAndSet { if (id in it) it - id else it + id }
+        return true
+    }
+
     fun search(query: String?) {
         mutableState.update {
             it.copy(searchQuery = query)

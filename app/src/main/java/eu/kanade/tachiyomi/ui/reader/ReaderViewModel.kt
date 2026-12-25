@@ -13,6 +13,7 @@ import eu.kanade.domain.chapter.model.toDbChapter
 import eu.kanade.domain.manga.interactor.SetMangaViewerFlags
 import eu.kanade.domain.manga.model.readerOrientation
 import eu.kanade.domain.manga.model.readingMode
+import eu.kanade.domain.privatelibrary.interactor.MakePrivateAutomatically
 import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.domain.track.interactor.TrackChapter
@@ -138,6 +139,9 @@ class ReaderViewModel @JvmOverloads constructor(
     private val getMergedReferencesById: GetMergedReferencesById = Injekt.get(),
     private val getMergedChaptersByMangaId: GetMergedChaptersByMangaId = Injekt.get(),
     // SY <--
+    // KMK -->
+    private val makePrivateAutomatically: MakePrivateAutomatically = Injekt.get(),
+    // KMK <--
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(State())
@@ -447,6 +451,12 @@ class ReaderViewModel @JvmOverloads constructor(
                     val relativeTime = uiPreferences.relativeTime.get()
                     val autoScrollFreq = readerPreferences.autoscrollInterval.get()
                     // SY <--
+                    // KMK -->
+                    // Incognito mode doesn't save any history
+                    if (!getIncognitoState.await(manga.source)) {
+                        makePrivateAutomatically.await(manga, parts = mergedManga?.values.orEmpty())
+                    }
+                    // KMK <--
                     mutableState.update {
                         it.copy(
                             manga = manga,

@@ -76,8 +76,11 @@ import exh.log.EnhancedFilePrinter
 import exh.log.XLogLogcatLogger
 import exh.log.xLogD
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import logcat.AndroidLogcatLogger
 import logcat.LogPriority
 import logcat.LogcatLogger
@@ -301,8 +304,17 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             .build()
     }
 
+    // KMK -->
+    private var privateLockJob: Job? = null
+    // KMK <--
+
     override fun onStart(owner: LifecycleOwner) {
         SecureActivityDelegate.onApplicationStart()
+
+        // KMK -->
+        privateLockJob?.cancel()
+        Injekt.get<PrivateLibraryLock>().onAppOpened()
+        // KMK <--
 
         val syncPreferences: SyncPreferences = Injekt.get()
         val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
@@ -319,7 +331,13 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         SecureActivityDelegate.onApplicationStopped()
 
         // KMK -->
-        Injekt.get<PrivateLibraryLock>().lock()
+        val privateLibraryLock = Injekt.get<PrivateLibraryLock>()
+        privateLibraryLock.onAppClosed()
+        // Lock in the background too, so nothing private is on the screen when the app is opened later
+        privateLockJob = owner.lifecycleScope.launch {
+            delay(privateLibraryLock.lockDelayMillis)
+            privateLibraryLock.lock()
+        }
         // KMK <--
 
         // AM (DISCORD) -->

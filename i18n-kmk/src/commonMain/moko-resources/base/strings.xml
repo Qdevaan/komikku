@@ -309,4 +309,20 @@
     <string name="pref_download_concurrent_chapters_summary">Chapters downloaded at the same time from each source. Faster on good internet, but some sources may block you for a while if it\'s too high.</string>
     <string name="pref_download_concurrent_pages_per_chapter_summary">Pages downloaded at the same time in each chapter</string>
     <string name="notification_downloading_chapters">Downloading %1$d chapters</string>
+
+    <!-- Private library: lock delay and automatic rules -->
+    <string name="pref_private_library_lock_delay">Lock after leaving the app</string>
+    <string name="private_library_lock_now">Right away</string>
+    <string name="private_library_lock_after_1">After 1 minute</string>
+    <string name="private_library_lock_after_minutes">After %1$d minutes</string>
+    <string name="pref_private_library_auto_nsfw">Keep 18+ titles private</string>
+    <string name="pref_private_library_auto_nsfw_summary">Titles from 18+ sources move to Private when you add or read them</string>
+    <string name="pref_private_library_auto_sources">Always private sources</string>
+    <string name="pref_private_library_auto_sources_none">None. Long-press a source in Browse to choose it.</string>
+    <string name="pref_private_library_auto_sources_count">%1$d sources. Tap to change.</string>
+    <string name="pref_private_library_apply_existing">Move existing titles now</string>
+    <string name="pref_private_library_apply_existing_summary">Applies the two rules above to titles you already added or read</string>
+    <string name="private_library_moved_count">%1$d titles moved to Private</string>
+    <string name="action_source_always_private">Always private</string>
+    <string name="action_source_stop_always_private">Stop keeping it private</string>
 </resources>

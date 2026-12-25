@@ -12,12 +12,13 @@ import tachiyomi.domain.privatelibrary.service.PrivatePasswordHasher
 class PrivateLibraryLockTest {
 
     private var time = 1_000_000L
+    private var elapsed = 0L
     private val store = FakePreferenceStore()
     private val preferences = PrivateLibraryPreferences(store)
     private val hasher = PrivatePasswordHasher(iterations = 10)
     private val lock = newLock()
 
-    private fun newLock() = PrivateLibraryLock(preferences, hasher, now = { time })
+    private fun newLock() = PrivateLibraryLock(preferences, hasher, now = { time }, elapsedRealtime = { elapsed })
 
     @Test
     fun `Creating a password unlocks and a restart locks again`() {
@@ -107,11 +108,46 @@ class PrivateLibraryLockTest {
         lock.lock()
         lateinit var slowLock: PrivateLibraryLock
         // The password check reads the clock, which stands in for the app closing in the middle of it
-        slowLock = PrivateLibraryLock(preferences, hasher, now = { slowLock.lock().let { time } })
+        slowLock = PrivateLibraryLock(
+            preferences,
+            hasher,
+            now = { slowLock.lock().let { time } },
+            elapsedRealtime = { elapsed },
+        )
         preferences.failedAttempts.set(5)
 
         slowLock.unlock("secret") shouldBe Result.Success
         slowLock.isUnlocked.value shouldBe false
+    }
+
+    @Test
+    fun `Leaving the app locks at once without a delay`() {
+        lock.createPassword("secret")
+        lock.onAppClosed()
+        lock.isUnlocked.value shouldBe false
+        lock.unlock("secret")
+        lock.onAppOpened()
+        lock.isUnlocked.value shouldBe false
+    }
+
+    @Test
+    fun `A delay keeps it unlocked for short breaks only`() {
+        preferences.lockDelayMinutes.set(5)
+        lock.createPassword("secret")
+        lock.onAppOpened()
+        lock.isUnlocked.value shouldBe true
+
+        lock.onAppClosed()
+        elapsed += 5 * 60_000 - 1
+        // Moving the clock doesn't matter
+        time -= 1_000_000
+        lock.onAppOpened()
+        lock.isUnlocked.value shouldBe true
+
+        lock.onAppClosed()
+        elapsed += 5 * 60_000
+        lock.onAppOpened()
+        lock.isUnlocked.value shouldBe false
     }
 
     @Test

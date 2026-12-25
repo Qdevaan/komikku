@@ -1,6 +1,7 @@
 package eu.kanade.domain
 
 import eu.kanade.domain.extension.interactor.RefreshExtensionStores
+import eu.kanade.domain.privatelibrary.interactor.MakePrivateAutomatically
 import tachiyomi.data.libraryUpdateError.LibraryUpdateErrorRepositoryImpl
 import tachiyomi.data.libraryUpdateError.LibraryUpdateErrorWithRelationsRepositoryImpl
 import tachiyomi.data.libraryUpdateErrorMessage.LibraryUpdateErrorMessageRepositoryImpl
@@ -47,5 +48,6 @@ class KMKDomainModule : InjektModule {
         addSingletonFactory<PrivateEntryRepository> { PrivateEntryRepositoryImpl(get()) }
         addSingletonFactory { PrivateLibraryLock(get()) }
         addSingletonFactory { PrivateLibrary(get(), get(), get()) }
+        addFactory { MakePrivateAutomatically(get(), get(), get(), get(), get()) }
     }
 }

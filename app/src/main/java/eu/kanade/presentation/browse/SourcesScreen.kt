@@ -263,6 +263,8 @@ fun SourceOptionsDialog(
     onDismiss: () -> Unit,
     // KMK -->
     onClickSettings: (() -> Unit)? = null,
+    isAlwaysPrivate: Boolean = false,
+    onClickToggleAlwaysPrivate: (() -> Unit)? = null,
     // KMK <--
 ) {
     AlertDialog(
@@ -313,6 +315,19 @@ fun SourceOptionsDialog(
                 }
                 // SY <--
                 // KMK -->
+                if (onClickToggleAlwaysPrivate != null) {
+                    Text(
+                        text = if (isAlwaysPrivate) {
+                            stringResource(KMR.strings.action_source_stop_always_private)
+                        } else {
+                            stringResource(KMR.strings.action_source_always_private)
+                        },
+                        modifier = Modifier
+                            .clickable(onClick = onClickToggleAlwaysPrivate)
+                            .fillMaxWidth()
+                            .padding(vertical = 16.dp),
+                    )
+                }
                 if (onClickSettings != null &&
                     source.installedExtension !== null &&
                     source.id !in listOf(LocalSource.ID, EH_SOURCE_ID, EXH_SOURCE_ID)
