@@ -140,6 +140,23 @@ class DownloadCache(
         storageManager.changes
             .onEach { invalidateCache() }
             .launchIn(scope)
+
+        // KMK -->
+        // Only the folders of known sources are indexed, so look again when an extension that was installed or trusted
+        // adds more. Otherwise the downloads of another app's folder stay hidden until the next renewal.
+        scope.launch {
+            sourceManager.isInitialized.first { it }
+            val knownSourceIds = sourceManager.getAll().mapTo(mutableSetOf()) { it.id }
+            sourceManager.sources
+                .debounce(2.seconds)
+                .collect { sources ->
+                    if (knownSourceIds.addAll(sources.map { it.id })) {
+                        renewalJob?.join()
+                        invalidateCache()
+                    }
+                }
+        }
+        // KMK <--
     }
 
     /**
