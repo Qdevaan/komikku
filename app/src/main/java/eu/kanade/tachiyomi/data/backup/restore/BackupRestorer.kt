@@ -89,7 +89,7 @@ class BackupRestorer(
     private fun restorePrivateEntries(backup: Backup) {
         val restored = backup.backupPreferences.find { it.key == PrivateLibraryPreferences.ENTRIES_PREF_KEY }?.value
         val entries = (restored as? StringSetPreferenceValue)?.value.orEmpty().mapNotNull(PrivateEntry::parse)
-        if (entries.isNotEmpty()) Injekt.get<PrivateLibrary>().addEntries(entries)
+        if (entries.isNotEmpty()) Injekt.get<PrivateLibrary>().restoreEntries(entries)
 
         notifier.hideTitles = Injekt.get<PrivateLibraryPreferences>().entries.get().isNotEmpty()
     }

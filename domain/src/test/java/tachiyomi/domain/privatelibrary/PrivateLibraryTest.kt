@@ -47,7 +47,7 @@ class PrivateLibraryTest {
     private val library by lazy { PrivateLibrary(preferences, lock, repository, scope) }
 
     @Test
-    fun `Entries are hidden only while locked`() = runBlocking {
+    fun `Entries are hidden only while locked`() = runBlocking<Unit> {
         lock.createPassword("secret")
         lock.lock()
         library.addEntries(listOf(first))
@@ -65,7 +65,7 @@ class PrivateLibraryTest {
     }
 
     @Test
-    fun `Entries keep their place when a restore changes the ids`() = runBlocking {
+    fun `Entries keep their place when a restore changes the ids`() = runBlocking<Unit> {
         library.addEntries(listOf(first, second))
         database.value = mapOf(first to 77)
         library.subscribeIds().first { it == setOf(77L) }
@@ -75,7 +75,7 @@ class PrivateLibraryTest {
     }
 
     @Test
-    fun `Everything counts as private until the list is loaded`() = runBlocking {
+    fun `Everything counts as private until the list is loaded`() = runBlocking<Unit> {
         database.value = null
         preferences.entries.set(setOf(first.serialize()))
 
@@ -90,7 +90,7 @@ class PrivateLibraryTest {
     }
 
     @Test
-    fun `A database error at startup doesn't show private entries`() = runBlocking {
+    fun `A database error at startup doesn't show private entries`() = runBlocking<Unit> {
         failures = 1
         preferences.entries.set(setOf(first.serialize()))
         library.isPrivateOrUnknown(10) shouldBe true
@@ -99,7 +99,7 @@ class PrivateLibraryTest {
     }
 
     @Test
-    fun `An entry that becomes private while open stays open until the next lock`() = runBlocking {
+    fun `An entry that becomes private while open stays open until the next lock`() = runBlocking<Unit> {
         lock.createPassword("secret")
         lock.lock()
         library.addAutomatically(manga(10, first))
@@ -113,7 +113,7 @@ class PrivateLibraryTest {
     }
 
     @Test
-    fun `Moving an entry to main wins over the automatic rule`() = runBlocking {
+    fun `Moving an entry to main wins over the automatic rule`() = runBlocking<Unit> {
         library.addAutomatically(manga(10, first))
         library.remove(listOf(manga(10, first)))
         library.addAutomatically(manga(10, first))
@@ -124,6 +124,19 @@ class PrivateLibraryTest {
         library.add(listOf(manga(10, first)))
         preferences.keptPublicEntries.get() shouldBe emptySet()
         library.awaitIds() shouldBe setOf(10L, 20L)
+        scope.cancel()
+    }
+
+    @Test
+    fun `A backup or sync respects what was moved to main on this phone`() = runBlocking<Unit> {
+        library.add(listOf(manga(10, first)))
+        library.remove(listOf(manga(10, first)))
+        library.restoreEntries(listOf(first, second))
+        library.awaitIds() shouldBe setOf(20L)
+
+        // An older backup without it doesn't make it public
+        library.restoreEntries(emptyList())
+        library.awaitIds() shouldBe setOf(20L)
         scope.cancel()
     }
 

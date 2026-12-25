@@ -21,7 +21,7 @@ class BulkInstallQueueTest {
     private suspend fun <T : Any> BulkInstallQueue<T>.awaitEnd() = state.first { it?.isRunning == false }!!
 
     @Test
-    fun `Every item is installed once, a few at a time`() = runBlocking {
+    fun `Every item is installed once, a few at a time`() = runBlocking<Unit> {
         val installed = ConcurrentLinkedQueue<Int>()
         val active = AtomicInteger()
         val mostActive = AtomicInteger()
@@ -42,7 +42,7 @@ class BulkInstallQueueTest {
     }
 
     @Test
-    fun `Failures don't stop the rest and can be retried`() = runBlocking {
+    fun `Failures don't stop the rest and can be retried`() = runBlocking<Unit> {
         var isOnline = false
         val queue = BulkInstallQueue<String>(scope) {
             when {
@@ -64,7 +64,7 @@ class BulkInstallQueueTest {
     }
 
     @Test
-    fun `Cancelling stops the running install and the waiting ones`() = runBlocking {
+    fun `Cancelling stops the running install and the waiting ones`() = runBlocking<Unit> {
         val started = AtomicInteger()
         val isStarted = CompletableDeferred<Unit>()
         val isStopped = CompletableDeferred<Unit>()

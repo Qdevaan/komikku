@@ -19,6 +19,7 @@ import androidx.work.WorkQuery
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import eu.kanade.domain.manga.interactor.UpdateManga
+import eu.kanade.domain.privatelibrary.interactor.MakePrivateAutomatically
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.domain.track.model.toDbTrack
@@ -626,6 +627,8 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                         ),
                     )
                     // KMK -->
+                    // It's inserted straight into the library, which skips the check in UpdateManga
+                    Injekt.get<MakePrivateAutomatically>().await(dbManga)
                     refreshCover = true
                     // KMK <--
                 } else if (!dbManga.favorite) {

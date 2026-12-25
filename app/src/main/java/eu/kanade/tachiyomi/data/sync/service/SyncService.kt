@@ -10,10 +10,12 @@ import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BackupSavedSearch
 import eu.kanade.tachiyomi.data.backup.models.BackupSource
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
+import eu.kanade.tachiyomi.data.backup.models.StringSetPreferenceValue
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
 import logcat.logcat
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryPreferences
 
 @Serializable
 data class SyncData(
@@ -408,6 +410,15 @@ abstract class SyncService(
                     logcat(LogPriority.DEBUG, logTag) { "Using remote preference: ${remotePreference.key}." }
                     remotePreference
                 }
+                // KMK -->
+                // Every phone needs to know all the private entries, or it would show them in its main library
+                key == PrivateLibraryPreferences.ENTRIES_PREF_KEY -> {
+                    val entries = listOf(localPreference, remotePreference).flatMap {
+                        (it?.value as? StringSetPreferenceValue)?.value.orEmpty()
+                    }
+                    BackupPreference(key, StringSetPreferenceValue(entries.toSet()))
+                }
+                // KMK <--
                 else -> {
                     logcat(LogPriority.DEBUG, logTag) { "Both remote and local have keys. Skipping: $key" }
                     null

@@ -139,6 +139,7 @@ fun extensionsTab(
                 BulkInstallDialog(
                     canIncludeNsfw = extensionsScreenModel.canBulkInstallNsfw,
                     needsConfirmations = state.installer?.requiresSystemPermission == true,
+                    isRefreshing = state.isRefreshing,
                     findExtensions = extensionsScreenModel::findExtensionsToInstall,
                     onDismissRequest = { showBulkInstall = false },
                     onConfirm = { extensions, usePrivateInstaller ->

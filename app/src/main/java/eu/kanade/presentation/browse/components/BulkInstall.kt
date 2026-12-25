@@ -36,6 +36,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 fun BulkInstallDialog(
     canIncludeNsfw: Boolean,
     needsConfirmations: Boolean,
+    isRefreshing: Boolean,
     findExtensions: (onlyEnabledLanguages: Boolean, includeNsfw: Boolean) -> List<Extension.Available>,
     onDismissRequest: () -> Unit,
     onConfirm: (extensions: List<Extension.Available>, usePrivateInstaller: Boolean) -> Unit,
@@ -43,7 +44,8 @@ fun BulkInstallDialog(
     var onlyEnabledLanguages by remember { mutableStateOf(true) }
     var includeNsfw by remember { mutableStateOf(canIncludeNsfw) }
     var usePrivateInstaller by remember { mutableStateOf(needsConfirmations) }
-    val extensions = remember(onlyEnabledLanguages, includeNsfw) {
+    // The list may still be loading when the dialog opens
+    val extensions = remember(onlyEnabledLanguages, includeNsfw, isRefreshing) {
         findExtensions(onlyEnabledLanguages, includeNsfw)
     }
 

@@ -16,7 +16,7 @@ class PrivateLibraryPreferences(
      * Entries that were moved to the main library by hand, so they aren't made private automatically again.
      */
     val keptPublicEntries: Preference<Set<String>> = preferenceStore.getStringSet(
-        "private_library_kept_public",
+        KEPT_PUBLIC_PREF_KEY,
         emptySet(),
     )
 
@@ -59,5 +59,6 @@ class PrivateLibraryPreferences(
 
     companion object {
         const val ENTRIES_PREF_KEY = "private_library_entries"
+        const val KEPT_PUBLIC_PREF_KEY = "private_library_kept_public"
     }
 }

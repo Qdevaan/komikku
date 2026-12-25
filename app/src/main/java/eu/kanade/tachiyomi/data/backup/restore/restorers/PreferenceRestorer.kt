@@ -119,9 +119,11 @@ class PreferenceRestorer(
                                             value.value,
                                             preferenceStore,
                                         )
-                                    // Merge the lists, so an older backup can't make an entry public again
-                                    PrivateLibraryPreferences.ENTRIES_PREF_KEY ->
-                                        preferenceStore.getStringSet(key) += value.value
+                                    // BackupRestorer did this before it restored the library
+                                    PrivateLibraryPreferences.ENTRIES_PREF_KEY -> {}
+                                    PrivateLibraryPreferences.KEPT_PUBLIC_PREF_KEY ->
+                                        preferenceStore.getStringSet(key) += value.value -
+                                            preferenceStore.getStringSet(PrivateLibraryPreferences.ENTRIES_PREF_KEY).get()
                                     else ->
                                         // KMK <--
                                         preferenceStore.getStringSet(key).set(value.value)

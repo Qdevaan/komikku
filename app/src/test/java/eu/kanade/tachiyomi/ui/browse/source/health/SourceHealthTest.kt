@@ -37,7 +37,7 @@ class SourceHealthTest {
     }
 
     @Test
-    fun `One bad source doesn't stop the others`() = runBlocking {
+    fun `One bad source doesn't stop the others`() = runBlocking<Unit> {
         check("good", "empty", "slow", "crash", "outdated", "cancelled", "good2") {
             when (it) {
                 "empty" -> false
@@ -60,14 +60,14 @@ class SourceHealthTest {
     }
 
     @Test
-    fun `Losing the connection doesn't make every source look broken`() = runBlocking {
+    fun `Losing the connection doesn't make every source look broken`() = runBlocking<Unit> {
         isOnline = false
         check("a", "b", "c", "d", "e") { throw UnknownHostException(it) } shouldBe false
         results.values.none { it is SourceHealth.Broken } shouldBe true
     }
 
     @Test
-    fun `Stopping the check stops everything`() = runBlocking {
+    fun `Stopping the check stops everything`() = runBlocking<Unit> {
         val job = launch { check("a", "b", "c", "d") { awaitCancellation() } }
         delay(20)
         job.cancelAndJoin()
