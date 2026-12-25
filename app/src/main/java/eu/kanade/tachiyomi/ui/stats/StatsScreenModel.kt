@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.model.SManga
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -22,7 +23,9 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_HAS_U
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_COMPLETED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_READ
 import tachiyomi.domain.manga.interactor.GetLibraryManga
+import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.GetReadMangaNotInLibraryView
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.model.Track
 import tachiyomi.source.local.isLocal
@@ -39,6 +42,10 @@ class StatsScreenModel(
     // SY -->
     private val getReadMangaNotInLibraryView: GetReadMangaNotInLibraryView = Injekt.get(),
     // SY <--
+    // KMK -->
+    private val getManga: GetManga = Injekt.get(),
+    private val privateLibrary: PrivateLibrary = Injekt.get(),
+    // KMK <--
 ) : StateScreenModel<StatsScreenState>(StatsScreenState.Loading) {
 
     private val loggedInTrackers by lazy { trackerManager.loggedInTrackers() }
@@ -50,13 +57,21 @@ class StatsScreenModel(
 
     init {
         // SY -->
-        _allRead.onEach { allRead ->
+        // KMK -->
+        // Without the private entries while they're locked, or the numbers would tell that there are some
+        combine(_allRead, privateLibrary.subscribeHiddenIds(), ::Pair).onEach { (allRead, hiddenIds) ->
+            // KMK <--
             mutableState.update { StatsScreenState.Loading }
-            val libraryManga = getLibraryManga.await() + if (allRead) {
-                getReadMangaNotInLibraryView.await()
-            } else {
-                emptyList()
-            }
+            val libraryManga = (
+                getLibraryManga.await() + if (allRead) {
+                    getReadMangaNotInLibraryView.await()
+                } else {
+                    emptyList()
+                }
+                )
+                // KMK -->
+                .filterNot { it.id in hiddenIds }
+            // KMK <--
             // SY <--
 
             val distinctLibraryManga = libraryManga.fastDistinctBy { it.id }
@@ -71,7 +86,7 @@ class StatsScreenModel(
                 completedMangaCount = distinctLibraryManga.count {
                     it.manga.status.toInt() == SManga.COMPLETED && it.unreadCount == 0L
                 },
-                totalReadDuration = getTotalReadDuration.await(),
+                totalReadDuration = getTotalReadDuration.await(/* KMK --> */ hiddenIds /* KMK <-- */),
             )
 
             val titlesStatData = StatsData.Titles(
@@ -83,7 +98,10 @@ class StatsScreenModel(
             val chaptersStatData = StatsData.Chapters(
                 totalChapterCount = distinctLibraryManga.sumOf { it.totalChapters }.toInt(),
                 readChapterCount = distinctLibraryManga.sumOf { it.readCount }.toInt(),
-                downloadCount = downloadManager.getDownloadCount(),
+                downloadCount = downloadManager.getDownloadCount()
+                    // KMK -->
+                    .minus(hiddenIds.sumOf { id -> getManga.await(id)?.let { downloadManager.getDownloadCount(it) } ?: 0 }),
+                // KMK <--
             )
 
             val trackersStatData = StatsData.Trackers(

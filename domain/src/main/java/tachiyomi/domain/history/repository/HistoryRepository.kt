@@ -20,6 +20,10 @@ interface HistoryRepository {
 
     suspend fun getTotalReadDuration(): Long
 
+    // KMK -->
+    suspend fun getReadDurationByManga(): Map<Long, Long>
+    // KMK <--
+
     suspend fun getHistoryByMangaId(mangaId: Long): List<History>
 
     // KMK -->
