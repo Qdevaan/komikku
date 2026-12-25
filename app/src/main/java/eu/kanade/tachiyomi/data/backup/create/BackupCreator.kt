@@ -97,7 +97,9 @@ class BackupCreator(
                 // KMK -->
                 val filenameRegex = if (onlyPrivate) PRIVATE_FILENAME_REGEX else FILENAME_REGEX
                 // KMK <--
-                dir?.listFiles { _, filename -> /* KMK --> */ filenameRegex /* KMK <-- */.matches(filename) }
+                dir?.listFiles { _, filename ->
+                    /* KMK --> */ filenameRegex /* KMK <-- */.matches(filename)
+                }
                     .orEmpty()
                     .sortedByDescending { it.name }
                     .drop(MAX_AUTO_BACKUPS - 1)
