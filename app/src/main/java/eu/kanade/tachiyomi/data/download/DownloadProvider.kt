@@ -4,6 +4,7 @@ import android.content.Context
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.util.lang.Hash.md5
+import eu.kanade.tachiyomi.util.lang.Hash.sha256
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
@@ -43,8 +44,15 @@ class DownloadProvider(
      *
      * @param mangaTitle the title of the manga to query.
      * @param source the source of the manga.
+     * @param hideTitle whether to use a name that doesn't tell the title if there is no folder yet.
      */
-    internal fun getMangaDir(mangaTitle: String, source: Source): Result<UniFile> {
+    internal fun getMangaDir(
+        mangaTitle: String,
+        source: Source,
+        // KMK -->
+        hideTitle: Boolean = false,
+        // KMK <--
+    ): Result<UniFile> {
         val downloadsDir = downloadsDir
         if (downloadsDir == null) {
             logcat(LogPriority.ERROR) { "Failed to create download directory" }
@@ -63,7 +71,12 @@ class DownloadProvider(
             )
         }
 
-        val mangaDirName = getMangaDirName(mangaTitle)
+        // KMK -->
+        val hiddenDirName = getHiddenMangaDirName(mangaTitle)
+        sourceDir.findFile(hiddenDirName)?.let { return Result.success(it) }
+        val visibleDirName = getMangaDirName(mangaTitle)
+        val mangaDirName = if (hideTitle && sourceDir.findFile(visibleDirName) == null) hiddenDirName else visibleDirName
+        // KMK <--
         val mangaDir = sourceDir.createDirectory(mangaDirName)
         if (mangaDir == null) {
             val displayablePath = sourceDir.displayablePath + "/$mangaDirName"
@@ -98,8 +111,21 @@ class DownloadProvider(
      * @param source the source of the manga.
      */
     fun findMangaDir(mangaTitle: String, source: Source): UniFile? {
-        val sourceDir = findSourceDir(source)
-        return sourceDir?.findFile(getMangaDirName(mangaTitle))
+        // KMK -->
+        return findMangaDirs(mangaTitle, source).firstOrNull()
+    }
+
+    /**
+     * Returns the download directories for a manga, with the title as name and with the hidden name. There are only two
+     * if another app that uses the same folder downloaded it too.
+     */
+    fun findMangaDirs(mangaTitle: String, source: Source): List<UniFile> {
+        val sourceDir = findSourceDir(source) ?: return emptyList()
+        return listOfNotNull(
+            sourceDir.findFile(getMangaDirName(mangaTitle)),
+            sourceDir.findFile(getHiddenMangaDirName(mangaTitle)),
+        )
+        // KMK <--
     }
 
     /**
@@ -117,10 +143,12 @@ class DownloadProvider(
         mangaTitle: String,
         source: Source,
     ): UniFile? {
-        val mangaDir = findMangaDir(mangaTitle, source)
-        return getValidChapterDirNames(chapterName, chapterScanlator, chapterUrl).asSequence()
-            .mapNotNull { mangaDir?.findFile(it) }
-            .firstOrNull()
+        // KMK -->
+        val chapterDirNames = getValidChapterDirNames(chapterName, chapterScanlator, chapterUrl)
+        return findMangaDirs(mangaTitle, source).firstNotNullOfOrNull { mangaDir ->
+            chapterDirNames.firstNotNullOfOrNull { mangaDir.findFile(it) }
+        }
+        // KMK <--
     }
 
     /**
@@ -131,7 +159,10 @@ class DownloadProvider(
      * @param source the source of the chapter.
      */
     fun findChapterDirs(chapters: List<Chapter>, manga: Manga, source: Source): Pair<UniFile?, List<UniFile>> {
-        val mangaDir = findMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source) ?: return null to emptyList()
+        // KMK -->
+        val mangaDirs = findMangaDirs(manga.ogTitle, source)
+        val mangaDir = mangaDirs.firstOrNull() ?: return null to emptyList()
+        // KMK <--
         return mangaDir to chapters.mapNotNull { chapter ->
             // KMK -->
             if (source.isLocal()) {
@@ -145,9 +176,8 @@ class DownloadProvider(
                 }
             } else {
                 // KMK <--
-                getValidChapterDirNames(chapter.name, chapter.scanlator, chapter.url).asSequence()
-                    .mapNotNull { mangaDir.findFile(it) }
-                    .firstOrNull()
+                val chapterDirNames = getValidChapterDirNames(chapter.name, chapter.scanlator, chapter.url)
+                mangaDirs.firstNotNullOfOrNull { dir -> chapterDirNames.firstNotNullOfOrNull { dir.findFile(it) } }
             }
         }
     }
@@ -165,14 +195,17 @@ class DownloadProvider(
         manga: Manga,
         source: Source,
     ): List<UniFile> {
-        val mangaDir = findMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source) ?: return emptyList()
-        return mangaDir.listFiles().orEmpty().asList().filter {
-            chapters.find { chp ->
-                getValidChapterDirNames(chp.name, chp.scanlator, chp.url).any { dir ->
-                    mangaDir.findFile(dir) != null
-                }
-            } == null ||
-                it.name?.endsWith(Downloader.TMP_DIR_SUFFIX) == true
+        // KMK -->
+        return findMangaDirs(manga.ogTitle, source).flatMap { mangaDir ->
+            // KMK <--
+            mangaDir.listFiles().orEmpty().asList().filter {
+                chapters.find { chp ->
+                    getValidChapterDirNames(chp.name, chp.scanlator, chp.url).any { dir ->
+                        mangaDir.findFile(dir) != null
+                    }
+                } == null ||
+                    it.name?.endsWith(Downloader.TMP_DIR_SUFFIX) == true
+            }
         }
     }
     // SY <--
@@ -200,6 +233,14 @@ class DownloadProvider(
             disallowNonAscii = libraryPreferences.disallowNonAsciiFilenames.get(),
         )
     }
+
+    // KMK -->
+    /**
+     * Returns the download directory name for a private manga. It always is the same for a title, so the downloads are
+     * found again after reinstalling the app.
+     */
+    fun getHiddenMangaDirName(mangaTitle: String): String = "_" + sha256(mangaTitle).take(HIDDEN_NAME_LENGTH)
+    // KMK <--
 
     /**
      * Returns the chapter directory name for a chapter.
@@ -312,4 +353,13 @@ class DownloadProvider(
             }
         }
     }
+
+    // KMK -->
+    companion object {
+        private const val HIDDEN_NAME_LENGTH = 20
+        private val HIDDEN_NAME_REGEX = "_[0-9a-f]{$HIDDEN_NAME_LENGTH}".toRegex()
+
+        fun isHiddenMangaDirName(name: String): Boolean = HIDDEN_NAME_REGEX.matches(name)
+    }
+    // KMK <--
 }

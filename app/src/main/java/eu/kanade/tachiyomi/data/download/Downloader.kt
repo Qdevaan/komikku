@@ -64,11 +64,14 @@ import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryPreferences
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import uy.kohesive.injekt.injectLazy
 import java.io.File
 import java.util.Locale
 
@@ -118,6 +121,9 @@ class Downloader(
     // KMK -->
     /** Chapters of a new entry can start together, and creating its folder twice would leave two of them. */
     private val mangaDirMutex = Mutex()
+
+    private val privateLibrary: PrivateLibrary by injectLazy()
+    private val privateLibraryPreferences: PrivateLibraryPreferences by injectLazy()
     // KMK <--
 
     /**
@@ -386,9 +392,18 @@ class Downloader(
         if (download.source.id == MERGED_SOURCE_ID) return
         // KMK <--
 
+        // KMK -->
+        val hideTitle = privateLibraryPreferences.hideDownloads.get() && privateLibrary.isPrivate(download.manga.id)
+        // KMK <--
         val mangaDir = /* KMK --> */ mangaDirMutex.withLock {
             // KMK <--
-            provider.getMangaDir(/* SY --> */ download.manga.ogTitle /* SY <-- */, download.source)
+            provider.getMangaDir(
+                /* SY --> */ download.manga.ogTitle /* SY <-- */,
+                download.source,
+                // KMK -->
+                hideTitle,
+                // KMK <--
+            )
         }.getOrElse { e ->
             download.status = Download.State.ERROR
             notifier.onError(e.message, download.chapter.name, download.manga.title, download.manga.id)

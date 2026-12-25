@@ -61,6 +61,7 @@ import eu.kanade.presentation.more.settings.widget.EditTextPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.PrefsHorizontalPadding
 import eu.kanade.presentation.more.settings.widget.TrailingWidgetBuffer
 import eu.kanade.presentation.util.relativeTimeSpanString
+import eu.kanade.tachiyomi.data.backup.BackupFinder
 import eu.kanade.tachiyomi.data.backup.create.BackupCreateJob
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.cache.ChapterCache
@@ -82,6 +83,7 @@ import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.displayablePath
 import tachiyomi.core.common.util.lang.launchNonCancellable
+import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.backup.service.BackupEncryption
@@ -100,6 +102,8 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 object SettingsDataScreen : SearchableSettings {
     @Suppress("unused")
@@ -150,6 +154,14 @@ object SettingsDataScreen : SearchableSettings {
     ): ManagedActivityResultLauncher<Uri?, Uri?> {
         val context = LocalContext.current
 
+        // KMK -->
+        val scope = rememberCoroutineScope()
+        var foundBackup by remember { mutableStateOf<BackupFinder.FoundBackup?>(null) }
+        foundBackup?.let { backup ->
+            FoundBackupDialog(backup, onDismissRequest = { foundBackup = null })
+        }
+        // KMK <--
+
         return rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenDocumentTree(),
         ) { uri ->
@@ -173,9 +185,58 @@ object SettingsDataScreen : SearchableSettings {
                     storageDirPref.set("") // Trigger recompose
                     storageDirPref.set(it.uri.toString())
                 }
+
+                // KMK -->
+                scope.launch {
+                    foundBackup = withIOContext {
+                        try {
+                            BackupFinder.findLatest(context, uri)
+                        } catch (e: Exception) {
+                            logcat(LogPriority.ERROR, e) { "Failed to look for backups" }
+                            null
+                        }
+                    }
+                }
+                // KMK <--
             }
         }
     }
+
+    // KMK -->
+    @Composable
+    private fun FoundBackupDialog(backup: BackupFinder.FoundBackup, onDismissRequest: () -> Unit) {
+        val context = LocalContext.current
+        val navigator = LocalNavigator.currentOrThrow
+        val date = remember(backup) {
+            backup.date.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT))
+        }
+
+        AlertDialog(
+            onDismissRequest = onDismissRequest,
+            title = { Text(text = stringResource(KMR.strings.found_backup)) },
+            text = { Text(text = stringResource(KMR.strings.found_backup_message, date)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDismissRequest()
+                        if (BackupRestoreJob.isRunning(context)) {
+                            context.toast(MR.strings.restore_in_progress)
+                        } else {
+                            navigator.push(RestoreBackupScreen(backup.uri.toString()))
+                        }
+                    },
+                ) {
+                    Text(text = stringResource(MR.strings.action_restore))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissRequest) {
+                    Text(text = stringResource(MR.strings.action_not_now))
+                }
+            },
+        )
+    }
+    // KMK <--
 
     @Composable
     fun storageLocationText(

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="disguise_calculator_background">#455A64</color>
+    <color name="disguise_notes_background">#F9A825</color>
+    <color name="disguise_weather_background">#1E88E5</color>
+</resources>

@@ -151,7 +151,7 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
         combine(
             secureScreenFlow,
             incognitoModeFlow,
-            privateLibraryLock.isUnlocked,
+            privateLibraryLock.isTabUnlocked,
         ) { secureScreen, incognitoMode, isPrivateUnlocked ->
             // KMK <--
             secureScreen == SecurityPreferences.SecureScreenMode.ALWAYS ||

@@ -71,6 +71,7 @@ import eu.kanade.presentation.more.settings.screen.about.AboutScreen.Companion.g
 import eu.kanade.presentation.more.settings.screen.about.WhatsNewDialog
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.presentation.more.settings.screen.data.RestoreBackupScreen
+import eu.kanade.presentation.privatelibrary.AppDisguise
 import eu.kanade.presentation.privatelibrary.hidePrivateLibraryOnShake
 import eu.kanade.presentation.util.AssistContentScreen
 import eu.kanade.presentation.util.DefaultNavigatorScreenTransition
@@ -229,6 +230,7 @@ class MainActivity : BaseActivity() {
 
         // KMK -->
         hidePrivateLibraryOnShake()
+        AppDisguise.get(this).takeIf { it != AppDisguise.NONE }?.applyToRecents(this)
         // KMK <--
 
         setComposeContent {
@@ -250,7 +252,7 @@ class MainActivity : BaseActivity() {
             val restoringProgress by backupRestoreStatus.progress.collectAsState()
             val syncingProgress by syncStatus.progress.collectAsState()
             val updatingProgress by libraryUpdateStatus.progress.collectAsState()
-            val privateMode by privateLibraryLock.isPrivateMode.collectAsState(initial = false)
+            val privateMode by privateLibraryLock.looksPrivate.collectAsState(initial = false)
             // KMK <--
 
             val isSystemInDarkTheme = isSystemInDarkTheme()
@@ -424,7 +426,7 @@ class MainActivity : BaseActivity() {
                 // KMK -->
                 // Leave private entries, and everything opened in private mode, when the private library locks
                 LaunchedEffect(navigator) {
-                    privateLibraryLock.isPrivateMode
+                    privateLibraryLock.looksPrivate
                         .drop(1)
                         .filter { !it }
                         .onEach { navigator.popUntilRoot() }

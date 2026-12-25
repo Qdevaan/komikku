@@ -2,6 +2,7 @@ package eu.kanade.domain
 
 import eu.kanade.domain.extension.interactor.RefreshExtensionStores
 import eu.kanade.domain.privatelibrary.interactor.MakePrivateAutomatically
+import eu.kanade.tachiyomi.data.download.PrivateDownloadHider
 import mihon.domain.source.interactor.UpdateMangaFromRemote
 import tachiyomi.data.libraryUpdateError.LibraryUpdateErrorRepositoryImpl
 import tachiyomi.data.libraryUpdateError.LibraryUpdateErrorWithRelationsRepositoryImpl
@@ -51,6 +52,7 @@ class KMKDomainModule : InjektModule {
         addSingletonFactory { PrivateLibraryLock(get()) }
         addSingletonFactory { BackupEncryption(get()) }
         addSingletonFactory { PrivateLibrary(get(), get(), get()) }
+        addSingletonFactory { PrivateDownloadHider(get(), get(), get(), get(), get()) }
         addFactory {
             MakePrivateAutomatically(
                 get(),

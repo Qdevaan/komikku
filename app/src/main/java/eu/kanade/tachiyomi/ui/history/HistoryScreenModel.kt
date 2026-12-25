@@ -160,7 +160,7 @@ class HistoryScreenModel(
     }
 
     // KMK -->
-    val isPrivateUnlocked = privateLibraryLock.isUnlocked
+    val isPrivateUnlocked = privateLibraryLock.isTabUnlocked
 
     fun setShowPrivate(showPrivate: Boolean) = privateLibraryLock.setTabOpen(showPrivate)
 

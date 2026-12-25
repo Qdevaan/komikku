@@ -823,7 +823,7 @@ class LibraryScreenModel(
         }
     }
 
-    val isPrivateUnlocked = privateLibraryLock.isUnlocked
+    val isPrivateUnlocked = privateLibraryLock.isTabUnlocked
 
     fun hasPrivatePassword(): Boolean = privateLibraryLock.hasPassword()
 

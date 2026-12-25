@@ -259,7 +259,11 @@ class DownloadManager(
             cache.removeChapters(filteredChapters, manga)
 
             // Delete manga directory if empty
-            if (mangaDir?.listFiles()?.isEmpty() == true) {
+            if (mangaDir != null &&
+                // KMK -->
+                provider.findMangaDirs(manga.ogTitle, source).all { it.listFiles()?.isEmpty() == true }
+                // KMK <--
+            ) {
                 deleteManga(manga, source, removeQueued = false)
             }
         }
@@ -277,7 +281,9 @@ class DownloadManager(
             if (removeQueued) {
                 downloader.removeFromQueue(manga)
             }
-            provider.findMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source)?.delete()
+            // KMK -->
+            provider.findMangaDirs(manga.ogTitle, source).forEach { it.delete() }
+            // KMK <--
             cache.removeManga(manga)
 
             // KMK -->
@@ -430,7 +436,10 @@ class DownloadManager(
     suspend fun renameManga(manga: Manga, newTitle: String) {
         val source = sourceManager.getOrStub(manga.source)
         val oldFolder = provider.findMangaDir(/* KMK --> */ manga.ogTitle /* KMK --> */, source) ?: return
-        val newName = provider.getMangaDirName(newTitle)
+        // KMK -->
+        val isHidden = oldFolder.name == provider.getHiddenMangaDirName(manga.ogTitle)
+        val newName = if (isHidden) provider.getHiddenMangaDirName(newTitle) else provider.getMangaDirName(newTitle)
+        // KMK <--
 
         if (oldFolder.name == newName) return
 
@@ -452,6 +461,30 @@ class DownloadManager(
             logcat(LogPriority.ERROR) { "Failed to rename manga download folder: ${oldFolder.name}" }
         }
     }
+
+    // KMK -->
+    /**
+     * Gives the download folder of [manga] a name that doesn't tell the title, or the title back.
+     */
+    suspend fun setFolderHidden(manga: Manga, isHidden: Boolean) {
+        // A download that is running needs the folder where it is
+        if (queueState.value.any { it.manga.id == manga.id }) return
+
+        val sourceDir = provider.findSourceDir(sourceManager.getOrStub(manga.source)) ?: return
+        val visibleName = provider.getMangaDirName(manga.ogTitle)
+        val hiddenName = provider.getHiddenMangaDirName(manga.ogTitle)
+        val newName = if (isHidden) hiddenName else visibleName
+        val folder = sourceDir.findFile(if (isHidden) visibleName else hiddenName) ?: return
+        // Folders can't be merged, but the downloads are found in both of them
+        if (sourceDir.findFile(newName) != null) return
+
+        if (folder.renameTo(newName)) {
+            cache.setMangaDirHidden(manga, folder, isHidden)
+        } else {
+            logcat(LogPriority.ERROR) { "Failed to rename the download folder of manga ${manga.id}" }
+        }
+    }
+    // KMK <--
 
     /**
      * Renames an already downloaded chapter

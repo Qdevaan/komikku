@@ -43,6 +43,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.data.library.MetadataUpdateJob
 import eu.kanade.tachiyomi.data.updater.AppUpdateDownloadJob
 import eu.kanade.tachiyomi.data.updater.AppUpdateJob
@@ -625,6 +626,9 @@ object SettingsAdvancedScreen : SearchableSettings {
                     job = scope.launchNonCancellable {
                         val mangaList = Injekt.get<GetAllManga>().await()
                         val downloadManager: DownloadManager = Injekt.get()
+                        // KMK -->
+                        val downloadProvider: DownloadProvider = Injekt.get()
+                        // KMK <--
                         var foldersCleared = 0
                         Injekt.get<SourceManager>().getOnlineSources().forEach { source ->
                             val mangaFolders = downloadManager.getMangaFolders(source)
@@ -633,12 +637,21 @@ object SettingsAdvancedScreen : SearchableSettings {
                                 .filter { it.source == source.id }
                                 .map { it to DiskUtil.buildValidFilename(it.ogTitle) }
                                 .toList()
+                            // KMK -->
+                            // Without these, the folders of private entries would count as orphaned and be deleted
+                            val hiddenFolders = sourceManga.associate { (manga, _) ->
+                                downloadProvider.getHiddenMangaDirName(manga.ogTitle) to manga
+                            }
+                            // KMK <--
 
                             mangaFolders.forEach mangaFolder@{ mangaFolder ->
                                 val manga =
                                     sourceManga.find { (_, folderName) ->
                                         folderName == mangaFolder.name
                                     }?.first
+                                        // KMK -->
+                                        ?: hiddenFolders[mangaFolder.name]
+                                // KMK <--
                                 if (manga == null) {
                                     // download is orphaned delete it
                                     foldersCleared += 1 + (

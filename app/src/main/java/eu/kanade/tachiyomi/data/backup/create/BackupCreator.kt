@@ -36,6 +36,7 @@ import tachiyomi.domain.manga.interactor.GetFavorites
 import tachiyomi.domain.manga.interactor.GetMergedManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.repository.MangaRepository
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.privatelibrary.service.PrivateLibraryPreferences
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
@@ -69,22 +70,41 @@ class BackupCreator(
     // SY <--
 ) {
 
-    suspend fun backup(uri: Uri, options: BackupOptions): String {
+    // KMK -->
+    /**
+     * @param onlyPrivate whether to leave out everything that isn't in the private library. Such a backup always is
+     * encrypted.
+     */
+    // KMK <--
+    suspend fun backup(
+        uri: Uri,
+        options: BackupOptions,
+        // KMK -->
+        onlyPrivate: Boolean = false,
+        // KMK <--
+    ): String {
         var file: UniFile? = null
         try {
+            // KMK -->
+            val encryption = Injekt.get<BackupEncryption>()
+            check(!onlyPrivate || encryption.isEnabled()) { "A private backup needs a password" }
+            // KMK <--
             file = if (isAutoBackup) {
                 // Get dir of file and create
                 val dir = UniFile.fromUri(context, uri)
 
                 // Delete older backups
-                dir?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }
+                // KMK -->
+                val filenameRegex = if (onlyPrivate) PRIVATE_FILENAME_REGEX else FILENAME_REGEX
+                // KMK <--
+                dir?.listFiles { _, filename -> /* KMK --> */ filenameRegex /* KMK <-- */.matches(filename) }
                     .orEmpty()
                     .sortedByDescending { it.name }
                     .drop(MAX_AUTO_BACKUPS - 1)
                     .forEach { it.delete() }
 
                 // Create new file to place backup
-                dir?.createFile(getFilename())
+                dir?.createFile(getFilename(/* KMK --> */ onlyPrivate /* KMK <-- */))
             } else {
                 UniFile.fromUri(context, uri)
             }
@@ -97,14 +117,27 @@ class BackupCreator(
             // SY -->
             val mergedManga = getMergedManga.await()
             // SY <--
+            // KMK -->
+            val privateIds = if (onlyPrivate) Injekt.get<PrivateLibrary>().awaitIds() else null
+            // KMK <--
             val backupManga =
-                backupMangas(getFavorites.await() + nonFavoriteManga /* SY --> */ + mergedManga /* SY <-- */, options)
+                backupMangas(
+                    (getFavorites.await() + nonFavoriteManga /* SY --> */ + mergedManga /* SY <-- */)
+                        // KMK -->
+                        .filter { privateIds == null || it.id in privateIds },
+                    // KMK <--
+                    options,
+                )
 
             val backup = Backup(
                 backupManga = backupManga,
                 backupCategories = backupCategories(options),
                 backupSources = backupSources(backupManga),
-                backupPreferences = backupAppPreferences(options),
+                backupPreferences = backupAppPreferences(options)
+                    // KMK -->
+                    // The other list tells which titles are in the main library
+                    .filter { !onlyPrivate || it.key == PrivateLibraryPreferences.ENTRIES_PREF_KEY },
+                // KMK <--
                 backupExtensionStores = backupExtensionStores(options),
                 backupSourcePreferences = backupSourcePreferences(options),
 
@@ -131,7 +164,10 @@ class BackupCreator(
                 .use {
                     val compressed = Buffer()
                     (compressed as Sink).gzip().buffer().use { gzip -> gzip.write(byteArray) }
-                    it.write(Injekt.get<BackupEncryption>().encryptIfEnabled(compressed.readByteArray()))
+                    val data = encryption.encryptIfEnabled(compressed.readByteArray())
+                    // The password may have been turned off in the meantime
+                    check(!onlyPrivate || BackupEncryption.isEncrypted(data)) { "A private backup needs a password" }
+                    it.write(data)
                 }
             // KMK <--
             val fileUri = file.uri
@@ -139,7 +175,7 @@ class BackupCreator(
             // Make sure it's a valid backup file
             BackupFileValidator(context).validate(fileUri)
 
-            if (isAutoBackup) {
+            if (isAutoBackup /* KMK --> */ && !onlyPrivate /* KMK <-- */) {
                 backupPreferences.lastAutoBackupTimestamp.set(Instant.now().toEpochMilli())
             }
 
@@ -218,8 +254,23 @@ class BackupCreator(
         private const val MAX_AUTO_BACKUPS: Int = 4
         private val FILENAME_REGEX = """${BuildConfig.APPLICATION_ID}_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}.tachibk""".toRegex()
 
-        fun getFilename(): String {
+        // KMK -->
+        private val PRIVATE_FILENAME_REGEX =
+            """${BuildConfig.APPLICATION_ID}_p_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}.tachibk""".toRegex()
+
+        val PRIVATE_BACKUP_OPTIONS = BackupOptions(
+            appSettings = false,
+            extensionStores = false,
+            sourceSettings = false,
+            savedSearchesFeeds = false,
+        )
+        // KMK <--
+
+        fun getFilename(/* KMK --> */ onlyPrivate: Boolean = false /* KMK <-- */): String {
             val date = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.ENGLISH).format(Date())
+            // KMK -->
+            if (onlyPrivate) return "${BuildConfig.APPLICATION_ID}_p_$date.tachibk"
+            // KMK <--
             return "${BuildConfig.APPLICATION_ID}_$date.tachibk"
         }
     }

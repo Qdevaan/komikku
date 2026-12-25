@@ -64,7 +64,7 @@ jobs:
 
       # Last, so a failing test doesn't hold back the APK
       - name: Test the other features
-        run: ./gradlew :app:testDebugUnitTest --tests "eu.kanade.tachiyomi.extension.bulk.*" --tests "eu.kanade.domain.source.model.*" --tests "eu.kanade.presentation.privatelibrary.*" --tests "eu.kanade.domain.privatelibrary.*" --tests "mihon.domain.source.interactor.UpdateMangaFromRemoteTest" --tests "eu.kanade.tachiyomi.data.download.*" --tests "eu.kanade.tachiyomi.ui.library.duplicates.*" --tests "eu.kanade.tachiyomi.ui.browse.source.health.*"
+        run: ./gradlew :app:testDebugUnitTest --tests "eu.kanade.tachiyomi.extension.bulk.*" --tests "eu.kanade.domain.source.model.*" --tests "eu.kanade.presentation.privatelibrary.*" --tests "eu.kanade.domain.privatelibrary.*" --tests "mihon.domain.source.interactor.UpdateMangaFromRemoteTest" --tests "eu.kanade.tachiyomi.data.download.*" --tests "eu.kanade.tachiyomi.data.backup.BackupFinderTest" --tests "eu.kanade.tachiyomi.ui.library.duplicates.*" --tests "eu.kanade.tachiyomi.ui.browse.source.health.*"
 
   # Separate, so a formatting problem doesn't hold back the APK
   formatting:

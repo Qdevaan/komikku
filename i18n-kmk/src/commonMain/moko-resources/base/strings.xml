@@ -280,6 +280,35 @@
     <string name="pref_private_library_biometrics_not_set_up">Add a fingerprint or face in your phone\'s settings first</string>
     <string name="pref_private_library_change_password">Change password</string>
 
+    <!-- Decoy password -->
+    <string name="pref_private_library_decoy">Decoy password</string>
+    <string name="pref_private_library_decoy_off">A second password that opens an empty Private tab</string>
+    <string name="pref_private_library_decoy_on">On. Tap to remove it.</string>
+    <string name="private_library_decoy_info">Use it when someone makes you unlock the Private tab: it opens, but looks empty. Titles added while it\'s open go to Main. Fingerprint and face always open the real one.</string>
+    <string name="private_library_decoy_remove">Remove the decoy password? Your real password stays the same.</string>
+    <string name="private_library_password_already_used">Choose a password that you don\'t use here yet</string>
+
+    <!-- Hide private downloads -->
+    <string name="pref_private_library_hide_downloads">Hide names of private downloads</string>
+    <string name="pref_private_library_hide_downloads_summary">Gives their folders a meaningless name once Private is locked. Other apps that share the folder won\'t find those downloads, and their download cleanup may delete them. The pages inside can still be opened.</string>
+
+    <!-- Separate private backup -->
+    <string name="pref_private_library_separate_backup">Separate Private backup</string>
+    <string name="pref_private_library_separate_backup_summary">With every automatic backup, also makes an encrypted one with only your private titles</string>
+    <string name="pref_private_library_separate_backup_no_password">Not working yet: turn on Encrypt backups in Data and storage first</string>
+    <string name="pref_private_library_separate_backup_no_interval">Not working yet: turn on automatic backups in Data and storage first</string>
+
+    <!-- App disguise -->
+    <string name="pref_app_disguise">App icon and name</string>
+    <string name="pref_app_disguise_summary">%1$s. The app may close when you change it. Android\'s app settings and notifications still show the real name.</string>
+    <string name="disguise_calculator">Calculator</string>
+    <string name="disguise_notes">Notes</string>
+    <string name="disguise_weather">Weather</string>
+
+    <!-- Restore from the chosen folder -->
+    <string name="found_backup">Backup found</string>
+    <string name="found_backup_message">This folder has a backup from %1$s. Do you want to restore it?</string>
+
     <!-- Install all extensions -->
     <string name="action_install_all_extensions">Install all extensions</string>
     <string name="bulk_install_count">%1$d extensions will be installed</string>

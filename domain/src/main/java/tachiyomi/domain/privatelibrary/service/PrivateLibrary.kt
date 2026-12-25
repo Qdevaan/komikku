@@ -78,8 +78,8 @@ class PrivateLibrary(
 
     /** Whether a [PrivateLibraryLock.lock] would close anything. */
     fun subscribeIsAnythingOpen(): Flow<Boolean> {
-        return combine(lock.isUnlocked, lock.lockCount, openedIds) { isUnlocked, lockCount, openedIds ->
-            isUnlocked || lockCount in openedIds.values
+        return combine(lock.isTabUnlocked, lock.lockCount, openedIds) { isTabUnlocked, lockCount, openedIds ->
+            isTabUnlocked || lockCount in openedIds.values
         }
             .distinctUntilChanged()
     }

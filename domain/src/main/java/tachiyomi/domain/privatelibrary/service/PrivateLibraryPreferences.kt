@@ -31,6 +31,12 @@ class PrivateLibraryPreferences(
 
     val shakeToHide: Preference<Boolean> = preferenceStore.getBoolean("private_library_shake_to_hide", true)
 
+    /** Gives the download folders of private entries a name that doesn't tell the title. */
+    val hideDownloads: Preference<Boolean> = preferenceStore.getBoolean("private_library_hide_downloads", false)
+
+    /** Makes a second automatic backup with only the private entries. It's skipped while backups aren't encrypted. */
+    val separateBackup: Preference<Boolean> = preferenceStore.getBoolean("private_library_separate_backup", false)
+
     // App state keys are never written to backups
 
     /** Minutes that the private library stays unlocked after leaving the app. */
@@ -41,6 +47,12 @@ class PrivateLibraryPreferences(
 
     val passwordHash: Preference<String> = preferenceStore.getString(
         Preference.appStateKey("private_library_password"),
+        "",
+    )
+
+    /** Hash of a second password that opens an empty Private tab, or empty if there is none. */
+    val decoyPasswordHash: Preference<String> = preferenceStore.getString(
+        Preference.appStateKey("private_library_decoy_password"),
         "",
     )
 

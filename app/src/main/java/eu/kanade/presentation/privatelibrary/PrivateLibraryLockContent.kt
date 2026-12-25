@@ -106,8 +106,9 @@ private fun UnlockForm() {
         scope.launch {
             val result = withContext(Dispatchers.Default) {
                 lock.unlock(password.text.toString()).also {
-                    // In here, because this form is gone as soon as it's unlocked
-                    if (it == PrivateLibraryLock.Result.Success && turnOnBiometrics) {
+                    // In here, because this form is gone as soon as it's unlocked. Not with the decoy password, since
+                    // a fingerprint opens the real private library.
+                    if (it == PrivateLibraryLock.Result.Success && lock.isUnlocked.value && turnOnBiometrics) {
                         preferences.useBiometrics.set(true)
                     }
                 }
@@ -278,6 +279,7 @@ internal fun Context.privateLibraryErrorMessage(result: PrivateLibraryLock.Resul
         PrivateLibraryLock.Result.WrongPassword -> stringResource(KMR.strings.private_library_wrong_password)
         PrivateLibraryLock.Result.TooShort ->
             stringResource(KMR.strings.private_library_password_too_short, MIN_PASSWORD_LENGTH)
+        PrivateLibraryLock.Result.AlreadyUsed -> stringResource(KMR.strings.private_library_password_already_used)
         is PrivateLibraryLock.Result.TooManyAttempts ->
             stringResource(KMR.strings.private_library_too_many_attempts, (result.waitMillis + 999) / 1000)
     }

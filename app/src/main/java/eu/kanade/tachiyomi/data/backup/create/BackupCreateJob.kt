@@ -24,9 +24,13 @@ import eu.kanade.tachiyomi.util.system.isRunning
 import eu.kanade.tachiyomi.util.system.setForegroundSafely
 import eu.kanade.tachiyomi.util.system.workManager
 import exh.util.WorkerUtil
+import kotlinx.coroutines.CancellationException
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.backup.service.BackupEncryption
 import tachiyomi.domain.backup.service.BackupPreferences
+import tachiyomi.domain.privatelibrary.service.PrivateLibrary
+import tachiyomi.domain.privatelibrary.service.PrivateLibraryPreferences
 import tachiyomi.domain.storage.service.StorageManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -56,6 +60,9 @@ class BackupCreateJob(private val context: Context, workerParams: WorkerParamete
             if (!isAutoBackup) {
                 notifier.showBackupComplete(UniFile.fromUri(context, location.toUri())!!)
             }
+            // KMK -->
+            if (isAutoBackup) createPrivateBackup(uri)
+            // KMK <--
             Result.success()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
@@ -65,6 +72,23 @@ class BackupCreateJob(private val context: Context, workerParams: WorkerParamete
             context.cancelNotification(Notifications.ID_BACKUP_PROGRESS)
         }
     }
+
+    // KMK -->
+    /** The normal backup is done by now, so a problem here doesn't make the job fail. */
+    private suspend fun createPrivateBackup(uri: Uri) {
+        if (!Injekt.get<PrivateLibraryPreferences>().separateBackup.get()) return
+        if (!Injekt.get<BackupEncryption>().isEnabled()) return
+        if (Injekt.get<PrivateLibrary>().awaitIds().isEmpty()) return
+        try {
+            BackupCreator(context, isAutoBackup = true)
+                .backup(uri, BackupCreator.PRIVATE_BACKUP_OPTIONS, onlyPrivate = true)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e) { "Failed to back up the private library" }
+        }
+    }
+    // KMK <--
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
         return ForegroundInfo(

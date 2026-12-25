@@ -196,6 +196,88 @@ class PrivateLibraryLockTest {
     }
 
     @Test
+    fun `The decoy password opens the tab but not the private library`() {
+        lock.createPassword("secret")
+        lock.setTabOpen(true)
+        lock.setDecoyPassword("decoy") shouldBe Result.Success
+        lock.lock()
+        lock.setTabOpen(true)
+
+        lock.unlock("decoy") shouldBe Result.Success
+        lock.isTabUnlocked.value shouldBe true
+        lock.isDecoyUnlocked.value shouldBe true
+        lock.isUnlocked.value shouldBe false
+        lock.isInPrivateMode() shouldBe false
+
+        lock.lock()
+        lock.isTabUnlocked.value shouldBe false
+        lock.isDecoyUnlocked.value shouldBe false
+
+        lock.unlock("secret") shouldBe Result.Success
+        lock.isUnlocked.value shouldBe true
+        lock.isDecoyUnlocked.value shouldBe false
+    }
+
+    @Test
+    fun `The decoy password can only be managed from the real private library`() {
+        lock.createPassword("secret")
+        lock.lock()
+        lock.setDecoyPassword("decoy") shouldBe Result.WrongPassword
+        lock.unlock("secret")
+        lock.setDecoyPassword("secret") shouldBe Result.AlreadyUsed
+        lock.setDecoyPassword("abc") shouldBe Result.TooShort
+        lock.setDecoyPassword("decoy") shouldBe Result.Success
+        lock.changePassword("secret", "decoy") shouldBe Result.AlreadyUsed
+
+        lock.lock()
+        lock.unlock("decoy")
+        lock.removeDecoyPassword()
+        lock.hasDecoyPassword() shouldBe true
+
+        lock.unlock("secret")
+        lock.removeDecoyPassword()
+        lock.lock()
+        lock.unlock("decoy") shouldBe Result.WrongPassword
+    }
+
+    @Test
+    fun `The decoy password doesn't give more guesses at the real one`() {
+        lock.createPassword("secret")
+        lock.setDecoyPassword("decoy")
+        lock.lock()
+        repeat(4) { lock.unlock("wrong") }
+        lock.unlock("decoy") shouldBe Result.Success
+        lock.unlock("wrong") shouldBe Result.WrongPassword
+        lock.unlock("wrong") shouldBe Result.TooManyAttempts(30_000)
+        lock.unlock("decoy") shouldBe Result.TooManyAttempts(30_000)
+    }
+
+    @Test
+    fun `Changing the password in the decoy only changes the decoy one, and counts as a guess`() {
+        lock.createPassword("secret")
+        lock.setDecoyPassword("decoy")
+        lock.lock()
+        lock.unlock("decoy")
+        lock.changePassword("wrong", "guess1") shouldBe Result.WrongPassword
+        lock.changePassword("decoy", "guess1") shouldBe Result.Success
+        lock.lock()
+        lock.unlock("decoy") shouldBe Result.WrongPassword
+        lock.unlock("guess1") shouldBe Result.Success
+        lock.isUnlocked.value shouldBe false
+        repeat(2) { lock.changePassword("guess1", "guess1") shouldBe Result.Success }
+        lock.changePassword("guess1", "guess2") shouldBe Result.TooManyAttempts(30_000)
+
+        time += 30_000
+        lock.unlock("secret") shouldBe Result.Success
+        lock.isUnlocked.value shouldBe true
+    }
+
+    @Test
+    fun `The decoy password stays out of backups`() {
+        Preference.isAppState(preferences.decoyPasswordHash.key()) shouldBe true
+    }
+
+    @Test
     fun `Damaged hashes never match`() {
         listOf("", "x", "10:a:b:c", "ten:AAAA:AAAA", "10:!!:AAAA", "0:AAAA:AAAA").forEach {
             hasher.verify("secret", it) shouldBe false
