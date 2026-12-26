@@ -3,6 +3,10 @@
     <cache-path
         name="cache_files"
         path="." />
+    <!-- KMK: shared one by one, only when the user chooses to -->
+    <files-path
+        name="private_pages"
+        path="private_pages/" />
     <external-path
         name="ext"
         path="." />

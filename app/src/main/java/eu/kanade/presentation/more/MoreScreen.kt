@@ -15,12 +15,15 @@ import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.QueryStats
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Storage
@@ -85,6 +88,9 @@ fun MoreScreen(
     onClickLibraryUpdateErrors: () -> Unit,
     /** Null if it's in another tab. */
     onClickManageSources: (() -> Unit)? = null,
+    onClickReadNext: () -> Unit = {},
+    onClickRecap: () -> Unit = {},
+    onClickSavedPages: () -> Unit = {},
     // KMK <--
 ) {
     val uriHandler = LocalUriHandler.current
@@ -192,6 +198,31 @@ fun MoreScreen(
                         onPreferenceClick = onClickManageSources,
                     )
                 }
+            }
+            // KMK <--
+            // KMK -->
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(KMR.strings.label_read_next),
+                    icon = Icons.Outlined.BookmarkAdd,
+                    onPreferenceClick = onClickReadNext,
+                )
+            }
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(KMR.strings.label_saved_pages),
+                    subtitle = stringResource(KMR.strings.label_saved_pages_summary),
+                    icon = Icons.Outlined.PhotoLibrary,
+                    onPreferenceClick = onClickSavedPages,
+                )
+            }
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(KMR.strings.label_recap),
+                    subtitle = stringResource(KMR.strings.label_recap_summary),
+                    icon = Icons.Outlined.AutoAwesome,
+                    onPreferenceClick = onClickRecap,
+                )
             }
             // KMK <--
             item {

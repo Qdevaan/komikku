@@ -1344,7 +1344,7 @@ class ReaderActivity : BaseActivity() {
     private fun onSaveImageResult(result: ReaderViewModel.SaveImageResult) {
         when (result) {
             is ReaderViewModel.SaveImageResult.Success -> {
-                toast(MR.strings.picture_saved)
+                toast(/* KMK --> */ if (result.isPrivate) KMR.strings.saved_page_private else /* KMK <-- */ MR.strings.picture_saved)
             }
             is ReaderViewModel.SaveImageResult.Error -> {
                 logcat(LogPriority.ERROR, result.error)

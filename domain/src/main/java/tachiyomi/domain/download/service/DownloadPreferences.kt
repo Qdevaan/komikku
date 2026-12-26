@@ -62,6 +62,9 @@ class DownloadPreferences(
 
     /** Chapters downloaded at the same time from each source. */
     val parallelChapterLimit: Preference<Int> = preferenceStore.getInt("download_parallel_chapter_limit", 1)
+
+    /** Read chapters are removed while there is less free space than this, in gigabytes, or never if it's 0. */
+    val lowStorageCleanup: Preference<Int> = preferenceStore.getInt("download_low_storage_cleanup", 0)
     // KMK <--
 
     companion object {

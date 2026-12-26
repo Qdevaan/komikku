@@ -54,7 +54,12 @@ class ImageSaver(
             }
         }
 
-        DiskUtil.scanMedia(context, destFile.toUri())
+        // KMK -->
+        // Nothing outside the app may know about a private one
+        if (directory != Location.Private.directory(context)) {
+            // KMK <--
+            DiskUtil.scanMedia(context, destFile.toUri())
+        }
 
         return destFile.getUriCompat(context)
     }
@@ -186,9 +191,17 @@ sealed interface Location {
 
     data object Cache : Location
 
+    // KMK -->
+    /** Only for this app, for pages of private titles. */
+    data object Private : Location
+    // KMK <--
+
     fun directory(context: Context): File {
         return when (this) {
             Cache -> context.cacheImageDir
+            // KMK -->
+            Private -> File(context.filesDir, "private_pages")
+            // KMK <--
             is Pictures -> {
                 val file = File(
                     Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),

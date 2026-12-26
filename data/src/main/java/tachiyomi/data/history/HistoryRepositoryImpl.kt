@@ -8,9 +8,12 @@ import tachiyomi.data.DatabaseHandler
 import tachiyomi.domain.history.model.History
 import tachiyomi.domain.history.model.HistoryUpdate
 import tachiyomi.domain.history.model.HistoryWithRelations
+import tachiyomi.domain.history.model.ReadChapter
 import tachiyomi.domain.history.model.RecentlyRead
 import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.manga.model.Manga
+import java.time.Instant
+import java.util.Date
 
 class HistoryRepositoryImpl(
     private val handler: DatabaseHandler,
@@ -63,6 +66,12 @@ class HistoryRepositoryImpl(
 
     override fun subscribeRecentlyRead(limit: Long): Flow<List<RecentlyRead>> {
         return handler.subscribeToList { historyQueries.recentlyRead(limit, HistoryMapper::mapRecentlyRead) }
+    }
+
+    override suspend fun getReadBetween(from: Instant, until: Instant): List<ReadChapter> {
+        return handler.awaitList {
+            historyQueries.readBetween(Date.from(from), Date.from(until), HistoryMapper::mapReadChapter)
+        }
     }
     // KMK <--
 

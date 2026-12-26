@@ -54,6 +54,7 @@ import eu.kanade.tachiyomi.data.coil.PagePreviewFetcher
 import eu.kanade.tachiyomi.data.coil.PagePreviewKeyer
 import eu.kanade.tachiyomi.data.coil.TachiyomiImageDecoder
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
+import eu.kanade.tachiyomi.data.download.LowStorageJob
 import eu.kanade.tachiyomi.data.download.PrivateDownloadHider
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.readinggoal.ReadingReminderJob
@@ -179,6 +180,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         // KMK -->
         scope.launchIO { Injekt.get<PrivateDownloadHider>().start(this) }
         scope.launchIO { ReadingReminderJob.start(this@App, this) }
+        scope.launchIO { LowStorageJob.start(this@App, this) }
         // KMK <--
 
         // Show notification to disable Incognito Mode when it's enabled

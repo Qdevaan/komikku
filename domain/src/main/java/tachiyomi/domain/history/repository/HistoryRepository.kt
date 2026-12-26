@@ -4,7 +4,9 @@ import kotlinx.coroutines.flow.Flow
 import tachiyomi.domain.history.model.History
 import tachiyomi.domain.history.model.HistoryUpdate
 import tachiyomi.domain.history.model.HistoryWithRelations
+import tachiyomi.domain.history.model.ReadChapter
 import tachiyomi.domain.history.model.RecentlyRead
+import java.time.Instant
 
 interface HistoryRepository {
 
@@ -26,6 +28,9 @@ interface HistoryRepository {
 
     /** Manga with unread chapters, the last read one first. */
     fun subscribeRecentlyRead(limit: Long): Flow<List<RecentlyRead>>
+
+    /** Chapters that were last read at or after [from] and before [until]. */
+    suspend fun getReadBetween(from: Instant, until: Instant): List<ReadChapter>
     // KMK <--
 
     suspend fun getHistoryByMangaId(mangaId: Long): List<History>

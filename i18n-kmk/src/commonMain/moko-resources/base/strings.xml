@@ -523,7 +523,7 @@
     <string name="setup_no_storage">No storage location</string>
     <string name="setup_no_storage_summary">Downloads and automatic backups need one</string>
     <string name="setup_low_storage">Almost no space left</string>
-    <string name="setup_low_storage_summary">Less than 1 GB is free. Downloads and backups may fail.</string>
+    <string name="setup_low_storage_summary">Less than 1 GB is free, so downloads and backups may fail. The app can remove chapters that you\'ve read by itself.</string>
     <string name="setup_no_backups">Automatic backups are off</string>
     <string name="setup_no_backups_summary">If you lose your phone, your library is gone too</string>
     <string name="setup_open_backups">Backups have no password</string>
@@ -740,4 +740,49 @@
     <string name="pref_pen_button_summary">Press it with the pen on or just above the screen</string>
     <string name="pref_pen_button_next">Next page</string>
     <string name="pref_pen_button_previous">Previous page</string>
+
+    <!-- Recap -->
+    <string name="label_recap">Recap</string>
+    <string name="label_recap_summary">What you read, by month and year</string>
+    <string name="recap_month">Month</string>
+    <string name="recap_year">Year</string>
+    <string name="recap_earlier">Earlier</string>
+    <string name="recap_later">Later</string>
+    <string name="recap_empty">Nothing in your history from this time</string>
+    <string name="recap_chapters_read">chapters read</string>
+    <string name="recap_more_than_last_month">%1$d more than the month before</string>
+    <string name="recap_fewer_than_last_month">%1$d fewer than the month before</string>
+    <string name="recap_more_than_last_year">%1$d more than the year before</string>
+    <string name="recap_fewer_than_last_year">%1$d fewer than the year before</string>
+    <string name="recap_titles">Titles</string>
+    <string name="recap_active_days">Days with reading</string>
+    <string name="recap_best_streak">Most days in a row</string>
+    <string name="recap_each_day">Chapters each day</string>
+    <string name="recap_each_month">Chapters each month</string>
+    <string name="recap_chart_value">%1$s: %2$d</string>
+    <string name="recap_top_titles">Most read</string>
+    <string name="recap_top_genres">Favorite genres</string>
+    <string name="recap_chapter_count">%1$d ch.</string>
+    <string name="recap_note">This comes from your history. A chapter that you read twice counts for the last time, and what you removed from the history isn\'t counted.</string>
+
+    <!-- Saved pages -->
+    <string name="label_saved_pages">Saved pages</string>
+    <string name="label_saved_pages_summary">The pictures that you kept while reading</string>
+    <string name="saved_pages_empty">No saved pages yet. Hold a page in the reader to save it.</string>
+    <string name="saved_page_private">Saved in the app, under Saved pages. It isn\'t in your gallery, because this title is private.</string>
+    <string name="saved_pages_is_private">Private</string>
+    <string name="saved_pages_previous">Previous picture</string>
+    <string name="saved_pages_next">Next picture</string>
+    <string name="saved_pages_move">Move to the phone\'s gallery</string>
+    <string name="saved_pages_move_confirm">Everyone who opens the gallery of this phone can see it from then on.</string>
+    <string name="saved_pages_moved">It\'s in the phone\'s gallery now</string>
+    <string name="saved_pages_delete_confirm">Delete this picture? This can\'t be undone.</string>
+    <string name="saved_pages_delete_failed">Couldn\'t delete it. It may have been saved before the app was installed again.</string>
+
+    <!-- Low storage cleanup -->
+    <string name="pref_low_storage_cleanup">Clean up when storage runs low</string>
+    <string name="pref_low_storage_cleanup_summary">Removes downloads of chapters that you\'ve read, starting with the titles you haven\'t opened for the longest time. Bookmarked chapters stay.</string>
+    <string name="pref_low_storage_cleanup_below">Below %1$d GB free</string>
+    <string name="low_storage_cleaned_title">Freed %1$s of storage</string>
+    <string name="low_storage_cleaned_text">Removed the downloads of %1$d chapters that you\'ve read</string>
 </resources>

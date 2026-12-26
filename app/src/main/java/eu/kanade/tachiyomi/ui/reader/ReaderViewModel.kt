@@ -1255,16 +1255,28 @@ class ReaderViewModel @JvmOverloads constructor(
         // Copy file in background.
         viewModelScope.launchNonCancellable {
             try {
+                // KMK -->
+                val isPrivate = privateLibrary.isPrivate(manga.id)
+                // KMK <--
                 val uri = imageSaver.save(
                     image = Image.Page(
                         inputStream = page.stream!!,
                         name = filename,
-                        location = Location.Pictures.create(relativePath),
+                        location = /* KMK --> */ if (isPrivate) {
+                            Location.Private
+                        } else {
+                            /* KMK <-- */ Location.Pictures.create(relativePath)
+                        },
                     ),
                 )
                 withUIContext {
-                    notifier.onComplete(uri)
-                    eventChannel.send(Event.SavedImage(SaveImageResult.Success(uri)))
+                    // KMK -->
+                    // The notification shows the page
+                    if (!isPrivate) {
+                        // KMK <--
+                        notifier.onComplete(uri)
+                    }
+                    eventChannel.send(Event.SavedImage(SaveImageResult.Success(uri, /* KMK --> */ isPrivate /* KMK <-- */)))
                 }
             } catch (e: Throwable) {
                 notifier.onError(e.message)
@@ -1292,15 +1304,22 @@ class ReaderViewModel @JvmOverloads constructor(
         // Copy file in background.
         viewModelScope.launchNonCancellable {
             try {
+                // KMK -->
+                val isPrivate = privateLibrary.isPrivate(manga.id)
+                // KMK <--
                 val uri = saveImages(
                     page1 = firstPage,
                     page2 = secondPage,
                     isLTR = isLTR,
                     bg = bg,
-                    location = Location.Pictures.create(DiskUtil.buildValidFilename(manga.title)),
+                    location = /* KMK --> */ if (isPrivate) {
+                        Location.Private
+                    } else {
+                        /* KMK <-- */ Location.Pictures.create(DiskUtil.buildValidFilename(manga.title))
+                    },
                     manga = manga,
                 )
-                eventChannel.send(Event.SavedImage(SaveImageResult.Success(uri)))
+                eventChannel.send(Event.SavedImage(SaveImageResult.Success(uri, /* KMK --> */ isPrivate /* KMK <-- */)))
             } catch (e: Throwable) {
                 notifier.onError(e.message)
                 eventChannel.send(Event.SavedImage(SaveImageResult.Error(e)))
@@ -1457,7 +1476,7 @@ class ReaderViewModel @JvmOverloads constructor(
     }
 
     sealed interface SaveImageResult {
-        class Success(val uri: Uri) : SaveImageResult
+        class Success(val uri: Uri, /* KMK --> */ val isPrivate: Boolean = false /* KMK <-- */) : SaveImageResult
         class Error(val error: Throwable) : SaveImageResult
     }
 

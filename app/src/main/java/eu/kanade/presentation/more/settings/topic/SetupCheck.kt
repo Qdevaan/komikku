@@ -6,7 +6,7 @@ import tachiyomi.i18n.kmk.KMR
 /** Something about how the app is set up that can go wrong later. The most important ones go first. */
 enum class SetupIssue(val titleRes: StringResource, val summaryRes: StringResource, val topic: SettingsTopic) {
     NO_STORAGE(KMR.strings.setup_no_storage, KMR.strings.setup_no_storage_summary, SettingsTopic.STORAGE),
-    LOW_STORAGE(KMR.strings.setup_low_storage, KMR.strings.setup_low_storage_summary, SettingsTopic.STORAGE),
+    LOW_STORAGE(KMR.strings.setup_low_storage, KMR.strings.setup_low_storage_summary, SettingsTopic.DOWNLOADS),
     NO_BACKUPS(KMR.strings.setup_no_backups, KMR.strings.setup_no_backups_summary, SettingsTopic.BACKUP),
     OPEN_BACKUPS(KMR.strings.setup_open_backups, KMR.strings.setup_open_backups_summary, SettingsTopic.BACKUP),
     NO_NOTIFICATIONS(

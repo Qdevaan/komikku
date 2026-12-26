@@ -137,6 +137,20 @@ object SettingsDownloadScreen : SearchableSettings {
                     downloadPreferences = downloadPreferences,
                     categories = { categories },
                 ),
+                // KMK -->
+                Preference.PreferenceItem.ListPreference(
+                    preference = downloadPreferences.lowStorageCleanup,
+                    entries = listOf(0, 1, 2, 5, 10, 20).associateWith { gigabytes ->
+                        if (gigabytes == 0) {
+                            stringResource(MR.strings.disabled)
+                        } else {
+                            stringResource(KMR.strings.pref_low_storage_cleanup_below, gigabytes)
+                        }
+                    }.toImmutableMap(),
+                    title = stringResource(KMR.strings.pref_low_storage_cleanup),
+                    subtitle = "%s. " + stringResource(KMR.strings.pref_low_storage_cleanup_summary),
+                ),
+                // KMK <--
             ),
         )
     }

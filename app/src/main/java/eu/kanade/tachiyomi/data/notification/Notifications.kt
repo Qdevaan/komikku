@@ -111,6 +111,8 @@ object Notifications {
      */
     const val CHANNEL_READING_REMINDER = "reading_reminder_channel"
     const val ID_READING_REMINDER = -1801
+
+    const val ID_LOW_STORAGE_CLEANUP = -1901
     // KMK <--
 
     private val deprecatedChannels = listOf(

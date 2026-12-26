@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Page
 import exh.log.xLogE
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -247,8 +248,8 @@ class DownloadManager(
         /** Ignore categories exclusion */
         ignoreCategoryExclusion: Boolean = false,
         // KMK <--
-    ) {
-        launchIO {
+    ) /* KMK --> */: Job /* KMK <-- */ {
+        return launchIO {
             val filteredChapters = getChaptersToDelete(
                 chapters,
                 manga,

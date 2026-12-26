@@ -114,4 +114,11 @@ WHERE EXISTS (
 )
 ORDER BY latest.last_read DESC
 LIMIT :limit;
+
+readBetween:
+SELECT chapters.manga_id AS mangaId, history.last_read AS readAt, history.time_read AS readDuration
+FROM history
+JOIN chapters
+ON history.chapter_id = chapters._id
+WHERE history.last_read > 0 AND history.last_read >= :startAt AND history.last_read < :endAt;
 -- KMK <--

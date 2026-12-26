@@ -2,9 +2,12 @@ package tachiyomi.data.history
 
 import tachiyomi.domain.history.model.History
 import tachiyomi.domain.history.model.HistoryWithRelations
+import tachiyomi.domain.history.model.ReadChapter
 import tachiyomi.domain.history.model.RecentlyRead
 import tachiyomi.domain.manga.model.MangaCover
+import java.time.Instant
 import java.util.Date
+import kotlin.time.Duration.Companion.milliseconds
 
 object HistoryMapper {
     fun mapHistory(
@@ -82,6 +85,16 @@ object HistoryMapper {
             lastModified = coverLastModified,
         ),
         chapterId = chapterId,
+    )
+
+    fun mapReadChapter(
+        mangaId: Long,
+        readAt: Date?,
+        readDuration: Long,
+    ): ReadChapter = ReadChapter(
+        mangaId = mangaId,
+        readAt = Instant.ofEpochMilli(readAt?.time ?: 0),
+        duration = readDuration.milliseconds,
     )
     // KMK <--
 }
