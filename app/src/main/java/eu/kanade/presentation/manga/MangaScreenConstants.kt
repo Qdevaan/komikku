@@ -35,6 +35,7 @@ enum class MangaScreenItem {
     CHAPTER,
 
     // KMK -->
+    BROKEN_SOURCE,
     CONTINUE_READING,
     RELATED_MANGAS,
     // KMK <--

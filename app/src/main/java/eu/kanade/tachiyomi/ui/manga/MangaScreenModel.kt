@@ -62,6 +62,8 @@ import eu.kanade.tachiyomi.source.getNameForMangaInfo
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.MetadataSource
 import eu.kanade.tachiyomi.source.online.all.MergedSource
+import eu.kanade.tachiyomi.ui.browse.source.health.SourceHealth
+import eu.kanade.tachiyomi.ui.browse.source.health.getSourceHealth
 import eu.kanade.tachiyomi.ui.manga.RelatedManga.Companion.isLoading
 import eu.kanade.tachiyomi.ui.manga.RelatedManga.Companion.removeDuplicates
 import eu.kanade.tachiyomi.ui.manga.RelatedManga.Companion.sorted
@@ -69,6 +71,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import eu.kanade.tachiyomi.util.removeCovers
 import eu.kanade.tachiyomi.util.system.getBitmapOrNull
+import eu.kanade.tachiyomi.util.system.isOnline
 import eu.kanade.tachiyomi.util.system.toast
 import exh.debug.DebugToggles
 import exh.eh.EHentaiUpdateHelper
@@ -619,6 +622,7 @@ class MangaScreenModel(
 
                 // KMK -->
                 clearErrorFromDB(state.manga.id)
+                updateSuccessState { it.copy(isSourceBroken = false) }
                 // KMK <--
 
                 if (manualFetch) {
@@ -643,6 +647,9 @@ class MangaScreenModel(
                 snackbarHostState.showSnackbar(message = message)
             }
             // KMK -->
+            if (e !is NoChaptersException && getSourceHealth(e) is SourceHealth.Broken && context.isOnline()) {
+                updateSuccessState { it.copy(isSourceBroken = true) }
+            }
             writeErrorToDB(state.manga to with(context) { e.formattedMessage })
             // KMK <--
         }
@@ -2024,9 +2031,15 @@ class MangaScreenModel(
              */
             val relatedMangaCollection: List<RelatedManga>? = null,
             val seedColor: Color? = manga.asMangaCover().vibrantCoverColor?.let { Color(it) },
+            /** The site of the source is gone or changed too much. */
+            val isSourceBroken: Boolean = false,
             // KMK <--
         ) : State {
             // KMK -->
+            /** Whether to look for this title in another source, because its own doesn't work or isn't installed. */
+            val needsOtherSource: Boolean = manga.favorite && mergedData == null && !source.isLocal() &&
+                (isSourceBroken || source is StubSource)
+
             /**
              * a value of null will be treated as still loading, so if all searching were failed and won't update
              * 'relatedMangaCollection` then we should return empty list

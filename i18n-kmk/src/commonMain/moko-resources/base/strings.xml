@@ -558,6 +558,18 @@
     <string name="shelf_forgotten">Not read in a while</string>
     <string name="pref_library_shelves">Shelves in the library</string>
     <string name="pref_library_shelves_summary">Buttons to show only what is almost finished, not started, or not read for a month</string>
+    <!-- Another source for a title whose source is broken -->
+    <string name="broken_source_title">This source stopped working</string>
+    <string name="broken_source_info">You can move this title to another source and keep what you\'ve read.</string>
+    <string name="action_find_elsewhere">Find it in another source</string>
+    <string name="replacement_title">Find in another source</string>
+    <string name="replacement_progress">Searched %1$d of %2$d sources</string>
+    <string name="replacement_none">None of your sources in this language have a title with the same name.</string>
+    <string name="replacement_choose">Choose a source. You can check what is moved along before it starts.</string>
+    <string name="replacement_search_myself">Search by hand</string>
+    <string name="replacement_chapters">%1$d chapters</string>
+    <string name="replacement_latest">up to chapter %1$s</string>
+    <string name="replacement_behind">Ends before the last chapter you read</string>
     <!-- Install all extensions -->
     <string name="action_install_all_extensions">Install all extensions</string>
     <string name="bulk_install_count">%1$d extensions will be installed</string>

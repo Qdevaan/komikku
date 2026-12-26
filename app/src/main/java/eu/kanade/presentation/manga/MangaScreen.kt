@@ -68,6 +68,7 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.browse.RelatedMangaTitle
 import eu.kanade.presentation.components.relativeDateText
+import eu.kanade.presentation.manga.components.BrokenSourceCard
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.manga.components.ChapterHeader
 import eu.kanade.presentation.manga.components.ContinueReadingButton
@@ -158,6 +159,9 @@ fun MangaScreen(
     onFilterButtonClicked: () -> Unit,
     onRefresh: () -> Unit,
     onContinueReading: () -> Unit,
+    // KMK -->
+    onFindOtherSource: () -> Unit,
+    // KMK <--
     onSearch: (query: String, global: Boolean) -> Unit,
 
     // For cover dialog
@@ -240,6 +244,9 @@ fun MangaScreen(
             onFilterClicked = onFilterButtonClicked,
             onRefresh = onRefresh,
             onContinueReading = onContinueReading,
+            // KMK -->
+            onFindOtherSource = onFindOtherSource,
+            // KMK <--
             onSearch = onSearch,
             onCoverClicked = onCoverClicked,
             onShareClicked = onShareClicked,
@@ -304,6 +311,9 @@ fun MangaScreen(
             onFilterButtonClicked = onFilterButtonClicked,
             onRefresh = onRefresh,
             onContinueReading = onContinueReading,
+            // KMK -->
+            onFindOtherSource = onFindOtherSource,
+            // KMK <--
             onSearch = onSearch,
             onCoverClicked = onCoverClicked,
             onShareClicked = onShareClicked,
@@ -374,6 +384,9 @@ private fun MangaScreenSmallImpl(
     onFilterClicked: () -> Unit,
     onRefresh: () -> Unit,
     onContinueReading: () -> Unit,
+    // KMK -->
+    onFindOtherSource: () -> Unit,
+    // KMK <--
     onSearch: (query: String, global: Boolean) -> Unit,
 
     // For cover dialog
@@ -658,6 +671,14 @@ private fun MangaScreenSmallImpl(
                     }
 
                     // KMK -->
+                    if (state.needsOtherSource) {
+                        item(
+                            key = MangaScreenItem.BROKEN_SOURCE,
+                            contentType = MangaScreenItem.BROKEN_SOURCE,
+                        ) {
+                            BrokenSourceCard(onClickFind = onFindOtherSource)
+                        }
+                    }
                     if (nextChapter != null) {
                         item(
                             key = MangaScreenItem.CONTINUE_READING,
@@ -866,6 +887,9 @@ private fun MangaScreenLargeImpl(
     onFilterButtonClicked: () -> Unit,
     onRefresh: () -> Unit,
     onContinueReading: () -> Unit,
+    // KMK -->
+    onFindOtherSource: () -> Unit,
+    // KMK <--
     onSearch: (query: String, global: Boolean) -> Unit,
 
     // For cover dialog
@@ -1128,6 +1152,9 @@ private fun MangaScreenLargeImpl(
                             coverRatio = coverRatio,
                             // KMK <--
                         )
+                        // KMK -->
+                        if (state.needsOtherSource) BrokenSourceCard(onClickFind = onFindOtherSource)
+                        // KMK <--
                         MangaActionRow(
                             favorite = state.manga.favorite,
                             trackingCount = state.trackingCount,
