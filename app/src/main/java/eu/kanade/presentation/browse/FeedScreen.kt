@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -40,6 +42,7 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
 import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenState
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import tachiyomi.core.common.i18n.stringResource
@@ -47,6 +50,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.model.FeedSavedSearch
 import tachiyomi.domain.source.model.SavedSearch
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.PullRefresh
@@ -54,6 +58,7 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.plus
 import kotlin.time.Duration.Companion.seconds
@@ -84,12 +89,26 @@ fun FeedScreen(
     // KMK <--
     onRefresh: () -> Unit,
     getMangaState: @Composable (Manga) -> State<Manga>,
+    // KMK -->
+    onClickAdd: () -> Unit,
+    // KMK <--
 ) {
     when {
         state.isLoading -> LoadingScreen()
         state.isEmpty -> EmptyScreen(
-            SYMR.strings.feed_tab_empty,
+            // KMK -->
+            KMR.strings.feed_empty,
+            // KMK <--
             modifier = Modifier.padding(contentPadding),
+            // KMK -->
+            actions = persistentListOf(
+                EmptyScreenAction(
+                    stringRes = KMR.strings.feed_add_sources,
+                    icon = Icons.Outlined.Add,
+                    onClick = onClickAdd,
+                ),
+            ),
+            // KMK <--
         )
         else -> {
             var refreshing by remember { mutableStateOf(false) }

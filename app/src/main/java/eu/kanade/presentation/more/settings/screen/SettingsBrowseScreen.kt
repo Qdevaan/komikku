@@ -123,7 +123,7 @@ object SettingsBrowseScreen : SearchableSettings {
                         preference = uiPreferences.feedTabInFront,
                         title = stringResource(SYMR.strings.pref_feed_position),
                         subtitle = stringResource(SYMR.strings.pref_feed_position_summery),
-                        enabled = hideFeedTab.not(),
+                        enabled = hideFeedTab.not() /* KMK --> */ && !uiPreferences.homeLayout.get(), /* KMK <-- */
                     ),
                     // KMK -->
                     Preference.PreferenceItem.SwitchPreference(

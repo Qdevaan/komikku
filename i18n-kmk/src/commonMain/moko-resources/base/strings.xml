@@ -785,4 +785,42 @@
     <string name="pref_low_storage_cleanup_below">Below %1$d GB free</string>
     <string name="low_storage_cleaned_title">Freed %1$s of storage</string>
     <string name="low_storage_cleaned_text">Removed the downloads of %1$d chapters that you\'ve read</string>
+
+    <!-- Marked pages -->
+    <string name="label_page_marks">Marked pages</string>
+    <string name="label_page_marks_summary">Pages to find again, with your notes</string>
+    <string name="page_marks_empty">No marked pages yet. Hold a page in the reader to mark it.</string>
+    <string name="action_mark_page">Mark this page</string>
+    <string name="action_edit_mark">Edit mark</string>
+    <string name="action_remove_mark">Remove mark</string>
+    <string name="page_mark_note">Note, if you want one</string>
+    <string name="page_mark_place">%1$s, page %2$d</string>
+    <string name="page_marked">Marked. Find it in You, under Marked pages.</string>
+
+    <!-- Smart downloads -->
+    <string name="pref_smart_downloads">Keep the next chapters ready</string>
+    <string name="pref_smart_downloads_summary">For the titles you read in the last two weeks. Once you\'ve read on, those downloads are removed again. Your other downloads stay, and private titles are left out.</string>
+    <string name="pref_smart_downloads_amount">Next %1$d chapters</string>
+
+    <!-- Shortcuts -->
+    <string name="incognito_tile_add">Incognito button in quick settings</string>
+    <string name="incognito_tile_add_summary">Adds a button next to Wi-Fi and Bluetooth that turns incognito mode on and off</string>
+    <string name="shortcut_nothing_to_continue">There\'s nothing to continue yet</string>
+
+    <!-- Alerts for new chapters -->
+    <string name="pref_new_chapter_summary">One summary of new chapters a day</string>
+    <string name="pref_new_chapter_summary_summary">Instead of an alert after every library update. For your favorites, turn on alerts in the menu of the title.</string>
+    <string name="pref_new_chapter_summary_time">Time of the summary</string>
+    <string name="action_alert_right_away">Alert me right away</string>
+    <string name="action_alert_in_summary">Only in the daily summary</string>
+    <string name="alert_right_away_on">You\'ll hear about new chapters right away</string>
+    <string name="alert_right_away_off">New chapters will be in the daily summary</string>
+
+    <!-- Feed -->
+    <string name="feed_empty">Your feed shows the newest titles of the sources you pick</string>
+    <string name="feed_add_sources">Add sources</string>
+    <string name="feed_add_sources_hint">Pick as many as you like. If you pick only one, you can choose one of its saved searches.</string>
+    <string name="feed_add_sources_full">Your feed is full with these. It holds 20.</string>
+    <string name="feed_add_sources_count">Add %1$d</string>
+    <string name="feed_source_added">In your feed</string>
 </resources>

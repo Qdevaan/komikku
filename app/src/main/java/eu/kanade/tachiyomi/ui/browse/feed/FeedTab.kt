@@ -19,12 +19,12 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.core.stack.StackEvent
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import eu.kanade.presentation.browse.FeedAddDialog
 import eu.kanade.presentation.browse.FeedAddSearchDialog
 import eu.kanade.presentation.browse.FeedOrderScreen
 import eu.kanade.presentation.browse.FeedScreen
 import eu.kanade.presentation.browse.components.BulkFavoriteDialogs
 import eu.kanade.presentation.browse.components.FeedActionsDialog
+import eu.kanade.presentation.browse.components.FeedAddSourcesDialog
 import eu.kanade.presentation.browse.components.SourceFeedDeleteDialog
 import eu.kanade.presentation.browse.components.bulkSelectionButton
 import eu.kanade.presentation.components.AppBar
@@ -67,7 +67,9 @@ fun Screen.feedTab(
         if (navigator.lastEvent == StackEvent.Push) {
             screenModel.pushed = true
         } else if (!screenModel.pushed) {
-            screenModel.init()
+            // KMK -->
+            screenModel.refreshIfOld()
+            // KMK <--
         }
 
         onDispose {
@@ -184,6 +186,9 @@ fun Screen.feedTab(
                         selection = bulkFavoriteState.selection,
                         // KMK <--
                         onRefresh = screenModel::init,
+                        // KMK -->
+                        onClickAdd = screenModel::openAddDialog,
+                        // KMK <--
                         getMangaState = { manga -> screenModel.getManga(initialManga = manga) },
                     )
                 }
@@ -193,16 +198,18 @@ fun Screen.feedTab(
                 val onDismissRequest = screenModel::dismissDialog
                 when (dialog) {
                     is FeedScreenModel.Dialog.AddFeed -> {
-                        FeedAddDialog(
+                        // KMK -->
+                        FeedAddSourcesDialog(
                             sources = dialog.options,
-                            onDismiss = onDismissRequest,
-                            onClickAdd = {
-                                if (it != null) {
-                                    screenModel.openAddSearchDialog(it)
-                                }
+                            idsInFeed = dialog.idsInFeed,
+                            maxCount = dialog.maxCount,
+                            onAdd = {
                                 onDismissRequest()
+                                screenModel.addSources(it)
                             },
+                            onDismissRequest = onDismissRequest,
                         )
+                        // KMK <--
                     }
                     is FeedScreenModel.Dialog.AddFeedSearch -> {
                         FeedAddSearchDialog(

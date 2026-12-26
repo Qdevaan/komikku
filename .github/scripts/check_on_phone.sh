@@ -224,13 +224,25 @@ take_screenshots() {
     sleep 8
   fi
   # Home is open already, and a tap on the tab that is open does something else
-  for screen in Library Discover You Settings; do
+  for screen in Library Feed Discover You Settings; do
     if tap_text "$screen"; then
       sleep 4
       adb exec-out screencap -p > "$OUT/$screen.png"
       if [ "$screen" = You ] && tap_text Recap; then
         sleep 5
         adb exec-out screencap -p > "$OUT/recap.png"
+        adb shell input keyevent BACK
+        sleep 2
+      fi
+      if [ "$screen" = Feed ] && tap_text 'Add sources'; then
+        sleep 3
+        adb exec-out screencap -p > "$OUT/feed-add.png"
+        adb shell input keyevent BACK
+        sleep 2
+      fi
+      if [ "$screen" = You ] && tap_text 'Marked pages'; then
+        sleep 3
+        adb exec-out screencap -p > "$OUT/marked-pages.png"
         adb shell input keyevent BACK
         sleep 2
       fi

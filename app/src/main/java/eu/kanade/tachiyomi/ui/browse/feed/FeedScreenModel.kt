@@ -39,7 +39,6 @@ import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
-import tachiyomi.domain.source.interactor.CountFeedSavedSearchGlobal
 import tachiyomi.domain.source.interactor.DeleteFeedSavedSearchById
 import tachiyomi.domain.source.interactor.GetFeedSavedSearchGlobal
 import tachiyomi.domain.source.interactor.GetSavedSearchBySourceId
@@ -62,9 +61,9 @@ open class FeedScreenModel(
     val sourcePreferences: SourcePreferences = Injekt.get(),
     private val getManga: GetManga = Injekt.get(),
     private val networkToLocalManga: NetworkToLocalManga = Injekt.get(),
-    getFeedSavedSearchGlobal: GetFeedSavedSearchGlobal = Injekt.get(),
+    /* KMK --> */
+    private val /* KMK <-- */ getFeedSavedSearchGlobal: GetFeedSavedSearchGlobal = Injekt.get(),
     private val getSavedSearchGlobalFeed: GetSavedSearchGlobalFeed = Injekt.get(),
-    private val countFeedSavedSearchGlobal: CountFeedSavedSearchGlobal = Injekt.get(),
     private val getSavedSearchBySourceId: GetSavedSearchBySourceId = Injekt.get(),
     private val insertFeedSavedSearch: InsertFeedSavedSearch = Injekt.get(),
     private val deleteFeedSavedSearchById: DeleteFeedSavedSearchById = Injekt.get(),
@@ -83,17 +82,27 @@ open class FeedScreenModel(
     // KMK <--
     var pushed: Boolean = false
 
+    // KMK -->
+    private var loadedAt = 0L
+    // KMK <--
+
     init {
         getFeedSavedSearchGlobal.subscribe()
             .distinctUntilChanged()
             .onEach {
                 sourceManager.isInitialized.first { it }
+                // KMK -->
+                // Only what's new has to be loaded, not everything again after each change
+                val loadedResults = state.value.items.orEmpty().associate { item -> item.feed.id to item.results }
+                // KMK <--
                 val items = getSourcesToGetFeed(it).map { (feed, savedSearch) ->
                     createCatalogueSearchItem(
                         feed = feed,
                         savedSearch = savedSearch,
                         source = sourceManager.get(feed.source),
-                        results = null,
+                        // KMK -->
+                        results = loadedResults[feed.id],
+                        // KMK <--
                     )
                 }
                 mutableState.update { state ->
@@ -104,14 +113,28 @@ open class FeedScreenModel(
                         // KMK <--
                     )
                 }
-                getFeed(items)
+                // KMK -->
+                if (loadedAt == 0L) loadedAt = System.currentTimeMillis()
+                getFeed(items.filter { item -> item.results == null })
+                // KMK <--
             }
             .catch { _events.send(Event.FailedFetchingSources) }
             .launchIn(screenModelScope)
     }
 
+    // KMK -->
+    /** For opening the feed again. It stays the same for a while, so going back and forth between tabs loads nothing. */
+    fun refreshIfOld() {
+        val isOld = loadedAt > 0 && System.currentTimeMillis() - loadedAt > REFRESH_AFTER
+        if (isOld) init() else pushed = false
+    }
+    // KMK <--
+
     fun init() {
         pushed = false
+        // KMK -->
+        loadedAt = System.currentTimeMillis()
+        // KMK <--
         screenModelScope.launchIO {
             val newItems = state.value.items?.map { it.copy(results = null) } ?: return@launchIO
             mutableState.update { state ->
@@ -128,13 +151,23 @@ open class FeedScreenModel(
 
     fun openAddDialog() {
         screenModelScope.launchIO {
-            if (hasTooManyFeeds()) {
+            // KMK -->
+            val feeds = getFeedSavedSearchGlobal.await()
+            val maxCount = MaxFeedItems - feeds.size
+            if (maxCount <= 0) {
+                // KMK <--
                 _events.send(Event.TooManyFeeds)
                 return@launchIO
             }
             mutableState.update { state ->
                 state.copy(
-                    dialog = Dialog.AddFeed(getEnabledSources()),
+                    // KMK -->
+                    dialog = Dialog.AddFeed(
+                        options = getEnabledSources(),
+                        idsInFeed = feeds.filter { it.savedSearch == null }.mapTo(HashSet()) { it.source },
+                        maxCount = maxCount,
+                    ),
+                    // KMK <--
                 )
             }
         }
@@ -185,10 +218,6 @@ open class FeedScreenModel(
     }
     // KMK <--
 
-    private suspend fun hasTooManyFeeds(): Boolean {
-        return countFeedSavedSearchGlobal.await() > MaxFeedItems
-    }
-
     private fun getEnabledSources(): ImmutableList<Source> {
         val languages = sourcePreferences.enabledLanguages.get()
         val pinnedSources = sourcePreferences.pinnedSources.get()
@@ -206,6 +235,20 @@ open class FeedScreenModel(
     private suspend fun getSourceSavedSearches(sourceId: Long): ImmutableList<SavedSearch> {
         return getSavedSearchBySourceId.await(sourceId).toImmutableList()
     }
+
+    // KMK -->
+    /** Adds the newest of each source. A single one with saved searches asks which of them to add. */
+    fun addSources(sources: List<Source>) {
+        screenModelScope.launchNonCancellable {
+            val source = sources.singleOrNull()
+            if (source != null && getSourceSavedSearches(source.id).isNotEmpty()) {
+                openAddSearchDialog(source)
+            } else {
+                insertFeedSavedSearch.awaitAll(getNewFeeds(sources.map { it.id }, getFeedSavedSearchGlobal.await()))
+            }
+        }
+    }
+    // KMK <--
 
     fun createFeed(source: Source, savedSearch: SavedSearch?) {
         screenModelScope.launchNonCancellable {
@@ -379,7 +422,17 @@ open class FeedScreenModel(
     }
 
     sealed class Dialog {
-        data class AddFeed(val options: ImmutableList<Source>) : Dialog()
+        // KMK -->
+        /**
+         * @property idsInFeed The sources whose newest titles are in the feed already.
+         * @property maxCount How many more fit.
+         */
+        data class AddFeed(
+            val options: ImmutableList<Source>,
+            val idsInFeed: Set<Long>,
+            val maxCount: Int,
+        ) : Dialog()
+        // KMK <--
         data class AddFeedSearch(val source: Source, val options: ImmutableList<SavedSearch?>) : Dialog()
         data class DeleteFeed(val feed: FeedSavedSearch) : Dialog()
 
@@ -411,3 +464,16 @@ data class FeedScreenState(
 }
 
 const val MaxFeedItems = 20
+
+// KMK -->
+private const val REFRESH_AFTER = 15 * 60 * 1000L
+
+/** Leaves out the sources that are in the feed already, and what doesn't fit any more. */
+internal fun getNewFeeds(sourceIds: List<Long>, feeds: List<FeedSavedSearch>): List<FeedSavedSearch> {
+    val idsInFeed = feeds.filter { it.savedSearch == null }.mapTo(HashSet()) { it.source }
+    return sourceIds.distinct()
+        .filter { it !in idsInFeed }
+        .take((MaxFeedItems - feeds.size).coerceAtLeast(0))
+        .map { FeedSavedSearch(id = -1, source = it, savedSearch = null, global = true, feedOrder = 0) }
+}
+// KMK <--

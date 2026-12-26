@@ -42,6 +42,7 @@ import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
 import eu.kanade.tachiyomi.ui.browse.ManageSourcesScreen
+import eu.kanade.tachiyomi.ui.browse.feed.FeedHomeTab
 import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
 import eu.kanade.tachiyomi.ui.history.HistoryTab
 import eu.kanade.tachiyomi.ui.library.LibraryTab
@@ -93,11 +94,12 @@ object HomeScreen : Screen() {
     private val HOME_LAYOUT_TABS = listOf(
         HomeTab,
         LibraryTab,
+        FeedHomeTab,
         BrowseTab,
         MoreTab,
     )
 
-    /** Whether the tabs are Home, Library, Discover and You. */
+    /** Whether the tabs are Home, Library, Feed, Discover and You. */
     @Composable
     fun isHomeLayout(): Boolean = remember { Injekt.get<UiPreferences>().homeLayout }.collectAsState().value
     // KMK <--
@@ -107,7 +109,12 @@ object HomeScreen : Screen() {
         val navigator = LocalNavigator.currentOrThrow
         // KMK -->
         val isHomeLayout = isHomeLayout()
-        val tabs = if (isHomeLayout) HOME_LAYOUT_TABS else TABS
+        val hideFeedTab by remember { Injekt.get<UiPreferences>().hideFeedTab }.collectAsState()
+        val tabs = when {
+            !isHomeLayout -> TABS
+            hideFeedTab -> HOME_LAYOUT_TABS - FeedHomeTab
+            else -> HOME_LAYOUT_TABS
+        }
         val firstTab = tabs.first()
         // KMK <--
 
@@ -187,7 +194,7 @@ object HomeScreen : Screen() {
             val goToLibraryTab = { tabNavigator.current = LibraryTab }
 
             // KMK -->
-            LaunchedEffect(isHomeLayout) {
+            LaunchedEffect(tabs) {
                 // The layout was changed in the settings
                 if (tabNavigator.current !in tabs) tabNavigator.current = firstTab
             }

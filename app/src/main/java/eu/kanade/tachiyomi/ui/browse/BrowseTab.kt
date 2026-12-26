@@ -43,7 +43,6 @@ import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -85,25 +84,11 @@ data object BrowseTab : Tab {
     private fun DiscoverContent() {
         val context = LocalContext.current
         val navigator = LocalNavigator.currentOrThrow
-        val hideFeedTab by remember { Injekt.get<UiPreferences>().hideFeedTab }.collectAsState()
-        val feedTabInFront by remember { Injekt.get<UiPreferences>().feedTabInFront }.collectAsState()
-        val feedScreenModel = rememberScreenModel { FeedScreenModel() }
-        val bulkFavoriteScreenModel = rememberScreenModel { BulkFavoriteScreenModel() }
 
-        val sources = sourcesTab()
-        val tabs = if (hideFeedTab) {
-            persistentListOf(sources)
-        } else {
-            val feed = feedTab(feedScreenModel, bulkFavoriteScreenModel)
-            if (feedTabInFront) persistentListOf(feed, sources) else persistentListOf(sources, feed)
-        }
-
+        // The feed has its own tab
         TabbedScreen(
             titleRes = KMR.strings.label_discover,
-            tabs = tabs,
-            state = rememberPagerState { tabs.size },
-            feedScreenModel = feedScreenModel,
-            bulkFavoriteScreenModel = bulkFavoriteScreenModel,
+            tabs = persistentListOf(sourcesTab()),
             extraActions = persistentListOf(
                 AppBar.OverflowAction(
                     title = stringResource(KMR.strings.label_manage_sources),
