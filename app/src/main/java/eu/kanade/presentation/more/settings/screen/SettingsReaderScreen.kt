@@ -189,6 +189,9 @@ object SettingsReaderScreen : SearchableSettings {
                     valueString = stringResource(MR.strings.pref_flash_duration_summary, flashMillis),
                     enabled = flashPageState,
                     onValueChanged = { flashMillisPref.set(it * ReaderPreferences.MILLI_CONVERSION) },
+                    // KMK -->
+                    preference = flashMillisPref,
+                    // KMK <--
                 ),
                 Preference.PreferenceItem.SliderPreference(
                     value = flashInterval,
@@ -197,6 +200,9 @@ object SettingsReaderScreen : SearchableSettings {
                     valueString = pluralStringResource(MR.plurals.pref_pages, flashInterval, flashInterval),
                     enabled = flashPageState,
                     onValueChanged = { flashIntervalPref.set(it) },
+                    // KMK -->
+                    preference = flashIntervalPref,
+                    // KMK <--
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = flashColorPref,
@@ -428,6 +434,9 @@ object SettingsReaderScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_webtoon_side_padding),
                     valueString = numberFormat.format(webtoonSidePadding / 100f),
                     onValueChanged = { webtoonSidePaddingPref.set(it) },
+                    // KMK -->
+                    preference = webtoonSidePaddingPref,
+                    // KMK <--
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = readerPreferences.readerHideThreshold,

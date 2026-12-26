@@ -321,6 +321,9 @@ object SettingsAppearanceScreen : SearchableSettings {
                         stringResource(MR.strings.disabled)
                     },
                     onValueChanged = { uiPreferences.previewsRowCount.set(it) },
+                    // KMK -->
+                    preference = uiPreferences.previewsRowCount,
+                    // KMK <--
                 ),
             ),
         )

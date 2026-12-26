@@ -188,6 +188,18 @@ take_screenshots() {
       adb exec-out screencap -p > "$OUT/$screen.png"
     fi
   done
+  # These are on the screen of the settings, which is still open
+  for screen in 'Search settings' 'Look and feel' Reader Downloads 'Privacy and security' Presets; do
+    if tap_text "$screen"; then
+      sleep 3
+      adb exec-out screencap -p > "$OUT/settings-${screen// /-}.png"
+      adb shell input keyevent BACK
+      sleep 1
+      # The search closes its keyboard first
+      [ "$screen" != 'Search settings' ] || adb shell input keyevent BACK
+      sleep 1
+    fi
+  done
   adb logcat -d > "$OUT/screens.log"
 }
 

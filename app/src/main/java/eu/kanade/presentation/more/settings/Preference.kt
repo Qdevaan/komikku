@@ -63,6 +63,10 @@ sealed class Preference {
             @IntRange(from = 0) val steps: Int = with(valueRange) { (last - first) - 1 },
             override val enabled: Boolean = true,
             override val onValueChanged: suspend (value: Int) -> Unit = {},
+            // KMK -->
+            /** Where the value is saved, so it can be reset. */
+            val preference: PreferenceData<Int>? = null,
+            // KMK <--
         ) : PreferenceItem<Int, Unit>() {
             override val icon: ImageVector? = null
         }

@@ -72,6 +72,20 @@ class UiPreferences(
 
     /** Home, Library, Discover and You, instead of the tabs of Komikku. */
     val homeLayout: Preference<Boolean> = preferenceStore.getBoolean("pref_home_layout", true)
+
+    /** Settings by topic, instead of the pages of Komikku. */
+    val topicSettings: Preference<Boolean> = preferenceStore.getBoolean("pref_topic_settings", true)
+
+    val showAllSettings: Preference<Boolean> = preferenceStore.getBoolean("pref_show_all_settings", false)
+
+    /** Ids of the settings that the user wants at the top. */
+    val pinnedSettings: Preference<List<String>> = preferenceStore.getStringList("pref_pinned_settings")
+
+    val recentSettingsSearches: Preference<List<String>> =
+        preferenceStore.getStringList(Preference.appStateKey("recent_settings_searches"))
+
+    val ignoredSetupIssues: Preference<Set<String>> =
+        preferenceStore.getStringSet("pref_ignored_setup_issues", emptySet())
     // KMK <--
 
     val recommendsInOverflow: Preference<Boolean> = preferenceStore.getBoolean("recommends_in_overflow", false)
@@ -91,6 +105,16 @@ class UiPreferences(
     // SY <--
 
     companion object {
+        // KMK -->
+        /** Keeps the order, unlike a set. */
+        private fun PreferenceStore.getStringList(key: String): Preference<List<String>> = getObjectFromString(
+            key = key,
+            defaultValue = emptyList(),
+            serializer = { it.joinToString("\n") },
+            deserializer = { it.split("\n").filter(String::isNotEmpty) },
+        )
+        // KMK <--
+
         fun dateFormat(format: String): DateTimeFormatter = when (format) {
             "" -> DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
             else -> DateTimeFormatter.ofPattern(format, Locale.getDefault())

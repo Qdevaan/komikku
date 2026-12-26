@@ -64,6 +64,9 @@ object SettingsDownloadScreen : SearchableSettings {
                 valueRange = 1..10,
                 title = stringResource(MR.strings.pref_download_concurrent_sources),
                 onValueChanged = { downloadPreferences.parallelSourceLimit.set(it) },
+                // KMK -->
+                preference = downloadPreferences.parallelSourceLimit,
+                // KMK <--
             ),
             // KMK -->
             Preference.PreferenceItem.SliderPreference(
@@ -72,6 +75,7 @@ object SettingsDownloadScreen : SearchableSettings {
                 title = stringResource(KMR.strings.pref_download_concurrent_chapters),
                 subtitle = stringResource(KMR.strings.pref_download_concurrent_chapters_summary),
                 onValueChanged = { downloadPreferences.parallelChapterLimit.set(it) },
+                preference = downloadPreferences.parallelChapterLimit,
             ),
             // KMK <--
             Preference.PreferenceItem.SliderPreference(
@@ -82,6 +86,9 @@ object SettingsDownloadScreen : SearchableSettings {
                 subtitle = stringResource(KMR.strings.pref_download_concurrent_pages_per_chapter_summary),
                 // KMK <--
                 onValueChanged = { downloadPreferences.parallelPageLimit.set(it) },
+                // KMK -->
+                preference = downloadPreferences.parallelPageLimit,
+                // KMK <--
             ),
             getDeleteChaptersGroup(
                 downloadPreferences = downloadPreferences,

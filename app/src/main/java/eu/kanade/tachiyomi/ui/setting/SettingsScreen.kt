@@ -12,17 +12,23 @@ import androidx.compose.ui.Modifier
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.more.settings.screen.SettingsAppearanceScreen
 import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
 import eu.kanade.presentation.more.settings.screen.SettingsMainScreen
 import eu.kanade.presentation.more.settings.screen.SettingsMangadexScreen
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
+import eu.kanade.presentation.more.settings.topic.SettingsTopic
+import eu.kanade.presentation.more.settings.topic.SettingsTopicScreen
 import eu.kanade.presentation.util.DefaultNavigatorScreenTransition
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.isTabletUi
 import tachiyomi.presentation.core.components.TwoPanelBox
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+import cafe.adriel.voyager.core.screen.Screen as VoyagerScreen
 
 class SettingsScreen(
     private val destination: Int? = null,
@@ -66,7 +72,7 @@ class SettingsScreen(
                     // KMK -->
                     Destination.Mangadex.id -> SettingsMangadexScreen
                     // KMK <--
-                    else -> SettingsAppearanceScreen
+                    else -> /* KMK --> */ getFirstPage() /* KMK <-- */
                 },
                 onBackPressed = null,
             ) {
@@ -85,6 +91,16 @@ class SettingsScreen(
             }
         }
     }
+
+    // KMK -->
+    private fun getFirstPage(): VoyagerScreen {
+        return if (Injekt.get<UiPreferences>().topicSettings.get()) {
+            SettingsTopicScreen(SettingsTopic.LOOK)
+        } else {
+            SettingsAppearanceScreen
+        }
+    }
+    // KMK <--
 
     sealed class Destination(val id: Int) {
         data object About : Destination(0)

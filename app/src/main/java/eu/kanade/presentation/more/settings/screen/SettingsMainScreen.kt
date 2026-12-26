@@ -27,6 +27,7 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,9 +40,13 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
+import eu.kanade.presentation.more.settings.topic.SettingsHome
+import eu.kanade.presentation.more.settings.topic.SettingsTopic
+import eu.kanade.presentation.more.settings.topic.SettingsTopicScreen
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
@@ -54,6 +59,9 @@ import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import cafe.adriel.voyager.core.screen.Screen as VoyagerScreen
 
 object SettingsMainScreen : Screen() {
@@ -86,6 +94,23 @@ object SettingsMainScreen : Screen() {
         val navigator = LocalNavigator.currentOrThrow
         val backPress = LocalBackPress.currentOrThrow
         val containerColor = if (twoPane) getPalerSurface() else MaterialTheme.colorScheme.surface
+        // KMK -->
+        val topicSettings = remember { Injekt.get<UiPreferences>().topicSettings }
+        val showTopics by topicSettings.collectAsState()
+        if (showTopics) {
+            SettingsHome(
+                shown = navigator.items.first().takeIf { twoPane },
+                containerColor = containerColor,
+                navigateUp = backPress::invoke,
+                onOpen = { navigator.navigate(it, twoPane) },
+                onUseOldLayout = {
+                    if (twoPane) navigator.replaceAll(SettingsAppearanceScreen)
+                    topicSettings.set(false)
+                },
+            )
+            return
+        }
+        // KMK <--
         val topBarState = rememberTopAppBarState()
 
         Scaffold(
@@ -102,6 +127,15 @@ object SettingsMainScreen : Screen() {
                                     icon = Icons.Outlined.Search,
                                     onClick = { navigator.navigate(SettingsSearchScreen(), twoPane) },
                                 ),
+                                // KMK -->
+                                AppBar.OverflowAction(
+                                    title = stringResource(KMR.strings.settings_use_new_layout),
+                                    onClick = {
+                                        if (twoPane) navigator.replaceAll(SettingsTopicScreen(SettingsTopic.LOOK))
+                                        topicSettings.set(true)
+                                    },
+                                ),
+                                // KMK <--
                             ),
                         )
                     },
@@ -118,6 +152,10 @@ object SettingsMainScreen : Screen() {
                     items.indexOfFirst { it.screen::class == navigator.items.first()::class }
                         .also {
                             LaunchedEffect(Unit) {
+                                // KMK -->
+                                // A page of the new layout isn't in this list
+                                if (it < 0) return@LaunchedEffect
+                                // KMK <--
                                 state.animateScrollToItem(it)
                                 if (it > 0) {
                                     // Lift scroll
