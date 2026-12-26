@@ -77,6 +77,7 @@ import eu.kanade.presentation.reader.ReaderPageActionsDialog
 import eu.kanade.presentation.reader.ReaderPageIndicator
 import eu.kanade.presentation.reader.ReadingModeSelectDialog
 import eu.kanade.presentation.reader.StoryRecallSheet
+import eu.kanade.presentation.reader.TranslationLanguagesDialog
 import eu.kanade.presentation.reader.appbars.NavBarType
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
 import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
@@ -427,6 +428,17 @@ class ReaderActivity : BaseActivity() {
                 }
 
                 // KMK -->
+                is ReaderViewModel.Dialog.TranslationLanguages -> {
+                    val (from, to) = remember { viewModel.getTranslationLanguages() }
+                    TranslationLanguagesDialog(
+                        from = from,
+                        to = to,
+                        translatesNow =
+                        (state.dialog as? ReaderViewModel.Dialog.TranslationLanguages)?.pages?.isNotEmpty() == true,
+                        onConfirm = viewModel::setTranslationLanguages,
+                        onDismissRequest = onDismissRequest,
+                    )
+                }
                 is ReaderViewModel.Dialog.Previously -> {
                     val dialog = state.dialog as? ReaderViewModel.Dialog.Previously
                     StoryRecallSheet(
@@ -503,6 +515,12 @@ class ReaderActivity : BaseActivity() {
                             toast(KMR.strings.page_marked)
                         },
                         onRemoveMark = viewModel::removePageMark,
+                        isTranslated = (state.dialog as? ReaderViewModel.Dialog.PageActions)
+                            ?.let { listOfNotNull(it.page, it.extraPage) }
+                            .orEmpty()
+                            .any { it.originalStream != null },
+                        onTranslate = viewModel::toggleTranslation,
+                        onChooseLanguages = viewModel::openTranslationLanguages,
                         // KMK <--
                     )
                 }

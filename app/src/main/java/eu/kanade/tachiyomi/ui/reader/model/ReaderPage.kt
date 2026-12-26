@@ -19,6 +19,11 @@ open class ReaderPage(
 
     open lateinit var chapter: ReaderChapter
 
+    // KMK -->
+    /** The page as it was before it got translated, or null if it isn't. */
+    var originalStream: (() -> InputStream)? = null
+    // KMK <--
+
     /** Value to check if a page is too wide to be doubled up */
     var fullPage: Boolean = false
         set(value) {

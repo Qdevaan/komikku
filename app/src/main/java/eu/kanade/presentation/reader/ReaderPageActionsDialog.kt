@@ -9,9 +9,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,6 +50,9 @@ fun ReaderPageActionsDialog(
     mark: PageMark?,
     onMark: (note: String) -> Unit,
     onRemoveMark: () -> Unit,
+    isTranslated: Boolean,
+    onTranslate: () -> Unit,
+    onChooseLanguages: () -> Unit,
     // KMK <--
 ) {
     var showSetCoverDialog by remember { mutableStateOf(false) }
@@ -214,6 +219,22 @@ fun ReaderPageActionsDialog(
                 icon = if (mark == null) Icons.Outlined.BookmarkAdd else Icons.Outlined.Bookmark,
                 onClick = { showMarkDialog = true },
             )
+            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
+                ActionButton(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(
+                        if (isTranslated) KMR.strings.action_show_original else KMR.strings.action_translate_page,
+                    ),
+                    icon = Icons.Outlined.Translate,
+                    onClick = onTranslate,
+                )
+                ActionButton(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(KMR.strings.action_translation_languages),
+                    icon = Icons.Outlined.Language,
+                    onClick = onChooseLanguages,
+                )
+            }
             // KMK <--
         }
     }

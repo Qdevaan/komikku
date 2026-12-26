@@ -29,6 +29,7 @@ import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
+import eu.kanade.tachiyomi.data.translate.PageTranslator
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.online.MetadataSource
@@ -53,6 +54,7 @@ import eu.kanade.tachiyomi.util.lang.byteSize
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.DiskUtil.MAX_FILE_NAME_BYTES
 import eu.kanade.tachiyomi.util.storage.cacheImageDir
+import eu.kanade.tachiyomi.util.system.toast
 import exh.metadata.metadata.RaisedSearchMetadata
 import exh.source.MERGED_SOURCE_ID
 import exh.source.getMainSource
@@ -62,6 +64,7 @@ import exh.util.mangaType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -77,6 +80,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import logcat.LogPriority
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.storage.UniFileTempFileManager
 import tachiyomi.core.common.util.lang.launchIO
@@ -109,13 +113,17 @@ import tachiyomi.domain.pagemark.service.PageMarks
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.readinggoal.service.ReadingGoal
 import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.source.local.isLocal
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
+import java.io.InputStream
 import java.time.Instant
 import java.util.Date
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Presenter used by the activity to perform background operations.
@@ -151,6 +159,7 @@ class ReaderViewModel @JvmOverloads constructor(
     // KMK -->
     private val makePrivateAutomatically: MakePrivateAutomatically = Injekt.get(),
     private val getHistory: GetHistory = Injekt.get(),
+    private val pageTranslator: PageTranslator = Injekt.get(),
     // KMK <--
 ) : ViewModel() {
 
@@ -1279,6 +1288,104 @@ class ReaderViewModel @JvmOverloads constructor(
     fun removePageMark() {
         getHeldPlace()?.let(pageMarks::remove)
     }
+
+    /** The languages to translate the pages of this title from and to. The first is null if nothing tells it. */
+    fun getTranslationLanguages(): Pair<String?, String> {
+        val sourceLanguage = manga?.source?.let { sourceManager.getOrStub(it).lang }.orEmpty()
+        val from = readerPreferences.translateFrom.get().ifEmpty { null }
+            ?: PageTranslator.findLanguageFrom(sourceLanguage)
+        val to = readerPreferences.translateTo.get().ifEmpty { null }
+            ?: PageTranslator.findLanguage(Locale.getDefault().toLanguageTag())
+            ?: "en"
+        return from.takeIf { it != to } to to
+    }
+
+    /** Translates the held page, or shows the original again. Asks first if something has to be downloaded for it. */
+    fun toggleTranslation() {
+        val dialog = state.value.dialog as? Dialog.PageActions ?: return
+        val pages = listOfNotNull(dialog.page, dialog.extraPage)
+        closeDialog()
+        viewModelScope.launchIO {
+            if (pages.any { it.originalStream != null }) {
+                pages.forEach { page ->
+                    val original = page.originalStream ?: return@forEach
+                    page.replaceImage { original }
+                    page.originalStream = null
+                }
+                return@launchIO
+            }
+            val (from, to) = getTranslationLanguages()
+            val isReady = from != null && try {
+                pageTranslator.hasLanguages(from, to)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e)
+                false
+            }
+            if (isReady) {
+                translate(pages, from, to)
+            } else {
+                mutableState.update { it.copy(dialog = Dialog.TranslationLanguages(pages)) }
+            }
+        }
+    }
+
+    fun openTranslationLanguages() {
+        mutableState.update { it.copy(dialog = Dialog.TranslationLanguages(pages = emptyList())) }
+    }
+
+    /** Translates the pages that were waiting for it. */
+    fun setTranslationLanguages(from: String, to: String) {
+        val pages = (state.value.dialog as? Dialog.TranslationLanguages)?.pages.orEmpty()
+        readerPreferences.translateTo.set(to)
+        // Other titles can have another language, so only remember it if the source doesn't tell
+        val sourceLanguage = manga?.source?.let { sourceManager.getOrStub(it).lang }.orEmpty()
+        readerPreferences.translateFrom.set(
+            if (PageTranslator.findLanguageFrom(sourceLanguage) == from) "" else from,
+        )
+        closeDialog()
+        if (pages.isNotEmpty()) viewModelScope.launchIO { translate(pages, from, to) }
+    }
+
+    private suspend fun translate(pages: List<ReaderPage>, from: String, to: String) {
+        val context = Injekt.get<Application>()
+        pages.filter { it.status == Page.State.Ready }.forEach { page ->
+            val original = page.stream ?: return@forEach
+            var message: String? = null
+            page.replaceImage {
+                try {
+                    val translated = pageTranslator.translate(original, from, to)
+                    if (translated == null) {
+                        message = context.stringResource(KMR.strings.translate_no_text)
+                        original
+                    } else {
+                        page.originalStream = original
+                        translated::inputStream
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e) { "Can't translate the page" }
+                    message = context.stringResource(KMR.strings.translate_error)
+                    original
+                }
+            }
+            message?.let { withUIContext { context.toast(it) } }
+        }
+    }
+
+    /** Shows the page as loading until [load] is done, which also makes the viewer show the new image. */
+    private suspend fun ReaderPage.replaceImage(load: suspend () -> (() -> InputStream)) {
+        status = Page.State.LoadPage
+        try {
+            // The viewer has to notice that it's loading, even if the new image is there already
+            delay(50.milliseconds)
+            stream = load()
+        } finally {
+            status = Page.State.Ready
+        }
+    }
     // KMK <--
 
     fun openSettingsDialog() {
@@ -1661,6 +1768,8 @@ class ReaderViewModel @JvmOverloads constructor(
         // SY <--
 
         // KMK -->
+        /** @property pages The ones to translate after that. */
+        data class TranslationLanguages(val pages: List<ReaderPage>) : Dialog
         data class Previously(val pages: List<ReaderPage>, val lastRead: Long) : Dialog
         // KMK <--
     }

@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.data.backup.drive.DriveBackupClient
 import eu.kanade.tachiyomi.data.backup.drive.GoogleDriveAuth
 import eu.kanade.tachiyomi.data.download.PrivateDownloadHider
 import eu.kanade.tachiyomi.data.suggestion.RelatedSuggestions
+import eu.kanade.tachiyomi.data.translate.PageTranslator
 import eu.kanade.tachiyomi.network.NetworkHelper
 import mihon.domain.source.interactor.UpdateMangaFromRemote
 import tachiyomi.data.libraryUpdateError.LibraryUpdateErrorRepositoryImpl
@@ -66,6 +67,7 @@ class KMKDomainModule : InjektModule {
         addSingletonFactory { PrivateLibraryLock(get()) }
         addSingletonFactory { BackupEncryption(get<BackupPreferences>()) }
         addSingletonFactory { GoogleDriveAuth(get<Application>()) }
+        addSingletonFactory { PageTranslator(get<Application>()) }
         addSingletonFactory {
             DriveBackupClient(DriveBackupClient.createHttpClient(get<NetworkHelper>().client), get<GoogleDriveAuth>())
         }

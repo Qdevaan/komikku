@@ -305,6 +305,12 @@ dependencies {
     implementation(projects.flagkit)
     // Sign-in for backups in Google Drive
     implementation(libs.playServices.auth)
+    // Translates pages on the phone
+    implementation(libs.mlkit.translate)
+    implementation(libs.playServices.textRecognition)
+    implementation(libs.playServices.textRecognition.chinese)
+    implementation(libs.playServices.textRecognition.japanese)
+    implementation(libs.playServices.textRecognition.korean)
     // KMK <--
 
     // Logging

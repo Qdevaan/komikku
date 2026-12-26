@@ -869,4 +869,14 @@
     <string name="drive_sync_delete_summary">Removes it from Google Drive. Everything stays on your phones</string>
     <string name="drive_sync_delete_confirm">Your phones keep what they have. Stop syncing on your other phones too, or they upload it again.</string>
     <string name="drive_sync_deleted">Deleted the synced file</string>
+    <!-- Translate a page -->
+    <string name="action_translate_page">Translate</string>
+    <string name="action_show_original">Show original</string>
+    <string name="action_translation_languages">Languages</string>
+    <string name="translate_from">From</string>
+    <string name="translate_to">To</string>
+    <string name="translate_choose_language">Choose a language</string>
+    <string name="translate_info">This is an experiment. Handwriting, sounds and vertical text are often misread.\n\nEach language is downloaded once, about 30 MB. After that everything happens on your phone with translations by Google. The page and its text aren\'t sent anywhere, but Google gets technical numbers like how long it took.</string>
+    <string name="translate_no_text">Found no text on this page</string>
+    <string name="translate_error">Can\'t translate this page. The first time needs an internet connection</string>
 </resources>

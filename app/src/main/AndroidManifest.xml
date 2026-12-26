@@ -339,6 +339,14 @@
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
 
+        <!-- KMK -> -->
+        <!-- It only starts when the user translates a page, see PageTranslator -->
+        <provider
+            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
+            android:authorities="${applicationId}.mlkitinitprovider"
+            tools:node="remove" />
+        <!-- KMK <- -->
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"

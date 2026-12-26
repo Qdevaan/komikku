@@ -113,6 +113,12 @@ class ReaderPreferences(
     // KMK -->
     val pagedDisableZoomIn: Preference<Boolean> = preferenceStore.getBoolean("paged_disable_zoom_in", false)
 
+    /** The language of the pages, or empty for the one of the source. */
+    val translateFrom: Preference<String> = preferenceStore.getString("reader_translate_from", "")
+
+    /** Empty for the language of the app. */
+    val translateTo: Preference<String> = preferenceStore.getString("reader_translate_to", "")
+
     /** Shows the last pages again when coming back to a title after weeks. */
     val recallStory: Preference<Boolean> = preferenceStore.getBoolean("reader_recall_story", true)
 
