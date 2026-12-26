@@ -570,6 +570,20 @@
     <string name="replacement_chapters">%1$d chapters</string>
     <string name="replacement_latest">up to chapter %1$s</string>
     <string name="replacement_behind">Ends before the last chapter you read</string>
+    <!-- First start -->
+    <string name="onboarding_languages">Which languages do you read?</string>
+    <string name="onboarding_tastes">What do you like to read?</string>
+    <string name="taste_manga">Manga</string>
+    <string name="taste_webtoon">Webtoons and manhwa</string>
+    <string name="taste_comic">Comics</string>
+    <string name="onboarding_show_nsfw">Show 18+ sources</string>
+    <string name="onboarding_sources_no_store">Series come from sources, and sources come from an extension store. Add the address of a store that you trust. You can also do this later, in Discover.</string>
+    <string name="onboarding_action_add_store">Add an extension store</string>
+    <string name="onboarding_sources_info">These well-known sources are a good start. You can add more later, in Discover.</string>
+    <string name="onboarding_action_install_sources">Install these</string>
+    <string name="onboarding_sources_installing">Installed %1$d of %2$d sources</string>
+    <string name="onboarding_sources_done">Ready: %1$d sources installed</string>
+    <string name="onboarding_sources_none">Your store has no sources to suggest for these languages. You can choose some yourself later, in Discover.</string>
     <!-- Install all extensions -->
     <string name="action_install_all_extensions">Install all extensions</string>
     <string name="bulk_install_count">%1$d extensions will be installed</string>

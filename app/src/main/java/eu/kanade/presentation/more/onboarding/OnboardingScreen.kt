@@ -28,6 +28,9 @@ import tachiyomi.presentation.core.screens.InfoScreen
 fun OnboardingScreen(
     onComplete: () -> Unit,
     onRestoreBackup: () -> Unit,
+    // KMK -->
+    onAddStore: () -> Unit,
+    // KMK <--
 ) {
     val slideDistance = rememberSlideDistance()
 
@@ -35,8 +38,14 @@ fun OnboardingScreen(
     val steps = remember {
         listOf(
             ThemeStep(),
+            // KMK -->
+            TastesStep(),
+            // KMK <--
             StorageStep(),
             PermissionStep(),
+            // KMK -->
+            SourcesStep(onAddStore = onAddStore),
+            // KMK <--
             GuidesStep(onRestoreBackup = onRestoreBackup),
         )
     }
