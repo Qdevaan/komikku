@@ -10,6 +10,10 @@ object Constants {
 
     const val MAIN_ACTIVITY = "eu.kanade.tachiyomi.ui.main.MainActivity"
 
+    // KMK -->
+    const val READER_ACTIVITY = "eu.kanade.tachiyomi.ui.reader.ReaderActivity"
+    // KMK <--
+
     // Shortcut actions
     const val SHORTCUT_LIBRARY = "eu.kanade.tachiyomi.SHOW_LIBRARY"
     const val SHORTCUT_MANGA = "eu.kanade.tachiyomi.SHOW_MANGA"

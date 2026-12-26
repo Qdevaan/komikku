@@ -14,6 +14,7 @@ import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.manga.repository.MangaRepository
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Date
 
 class MangaRepositoryImpl(
     private val handler: DatabaseHandler,
@@ -198,6 +199,12 @@ class MangaRepositoryImpl(
             }
         }
     }
+
+    // KMK -->
+    override suspend fun getUsedSourceIds(readAfter: Long): Set<Long> {
+        return handler.awaitList { mangasQueries.getUsedSourceIds(Date(readAfter)) }.toSet()
+    }
+    // KMK <--
 
     // SY -->
     override suspend fun getMangaBySourceId(sourceId: Long): List<Manga> {

@@ -319,6 +319,24 @@ INNER JOIN search_metadata
     ON mangas._id = search_metadata.manga_id
 WHERE mangas.favorite = 1;
 
+-- KMK -->
+-- Sources with a title in the library or in a merged one, that was read since then, or that is in a feed
+getUsedSourceIds:
+SELECT DISTINCT source
+FROM mangas
+WHERE favorite = 1
+OR _id IN (SELECT manga_id FROM merged WHERE manga_id IS NOT NULL)
+OR _id IN (
+    SELECT chapters.manga_id
+    FROM history
+    JOIN chapters
+    ON history.chapter_id = chapters._id
+    WHERE history.last_read > :readAfter
+)
+UNION
+SELECT source FROM feed_saved_search;
+-- KMK <--
+
 getBySource:
 SELECT * FROM mangas WHERE source = :sourceId;
 

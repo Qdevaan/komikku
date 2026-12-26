@@ -584,6 +584,24 @@
     <string name="onboarding_sources_installing">Installed %1$d of %2$d sources</string>
     <string name="onboarding_sources_done">Ready: %1$d sources installed</string>
     <string name="onboarding_sources_none">Your store has no sources to suggest for these languages. You can choose some yourself later, in Discover.</string>
+    <!-- Read next -->
+    <string name="label_read_next">Read next</string>
+    <string name="action_add_to_read_next">Add to Read next</string>
+    <string name="action_remove_from_read_next">Remove from Read next</string>
+    <string name="read_next_added">Added to Read next</string>
+    <string name="read_next_removed">Removed from Read next</string>
+    <string name="read_next_empty">Nothing here yet. Add a title from the menu of its page.</string>
+    <!-- Unused extensions -->
+    <string name="action_unused_extensions">Remove unused extensions</string>
+    <string name="unused_extensions_none">You use all of your extensions</string>
+    <string name="unused_extensions_info">None of your titles are from these, and you didn\'t read anything from them in the last 3 months. The app is faster without them.</string>
+    <string name="unused_extensions_remove">Remove %1$d</string>
+    <string name="unused_extensions_keep_all">Select none</string>
+    <string name="unused_extensions_confirm">You can install them again at any time.</string>
+    <string name="unused_extensions_confirm_shared">Android asks to confirm each one that is installed as an app. You can install them again at any time.</string>
+    <!-- Widget -->
+    <string name="widget_continue_description">Go on reading where you left off</string>
+    <string name="widget_continue_empty">Nothing to continue</string>
     <!-- Install all extensions -->
     <string name="action_install_all_extensions">Install all extensions</string>
     <string name="bulk_install_count">%1$d extensions will be installed</string>

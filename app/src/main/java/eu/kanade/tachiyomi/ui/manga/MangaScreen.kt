@@ -120,6 +120,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.privatelibrary.model.PrivateAccess
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
+import tachiyomi.domain.readnext.service.ReadNextList
 import tachiyomi.domain.source.interactor.GetRemoteManga
 import tachiyomi.domain.source.model.StubSource
 import tachiyomi.domain.source.service.SourceManager
@@ -308,6 +309,9 @@ class MangaScreen(
         val privateLibrary = remember { Injekt.get<PrivateLibrary>() }
         val privateIds by remember { privateLibrary.subscribeIds() }.collectAsState(initial = emptySet())
         val isPrivate = successState.manga.id in privateIds
+        val readNextList = remember { Injekt.get<ReadNextList>() }
+        val isInReadNext by remember { readNextList.subscribeContains(successState.manga) }
+            .collectAsState(initial = false)
         // KMK <--
 
         MangaScreen(
@@ -461,6 +465,16 @@ class MangaScreen(
             }.takeIf { isConfigurableSource },
             onClearManga = { screenModel.showClearMangaDialog() },
             isPrivate = isPrivate,
+            isInReadNext = isInReadNext.takeIf { !isPrivate },
+            onToggleReadNext = {
+                if (isInReadNext) {
+                    readNextList.remove(successState.manga)
+                    context.toast(KMR.strings.read_next_removed)
+                } else {
+                    readNextList.add(successState.manga)
+                    context.toast(KMR.strings.read_next_added)
+                }
+            },
             onTogglePrivate = {
                 val lock = Injekt.get<PrivateLibraryLock>()
                 when {

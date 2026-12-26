@@ -56,6 +56,7 @@ import kotlinx.coroutines.launch
 import mihon.core.designsystem.utils.isMediumWidthWindow
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.history.interactor.GetContinueReading
+import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.PullRefresh
@@ -77,6 +78,7 @@ fun HomeTabContent(
     onClickManga: (mangaId: Long) -> Unit,
     onClickHistory: () -> Unit,
     onClickUpdates: () -> Unit,
+    onClickReadNext: () -> Unit,
     onClickGoal: () -> Unit,
     onClickDiscover: () -> Unit,
     onUpdateLibrary: () -> Boolean,
@@ -164,6 +166,21 @@ fun HomeTabContent(
                                     onClick = { onClickContinue(item.chapter) },
                                 )
                             }
+                        }
+                    }
+                }
+                if (state.readNext.isNotEmpty()) {
+                    item(key = "next-header") {
+                        SectionHeader(stringResource(KMR.strings.label_read_next), onClickReadNext)
+                    }
+                    item(key = "next-row") {
+                        CoverRow(items = state.readNext, key = { it.id }) { manga ->
+                            CoverItem(
+                                coverData = manga.asMangaCover(),
+                                title = manga.title,
+                                subtitle = null,
+                                onClick = { onClickManga(manga.id) },
+                            )
                         }
                     }
                 }

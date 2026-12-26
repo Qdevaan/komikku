@@ -28,6 +28,7 @@ import tachiyomi.domain.privatelibrary.repository.PrivateEntryRepository
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
 import tachiyomi.domain.readinggoal.service.ReadingGoal
+import tachiyomi.domain.readnext.service.ReadNextList
 import uy.kohesive.injekt.api.InjektModule
 import uy.kohesive.injekt.api.InjektRegistrar
 import uy.kohesive.injekt.api.addFactory
@@ -64,6 +65,7 @@ class KMKDomainModule : InjektModule {
         addSingletonFactory { ReadingGoal(get()) }
         addFactory { GetContinueReading(get(), get(), get(), get()) }
         addSingletonFactory { PrivateLibrary(get(), get(), get()) }
+        addSingletonFactory { ReadNextList(get(), get(), get()) }
         addSingletonFactory { PrivateDownloadHider(get(), get(), get(), get(), get(), get()) }
         addFactory {
             MakePrivateAutomatically(

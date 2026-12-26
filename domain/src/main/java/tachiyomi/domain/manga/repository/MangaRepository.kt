@@ -45,6 +45,15 @@ interface MangaRepository {
         // KMK <--
     ): List<Manga>
 
+    // KMK -->
+    /**
+     * Sources of the titles in the library and of those that were read after a time, and sources in the feed.
+     *
+     * @param readAfter In milliseconds.
+     */
+    suspend fun getUsedSourceIds(readAfter: Long): Set<Long>
+    // KMK <--
+
     // SY -->
     suspend fun getMangaBySourceId(sourceId: Long): List<Manga>
 

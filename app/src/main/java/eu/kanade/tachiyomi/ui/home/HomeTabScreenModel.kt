@@ -6,6 +6,7 @@ import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -14,7 +15,9 @@ import logcat.LogPriority
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.history.interactor.GetContinueReading
+import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaCover
+import tachiyomi.domain.readnext.service.ReadNextList
 import tachiyomi.domain.updates.interactor.GetUpdates
 import tachiyomi.domain.updates.model.UpdatesWithRelations
 import uy.kohesive.injekt.Injekt
@@ -24,6 +27,7 @@ import java.time.ZonedDateTime
 class HomeTabScreenModel(
     private val getContinueReading: GetContinueReading = Injekt.get(),
     private val getUpdates: GetUpdates = Injekt.get(),
+    private val readNextList: ReadNextList = Injekt.get(),
 ) : StateScreenModel<HomeTabScreenModel.State>(State()) {
 
     init {
@@ -58,6 +62,19 @@ class HomeTabScreenModel(
         }
     }
 
+    init {
+        screenModelScope.launchIO {
+            readNextList.subscribe()
+                .catch {
+                    logcat(LogPriority.ERROR, it)
+                    emit(emptyList())
+                }
+                .collect { mangas ->
+                    mutableState.update { it.copy(readNext = mangas.toImmutableList()) }
+                }
+        }
+    }
+
     fun updateLibrary(): Boolean = LibraryUpdateJob.startNow(Injekt.get<Application>())
 
     /** The lists are null while they're loading. */
@@ -65,8 +82,10 @@ class HomeTabScreenModel(
     data class State(
         val continueReading: ImmutableList<GetContinueReading.Item>? = null,
         val newChapters: ImmutableList<NewChapters>? = null,
+        /** Unlike the others it's optional, so there's nothing in its place while it's loading. */
+        val readNext: ImmutableList<Manga> = persistentListOf(),
     ) {
-        val isEmpty: Boolean get() = continueReading?.isEmpty() == true && newChapters?.isEmpty() == true
+        val isEmpty: Boolean get() = continueReading?.isEmpty() == true && newChapters?.isEmpty() == true && readNext.isEmpty()
     }
 
     data class NewChapters(
