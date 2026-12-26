@@ -44,7 +44,7 @@ class SyncedUserData(private val preferenceStore: PreferenceStore) {
     fun saveBase(preferences: List<BackupPreference>) {
         val values = preferences.associateBy { it.key }
         Item.entries.forEach { item ->
-            values[item.key]?.let { getBase(item).set(item.format(item.parse(it))) }
+            values[item.key]?.let { item.parse(it) }?.let { getBase(item).set(item.format(it)) }
         }
     }
 
