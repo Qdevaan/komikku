@@ -92,7 +92,7 @@ class SmartDownloaderTest {
         titleRatings = mockk<TitleRatings> { coEvery { awaitDroppedIds() } answers { droppedIds } },
         sourceManager = mockk<SourceManager> {
             every { isInitialized } returns MutableStateFlow(true)
-            every { get(any()) } answers { source }
+            every { this@mockk.get(any()) } answers { source }
             every { getOrStub(any()) } returns mockk()
         },
         now = { now },
