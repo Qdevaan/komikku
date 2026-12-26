@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
@@ -280,8 +281,14 @@ fun HomeTabContent(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(topPadding)
-                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.92f)),
+                    .height(topPadding + 16.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to MaterialTheme.colorScheme.background,
+                            0.6f to MaterialTheme.colorScheme.background.copy(alpha = 0.85f),
+                            1f to MaterialTheme.colorScheme.background.copy(alpha = 0f),
+                        ),
+                    ),
             )
         }
     }

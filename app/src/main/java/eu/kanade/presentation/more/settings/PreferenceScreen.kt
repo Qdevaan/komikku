@@ -56,7 +56,7 @@ fun PreferenceScreen(
 
                     item {
                         // KMK -->
-                        Column(modifier = Modifier.padding(horizontal = 12.dp)) {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                             // KMK <--
                             PreferenceGroupHeader(title = preference.title)
                         }

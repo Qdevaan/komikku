@@ -3,7 +3,6 @@ package eu.kanade.presentation.reader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bookmark
@@ -213,13 +212,15 @@ fun ReaderPageActionsDialog(
                 }
             }
             // KMK -->
-            ActionButton(
-                modifier = Modifier.fillMaxWidth(),
-                title = stringResource(if (mark == null) KMR.strings.action_mark_page else KMR.strings.action_edit_mark),
-                icon = if (mark == null) Icons.Outlined.BookmarkAdd else Icons.Outlined.Bookmark,
-                onClick = { showMarkDialog = true },
-            )
             Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
+                ActionButton(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(
+                        if (mark == null) KMR.strings.action_mark_page else KMR.strings.action_edit_mark,
+                    ),
+                    icon = if (mark == null) Icons.Outlined.BookmarkAdd else Icons.Outlined.Bookmark,
+                    onClick = { showMarkDialog = true },
+                )
                 ActionButton(
                     modifier = Modifier.weight(1f),
                     title = stringResource(

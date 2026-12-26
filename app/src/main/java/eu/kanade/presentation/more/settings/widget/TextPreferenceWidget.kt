@@ -64,23 +64,19 @@ fun TextPreferenceWidget(
         } else {
             null
         },
-        icon = {
-            if (icon != null && icon is ImageVector) {
-                Icon(
-                    imageVector = icon,
-                    tint = iconTint,
-                    contentDescription = null,
-                )
-                // KMK -->
-            } else if (icon != null && icon is Painter) {
-                Icon(
-                    painter = icon,
-                    tint = iconTint,
-                    contentDescription = null,
-                )
-                // KMK <--
+        // KMK -->
+        // Without an icon there's no empty space for it
+        icon = if (icon != null) {
+            {
+                when (icon) {
+                    is ImageVector -> Icon(imageVector = icon, tint = iconTint, contentDescription = null)
+                    is Painter -> Icon(painter = icon, tint = iconTint, contentDescription = null)
+                }
             }
+        } else {
+            null
         },
+        // KMK <--
         onClick = onPreferenceClick,
         widget = widget,
     )

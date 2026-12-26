@@ -27,7 +27,7 @@ fun GroupedItem(
     val top = if (isFirst) OuterCorner else InnerCorner
     val bottom = if (isLast) OuterCorner else InnerCorner
     Surface(
-        modifier = modifier.padding(horizontal = 12.dp, vertical = if (isShown) 1.dp else 0.dp),
+        modifier = modifier.padding(horizontal = 16.dp, vertical = if (isShown) 1.dp else 0.dp),
         shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom),
         color = MaterialTheme.colorScheme.surfaceContainer,
         content = content,

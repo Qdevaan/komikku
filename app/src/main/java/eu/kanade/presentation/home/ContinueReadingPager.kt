@@ -25,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
@@ -38,10 +37,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.request.crossfade
+import coil3.request.transformations
 import eu.kanade.presentation.components.Placeholder
 import eu.kanade.presentation.manga.components.MangaCover
+import eu.kanade.presentation.util.BlurredCover
 import eu.kanade.presentation.util.formatChapterNumber
+import eu.kanade.presentation.util.isTabletUi
 import kotlinx.collections.immutable.ImmutableList
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.history.interactor.GetContinueReading
@@ -91,7 +94,8 @@ internal fun ContinueReadingPager(
         if (count > 1) {
             Row(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
+                    .align(if (isTabletUi()) Alignment.BottomStart else Alignment.BottomCenter)
+                    .padding(horizontal = 20.dp)
                     .clearAndSetSemantics {},
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -123,7 +127,7 @@ private fun Page(
     onClickCover: () -> Unit,
     onLongClickCover: () -> Unit,
 ) {
-    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopStart) {
         CoverBackdrop(data = item.coverData, modifier = Modifier.matchParentSize())
         Column(
             modifier = Modifier
@@ -155,7 +159,7 @@ private fun Page(
                     Text(
                         text = stringResource(KMR.strings.home_continue_reading),
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
                         text = item.title,
@@ -200,22 +204,27 @@ internal fun CoverBackdrop(data: Any, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val background = MaterialTheme.colorScheme.background
     AsyncImage(
-        // It's blurred, so a small picture is enough
-        model = remember(data) { ImageRequest.Builder(context).data(data).size(96).crossfade(true).build() },
+        model = remember(data) {
+            ImageRequest.Builder(context)
+                .data(data)
+                .size(96)
+                .allowHardware(false)
+                .transformations(BlurredCover)
+                .crossfade(true)
+                .build()
+        },
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = modifier
-            .drawWithContent {
-                drawContent()
-                drawRect(
-                    Brush.verticalGradient(
-                        0f to background.copy(alpha = 0.5f),
-                        0.5f to background.copy(alpha = 0.6f),
-                        1f to background,
-                    ),
-                )
-            }
-            .blur(28.dp),
+        modifier = modifier.drawWithContent {
+            drawContent()
+            drawRect(
+                Brush.verticalGradient(
+                    0f to background.copy(alpha = 0.5f),
+                    0.5f to background.copy(alpha = 0.6f),
+                    1f to background,
+                ),
+            )
+        },
     )
 }
 

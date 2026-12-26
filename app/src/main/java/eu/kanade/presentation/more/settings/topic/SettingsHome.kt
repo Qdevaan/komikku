@@ -107,6 +107,11 @@ internal fun SettingsHome(
                         onIgnore = { uiPreferences.ignoredSetupIssues.set(ignoredIssues + issue.name) },
                     )
                 }
+                if (issues.isNotEmpty()) {
+                    item(key = "issues-end") {
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                }
                 if (pinned.isNotEmpty()) {
                     item(key = "pinned") {
                         PreferenceGroupHeader(title = stringResource(KMR.strings.settings_pinned))

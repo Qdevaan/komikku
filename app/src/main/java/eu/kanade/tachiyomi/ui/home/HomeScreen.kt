@@ -3,8 +3,7 @@ package eu.kanade.tachiyomi.ui.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -30,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -184,7 +184,8 @@ object HomeScreen : Screen() {
                             FloatingTabs(
                                 tabs = tabs,
                                 showLabels = alwaysShowLabel,
-                                isVisible = bottomNavVisible && !hideOnScroll.isHidden,
+                                isVisible = bottomNavVisible,
+                                isScrolledAway = { hideOnScroll.isHidden },
                                 modifier = Modifier.align(Alignment.BottomCenter),
                             )
                         }
@@ -262,16 +263,19 @@ object HomeScreen : Screen() {
         tabs: List<eu.kanade.presentation.util.Tab>,
         showLabels: Boolean,
         isVisible: Boolean,
+        isScrolledAway: () -> Boolean,
         modifier: Modifier = Modifier,
     ) {
+        // Only moved, because making it again each time would slow down the scrolling
+        val scrolledAway by animateFloatAsState(if (isScrolledAway()) 1f else 0f, label = "scrolledAway")
         val tabNavigator = LocalTabNavigator.current
         val navigator = LocalNavigator.currentOrThrow
         val scope = rememberCoroutineScope()
         AnimatedVisibility(
             visible = isVisible,
-            modifier = modifier,
-            enter = slideInVertically { it } + fadeIn(),
-            exit = slideOutVertically { it } + fadeOut(),
+            modifier = modifier.graphicsLayer { translationY = scrolledAway * size.height },
+            enter = slideInVertically { it },
+            exit = slideOutVertically { it },
         ) {
             FloatingNavigationBar(
                 selectedIndex = tabs.indexOfFirst { it::class == tabNavigator.current::class },

@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -69,9 +70,18 @@ fun FloatingNavigationBar(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val background = MaterialTheme.colorScheme.background
     Box(
         modifier = modifier
             .fillMaxWidth()
+            // What scrolls under it fades out, instead of being cut in half
+            .background(
+                Brush.verticalGradient(
+                    0f to background.copy(alpha = 0f),
+                    0.5f to background.copy(alpha = 0.7f),
+                    1f to background.copy(alpha = 0.95f),
+                ),
+            )
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 14.dp, vertical = BarMargin),
         contentAlignment = Alignment.Center,

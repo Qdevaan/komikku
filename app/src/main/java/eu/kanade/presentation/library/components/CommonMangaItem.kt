@@ -32,13 +32,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.manga.components.MangaCover
@@ -355,10 +360,10 @@ private fun MangaGridCover(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .clip(MaterialTheme.shapes.extraSmall),
+                .clip(MaterialTheme.shapes.extraSmall)
+                .coverProgress(progress),
         ) {
             content?.invoke(this)
-            if (progress != null) CoverProgress(progress)
         }
         // KMK <--
         if (badgesStart != null) {
@@ -382,21 +387,22 @@ private fun MangaGridCover(
 }
 
 // KMK -->
-/** A line at the bottom of a cover. */
+/** Draws how much was read as a line at the bottom of a cover. */
 @Composable
-private fun BoxScope.CoverProgress(progress: Float) {
-    Box(
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .fillMaxWidth()
-            .height(4.dp)
-            .background(Color.Black.copy(alpha = 0.4f)),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .fillMaxWidth(progress)
-                .background(MaterialTheme.colorScheme.primary),
+private fun Modifier.coverProgress(progress: Float?): Modifier {
+    if (progress == null) return this
+    // The lighter one of both, because it's drawn on a dark background
+    val color = MaterialTheme.colorScheme.run { if (primary.luminance() < 0.5f) inversePrimary else primary }
+    return drawWithContent {
+        drawContent()
+        val height = 4.dp.toPx()
+        val top = size.height - height
+        val width = size.width * progress
+        drawRect(color = Color.Black.copy(alpha = 0.5f), topLeft = Offset(0f, top), size = Size(size.width, height))
+        drawRect(
+            color = color,
+            topLeft = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f, top),
+            size = Size(width, height),
         )
     }
 }
