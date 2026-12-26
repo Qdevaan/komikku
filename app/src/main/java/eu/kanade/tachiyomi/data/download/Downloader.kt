@@ -66,6 +66,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.privatelibrary.service.PrivateLibraryPreferences
 import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.domain.source.service.awaitInitialized
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
