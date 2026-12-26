@@ -75,11 +75,11 @@ make_library() {
     'Second Summer' 'Moonlit Detective' 'A Quiet Kingdom' 'River of Glass' 'Ninth Street' 'Winter Archive')
   local now id chapter read hour=3600000
   now=$(($(date +%s) * 1000))
+  python3 "$(dirname "$0")/make_covers.py" "$work/covers" "${#titles[@]}"
   {
     echo 'BEGIN;'
     for i in "${!titles[@]}"; do
       id=$((i + 1))
-      convert -size 400x600 "gradient:hsl($((i * 30)),65%,45%)-hsl($((i * 30 + 40)),70%,20%)" "$work/covers/$id.png"
       echo "INSERT INTO mangas(_id, source, url, author, description, title, status, thumbnail_url, favorite, initialized,
         viewer, chapter_flags, cover_last_modified, date_added)
         VALUES($id, 1, '/m/$id', 'Test Author', 'A story to test the app with. It has a longer description, so the title page can be checked too.', '${titles[$i]}', 1, 'file://$DATA/files/covers/$id.png', 1, 1, 0, 0, 0,
