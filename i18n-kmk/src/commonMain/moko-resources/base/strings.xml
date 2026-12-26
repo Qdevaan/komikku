@@ -823,4 +823,12 @@
     <string name="feed_add_sources_full">Your feed is full with these. It holds 20.</string>
     <string name="feed_add_sources_count">Add %1$d</string>
     <string name="feed_source_added">In your feed</string>
+
+    <!-- Ratings and suggestions -->
+    <string name="rating_stars">%1$d stars</string>
+    <string name="rating_dropped">Dropped</string>
+    <string name="home_for_you">For you</string>
+    <string name="home_because_you_liked">Because you liked %1$s</string>
+    <string name="pref_home_suggestions">Suggestions on Home</string>
+    <string name="pref_home_suggestions_summary">From what you finish, rate and drop. Your phone works it out by itself, and private titles are never used.</string>
 </resources>

@@ -6,6 +6,7 @@ import eu.kanade.domain.privatelibrary.interactor.MakePrivateAutomatically
 import eu.kanade.tachiyomi.data.backup.drive.DriveBackupClient
 import eu.kanade.tachiyomi.data.backup.drive.GoogleDriveAuth
 import eu.kanade.tachiyomi.data.download.PrivateDownloadHider
+import eu.kanade.tachiyomi.data.suggestion.RelatedSuggestions
 import eu.kanade.tachiyomi.network.NetworkHelper
 import mihon.domain.source.interactor.UpdateMangaFromRemote
 import tachiyomi.data.libraryUpdateError.LibraryUpdateErrorRepositoryImpl
@@ -29,8 +30,10 @@ import tachiyomi.domain.pagemark.service.PageMarks
 import tachiyomi.domain.privatelibrary.repository.PrivateEntryRepository
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
+import tachiyomi.domain.rating.service.TitleRatings
 import tachiyomi.domain.readinggoal.service.ReadingGoal
 import tachiyomi.domain.readnext.service.ReadNextList
+import tachiyomi.domain.suggestion.interactor.GetSuggestions
 import uy.kohesive.injekt.api.InjektModule
 import uy.kohesive.injekt.api.InjektRegistrar
 import uy.kohesive.injekt.api.addFactory
@@ -65,11 +68,14 @@ class KMKDomainModule : InjektModule {
             DriveBackupClient(DriveBackupClient.createHttpClient(get<NetworkHelper>().client), get<GoogleDriveAuth>())
         }
         addSingletonFactory { ReadingGoal(get()) }
-        addFactory { GetContinueReading(get(), get(), get(), get()) }
+        addFactory { GetContinueReading(get(), get(), get(), get(), get()) }
         addSingletonFactory { PrivateLibrary(get(), get(), get()) }
         addSingletonFactory { ReadNextList(get(), get(), get()) }
         addSingletonFactory { PageMarks(get(), get(), get(), get()) }
         addSingletonFactory { NewChapterAlerts(get()) }
+        addSingletonFactory { TitleRatings(get(), get()) }
+        addFactory { GetSuggestions(get(), get(), get()) }
+        addSingletonFactory { RelatedSuggestions(get(), get(), get(), get(), get(), get(), get(), get()) }
         addSingletonFactory { PrivateDownloadHider(get(), get(), get(), get(), get(), get()) }
         addFactory {
             MakePrivateAutomatically(

@@ -11,6 +11,7 @@ import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
+import tachiyomi.domain.rating.service.TitleRatings
 import tachiyomi.domain.source.service.SourceManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -30,6 +31,7 @@ class SmartDownloader(
     private val getHistory: GetHistory = Injekt.get(),
     private val getNextChapters: GetNextChapters = Injekt.get(),
     private val privateLibrary: PrivateLibrary = Injekt.get(),
+    private val titleRatings: TitleRatings = Injekt.get(),
     private val sourceManager: SourceManager = Injekt.get(),
     private val now: () -> Long = System::currentTimeMillis,
 ) {
@@ -76,9 +78,9 @@ class SmartDownloader(
     }
 
     private suspend fun getTitlesInProgress(): List<Manga> {
-        val privateIds = privateLibrary.awaitIds()
+        val excludedIds = privateLibrary.awaitIds() + titleRatings.awaitDroppedIds()
         return getLibraryManga.await()
-            .filter { it.lastRead > now() - IN_PROGRESS && it.unreadCount > 0 && it.manga.id !in privateIds }
+            .filter { it.lastRead > now() - IN_PROGRESS && it.unreadCount > 0 && it.manga.id !in excludedIds }
             .sortedByDescending { it.lastRead }
             .map { it.manga }
             .distinctBy { it.id }

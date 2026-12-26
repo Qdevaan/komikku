@@ -2,6 +2,7 @@ package tachiyomi.domain.history.interactor
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.mapLatest
@@ -10,24 +11,29 @@ import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.manga.interactor.GetCustomMangaInfo
 import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
+import tachiyomi.domain.rating.service.TitleRatings
 
-/** Finds what the user was reading, with the chapter to go on with. Never includes private entries. */
+/** Finds what the user was reading, with the chapter to go on with. Never includes private entries, nor dropped ones. */
 class GetContinueReading(
     private val repository: HistoryRepository,
     private val getNextChapters: GetNextChapters,
     private val getCustomMangaInfo: GetCustomMangaInfo,
     private val privateLibrary: PrivateLibrary,
+    private val titleRatings: TitleRatings,
 ) {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun subscribe(limit: Int): Flow<List<Item>> {
-        return privateLibrary.subscribeIds()
-            .flatMapLatest { privateIds ->
-                // The private ones are left out afterwards, so get that many more
-                repository.subscribeRecentlyRead(limit.toLong() + privateIds.size)
+        return combine(privateLibrary.subscribeIds(), titleRatings.subscribeDroppedIds()) { privateIds, droppedIds ->
+            privateIds + droppedIds
+        }
+            .distinctUntilChanged()
+            .flatMapLatest { hiddenIds ->
+                // The hidden ones are left out afterwards, so get that many more
+                repository.subscribeRecentlyRead(limit.toLong() + hiddenIds.size)
                     .distinctUntilChanged()
                     .mapLatest { entries ->
-                        entries.filter { it.mangaId !in privateIds }
+                        entries.filter { it.mangaId !in hiddenIds }
                             .take(limit)
                             .mapNotNull { entry ->
                                 val chapters = getNextChapters.await(entry.mangaId, entry.chapterId, onlyUnread = false)

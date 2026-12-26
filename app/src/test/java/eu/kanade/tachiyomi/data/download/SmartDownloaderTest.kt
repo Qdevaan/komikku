@@ -25,6 +25,7 @@ import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
+import tachiyomi.domain.rating.service.TitleRatings
 import tachiyomi.domain.source.service.SourceManager
 import java.util.Date
 import kotlin.time.Duration.Companion.days
@@ -37,6 +38,7 @@ class SmartDownloaderTest {
     private var amount = 2
     private var tracked = emptySet<String>()
     private var privateIds = emptySet<Long>()
+    private var droppedIds = emptySet<Long>()
     private var source: Source = mockk<HttpSource>()
     private val library = mutableListOf<LibraryManga>()
     private val readIds = mutableSetOf<Long>()
@@ -87,6 +89,7 @@ class SmartDownloaderTest {
             coEvery { await(any(), any(), any()) } answers { unread(firstArg()).filter { it.id >= secondArg<Long>() } }
         },
         privateLibrary = mockk<PrivateLibrary> { coEvery { awaitIds() } answers { privateIds } },
+        titleRatings = mockk<TitleRatings> { coEvery { awaitDroppedIds() } answers { droppedIds } },
         sourceManager = mockk<SourceManager> {
             every { isInitialized } returns MutableStateFlow(true)
             every { get(any()) } answers { source }
@@ -118,9 +121,11 @@ class SmartDownloaderTest {
     }
 
     @Test
-    fun `leaves out private titles and those that weren't read lately`() = runTest {
+    fun `leaves out private and dropped titles, and those that weren't read lately`() = runTest {
         addTitle(1, read = 1)
         addTitle(2, read = 1, daysSinceRead = 20)
+        addTitle(3, read = 1)
+        droppedIds = setOf(3)
         privateIds = setOf(1)
 
         downloader.update(removeRead = true)

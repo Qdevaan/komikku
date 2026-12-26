@@ -85,6 +85,7 @@ import eu.kanade.presentation.manga.components.PagePreviewItems
 import eu.kanade.presentation.manga.components.PagePreviews
 import eu.kanade.presentation.manga.components.RelatedMangasRow
 import eu.kanade.presentation.manga.components.SearchMetadataChips
+import eu.kanade.presentation.manga.components.TitleRatingRow
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.Source
@@ -737,6 +738,9 @@ private fun MangaScreenSmallImpl(
                             isSimple = isSimple,
                             // KMK <--
                         )
+                        // KMK -->
+                        if (state.manga.favorite || isStarted) TitleRatingRow(state.manga)
+                        // KMK <--
                     }
 
                     // SY -->
@@ -1203,6 +1207,11 @@ private fun MangaScreenLargeImpl(
                             isSimple = isSimple,
                             // KMK <--
                         )
+                        // KMK -->
+                        if (state.manga.favorite || state.chapters.fastAny { it.chapter.read }) {
+                            TitleRatingRow(state.manga)
+                        }
+                        // KMK <--
                         // SY -->
                         metadataDescription?.invoke(
                             state,

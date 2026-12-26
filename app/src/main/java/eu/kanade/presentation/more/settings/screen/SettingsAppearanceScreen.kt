@@ -348,6 +348,12 @@ object SettingsAppearanceScreen : SearchableSettings {
                     title = stringResource(KMR.strings.pref_home_layout),
                     subtitle = stringResource(KMR.strings.pref_home_layout_summary),
                 ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.homeSuggestions,
+                    title = stringResource(KMR.strings.pref_home_suggestions),
+                    subtitle = stringResource(KMR.strings.pref_home_suggestions_summary),
+                    enabled = homeLayout,
+                ),
                 // KMK <--
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showNavUpdates,

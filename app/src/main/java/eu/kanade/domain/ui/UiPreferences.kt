@@ -73,6 +73,8 @@ class UiPreferences(
     /** Home, Library, Discover and You, instead of the tabs of Komikku. */
     val homeLayout: Preference<Boolean> = preferenceStore.getBoolean("pref_home_layout", true)
 
+    val homeSuggestions: Preference<Boolean> = preferenceStore.getBoolean("pref_home_suggestions", true)
+
     /** Names of what the user said they like to read, when they set up the app. */
     val readingTastes: Preference<Set<String>> = preferenceStore.getStringSet("reading_tastes", emptySet())
 

@@ -51,6 +51,7 @@ import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.ui.home.HomeTabScreenModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import mihon.core.designsystem.utils.isMediumWidthWindow
@@ -200,6 +201,39 @@ fun HomeTabContent(
                         }
                     }
                 }
+                if (state.forYou.isNotEmpty()) {
+                    item(key = "for-you-header") {
+                        SectionHeader(stringResource(KMR.strings.home_for_you), onClickSeeAll = null)
+                    }
+                    item(key = "for-you-row") {
+                        CoverRow(items = state.forYou, key = { it.manga.id }) { (manga, reasons) ->
+                            CoverItem(
+                                coverData = manga.asMangaCover(),
+                                title = manga.title,
+                                subtitle = reasons.joinToString(),
+                                onClick = { onClickManga(manga.id) },
+                            )
+                        }
+                    }
+                }
+                state.related?.let { (likedTitle, mangas) ->
+                    item(key = "related-header") {
+                        SectionHeader(
+                            title = stringResource(KMR.strings.home_because_you_liked, likedTitle.title),
+                            onClickSeeAll = null,
+                        )
+                    }
+                    item(key = "related-row") {
+                        CoverRow(items = mangas.toImmutableList(), key = { it.id }) { manga ->
+                            CoverItem(
+                                coverData = manga.asMangaCover(),
+                                title = manga.title,
+                                subtitle = null,
+                                onClick = { onClickManga(manga.id) },
+                            )
+                        }
+                    }
+                }
                 if (!isWide || state.continueReading?.isEmpty() == true) {
                     item(key = "goal") {
                         Box(modifier = Modifier.padding(vertical = MaterialTheme.padding.medium)) {
@@ -253,7 +287,7 @@ private fun SearchBox(onClick: () -> Unit) {
 }
 
 @Composable
-private fun SectionHeader(title: String, onClickSeeAll: () -> Unit) {
+private fun SectionHeader(title: String, onClickSeeAll: (() -> Unit)?) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -264,10 +298,14 @@ private fun SectionHeader(title: String, onClickSeeAll: () -> Unit) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onClickSeeAll) {
-            Text(stringResource(KMR.strings.action_see_all))
+        if (onClickSeeAll != null) {
+            TextButton(onClick = onClickSeeAll) {
+                Text(stringResource(KMR.strings.action_see_all))
+            }
         }
     }
 }

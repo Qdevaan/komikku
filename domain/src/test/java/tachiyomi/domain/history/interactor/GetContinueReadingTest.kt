@@ -15,9 +15,11 @@ import tachiyomi.domain.history.model.RecentlyRead
 import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.manga.interactor.GetCustomMangaInfo
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
+import tachiyomi.domain.rating.service.TitleRatings
 
 class GetContinueReadingTest {
     private val privateIds = MutableStateFlow(emptySet<Long>())
+    private val droppedIds = MutableStateFlow(emptySet<Long>())
     private val repository = mockk<HistoryRepository> {
         every { subscribeRecentlyRead(any()) } answers {
             flowOf((1L..5L).map(::entry).take(firstArg<Long>().toInt()))
@@ -36,6 +38,7 @@ class GetContinueReadingTest {
         getNextChapters = getNextChapters,
         getCustomMangaInfo = getCustomMangaInfo,
         privateLibrary = mockk<PrivateLibrary> { every { subscribeIds() } returns privateIds },
+        titleRatings = mockk<TitleRatings> { every { subscribeDroppedIds() } returns droppedIds },
     )
 
     @Test
@@ -52,6 +55,14 @@ class GetContinueReadingTest {
         privateIds.value = setOf(1L, 3L)
 
         getContinueReading.subscribe(limit = 3).first().map { it.mangaId } shouldContainExactly listOf(2L, 4L, 5L)
+    }
+
+    @Test
+    fun `leaves out what was dropped`() = runTest {
+        privateIds.value = setOf(1L)
+        droppedIds.value = setOf(2L)
+
+        getContinueReading.subscribe(limit = 2).first().map { it.mangaId } shouldContainExactly listOf(3L, 4L)
     }
 
     @Test
