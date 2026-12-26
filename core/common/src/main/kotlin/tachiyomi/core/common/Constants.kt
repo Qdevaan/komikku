@@ -24,6 +24,8 @@ object Constants {
     const val SHORTCUT_DOWNLOADS = "eu.kanade.tachiyomi.SHOW_DOWNLOADS"
 
     // KMK -->
+    const val SHORTCUT_CONTINUE = "eu.kanade.tachiyomi.CONTINUE_READING"
+    const val SHORTCUT_SEARCH = "eu.kanade.tachiyomi.SHOW_SEARCH"
     const val SHORTCUT_LIBRARY_UPDATE_ERRORS = "eu.kanade.tachiyomi.SHOW_LIBRARY_UPDATE_ERRORS"
     const val SHORTCUT_MANGADEX_SETTINGS = "eu.kanade.tachiyomi.SHOW_MANGADEX_SETTINGS"
     // KMK <--

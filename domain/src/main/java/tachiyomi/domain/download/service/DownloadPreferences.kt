@@ -65,6 +65,15 @@ class DownloadPreferences(
 
     /** Read chapters are removed while there is less free space than this, in gigabytes, or never if it's 0. */
     val lowStorageCleanup: Preference<Int> = preferenceStore.getInt("download_low_storage_cleanup", 0)
+
+    /** How many of the next chapters are kept ready for titles that are being read, or 0 for none. */
+    val smartDownloads: Preference<Int> = preferenceStore.getInt("download_smart_amount", 0)
+
+    /** The downloads that were made for [smartDownloads], see SmartDownloader. The ids are only valid on this phone. */
+    val smartDownloadedChapters: Preference<Set<String>> = preferenceStore.getStringSet(
+        Preference.appStateKey("download_smart_chapters"),
+        emptySet(),
+    )
     // KMK <--
 
     companion object {

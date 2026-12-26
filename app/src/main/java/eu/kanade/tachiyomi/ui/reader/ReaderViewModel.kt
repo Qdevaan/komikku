@@ -23,6 +23,7 @@ import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.tachiyomi.data.database.models.toDomainChapter
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.DownloadProvider
+import eu.kanade.tachiyomi.data.download.SmartDownloadJob
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
@@ -101,6 +102,9 @@ import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.GetMergedMangaById
 import tachiyomi.domain.manga.interactor.GetMergedReferencesById
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.pagemark.model.PageMark
+import tachiyomi.domain.pagemark.model.toMarkTitle
+import tachiyomi.domain.pagemark.service.PageMarks
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.readinggoal.service.ReadingGoal
 import tachiyomi.domain.source.service.SourceManager
@@ -257,6 +261,7 @@ class ReaderViewModel @JvmOverloads constructor(
     // KMK -->
     private val readingGoal: ReadingGoal by injectLazy()
     private val privateLibrary: PrivateLibrary by injectLazy()
+    private val pageMarks: PageMarks by injectLazy()
 
     /** Chapters that were counted for the reading goal. The last page can be shown several times. */
     private val countedChapterIds = ConcurrentHashMap.newKeySet<Long>()
@@ -418,6 +423,9 @@ class ReaderViewModel @JvmOverloads constructor(
      */
     fun onActivityFinish() {
         deletePendingChapters()
+        // KMK -->
+        SmartDownloadJob.start(Injekt.get<Application>(), removeRead = true)
+        // KMK <--
     }
 
     /**
@@ -891,6 +899,8 @@ class ReaderViewModel @JvmOverloads constructor(
         manga?.let {
             if (countedChapterIds.add(readerChapter.chapter.id!!)) {
                 readingGoal.addChapter(isPrivate = privateLibrary.isPrivate(it.id))
+                // The chapter is still on the screen, so it stays for now
+                SmartDownloadJob.start(Injekt.get<Application>(), removeRead = false)
             }
         }
         // KMK <--
@@ -1209,6 +1219,33 @@ class ReaderViewModel @JvmOverloads constructor(
     fun openPageDialog(page: ReaderPage/* SY --> */, extraPage: ReaderPage? = null/* SY <-- */) {
         mutableState.update { it.copy(dialog = Dialog.PageActions(page, extraPage)) }
     }
+
+    // KMK -->
+    /** The place of the page that was held, with an empty note. */
+    private fun getHeldPlace(): PageMark? {
+        val page = (state.value.dialog as? Dialog.PageActions)?.page ?: return null
+        val manga = manga ?: return null
+        val chapter = page.chapter.chapter
+        val owner = state.value.mergedManga?.get(chapter.manga_id) ?: manga
+        return PageMark(
+            title = manga.toMarkTitle(),
+            chapter = PageMark.Chapter(chapter.url, owner.toMarkTitle()),
+            page = page.index,
+        )
+    }
+
+    fun getPageMark(): PageMark? = getHeldPlace()?.let(pageMarks::find)
+
+    fun markPage(note: String) {
+        val place = getHeldPlace() ?: return
+        val createdAt = pageMarks.find(place)?.createdAt ?: System.currentTimeMillis()
+        pageMarks.set(place.copy(note = note, createdAt = createdAt))
+    }
+
+    fun removePageMark() {
+        getHeldPlace()?.let(pageMarks::remove)
+    }
+    // KMK <--
 
     fun openSettingsDialog() {
         mutableState.update { it.copy(dialog = Dialog.Settings) }

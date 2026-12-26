@@ -34,6 +34,7 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchUI
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.library.model.LibraryManga
+import tachiyomi.domain.library.service.NewChapterAlerts
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.source.service.SourceManager
@@ -53,6 +54,7 @@ class LibraryUpdateNotifier(
     // KMK -->
     private val libraryUpdateStatus: LibraryUpdateStatus = Injekt.get()
     private val privateLibrary: PrivateLibrary = Injekt.get()
+    private val newChapterAlerts: NewChapterAlerts = Injekt.get()
     // KMK <--
 
     private val percentFormatter = NumberFormat.getPercentInstance().apply {
@@ -184,7 +186,9 @@ class LibraryUpdateNotifier(
      */
     fun showUpdateNotifications(/* KMK --> */ allUpdates /* KMK <-- */: List<Pair<Manga, Array<Chapter>>>) {
         // KMK -->
-        val updates = allUpdates.filterNot { (manga) -> privateLibrary.isPrivateOrUnknown(manga.id) }
+        val updates = allUpdates.filter { (manga) ->
+            !privateLibrary.isPrivateOrUnknown(manga.id) && newChapterAlerts.isRightAway(manga)
+        }
         if (updates.isEmpty()) return
         // KMK <--
 
@@ -243,6 +247,27 @@ class LibraryUpdateNotifier(
             }
         }
     }
+
+    // KMK -->
+    /** @param titles The ones with new chapters since the last summary, without private ones. */
+    fun showDailySummary(titles: List<String>) {
+        context.notify(Notifications.ID_NEW_CHAPTERS_SUMMARY, Notifications.CHANNEL_NEW_CHAPTERS) {
+            setContentTitle(context.stringResource(MR.strings.notification_new_chapters))
+            setContentText(
+                context.pluralStringResource(MR.plurals.notification_new_chapters_summary, titles.size, titles.size),
+            )
+            if (!securityPreferences.hideNotificationContent.get()) {
+                val text = titles.joinToString("\n") { it.chop(NOTIF_TITLE_MAX_LEN) }
+                setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            }
+            setSmallIcon(R.drawable.ic_komikku)
+            setColor(ContextCompat.getColor(context, R.color.ic_launcher))
+            setLargeIcon(notificationBitmap)
+            setContentIntent(getNotificationIntent())
+            setAutoCancel(true)
+        }
+    }
+    // KMK <--
 
     private suspend fun createNewChaptersNotification(manga: Manga, chapters: Array<Chapter>): Notification {
         val icon = getMangaIcon(manga)

@@ -3,8 +3,11 @@ package eu.kanade.presentation.reader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.Save
@@ -21,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AdaptiveSheet
+import tachiyomi.domain.pagemark.model.PageMark
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
@@ -39,8 +43,17 @@ fun ReaderPageActionsDialog(
     onSaveCombined: () -> Unit,
     hasExtraPage: Boolean,
     // SY <--
+    // KMK -->
+    /** Null if the page isn't marked. */
+    mark: PageMark?,
+    onMark: (note: String) -> Unit,
+    onRemoveMark: () -> Unit,
+    // KMK <--
 ) {
     var showSetCoverDialog by remember { mutableStateOf(false) }
+    // KMK -->
+    var showMarkDialog by remember { mutableStateOf(false) }
+    // KMK <--
     // SY -->
     var useExtraPage by remember { mutableStateOf(false) }
     // SY <--
@@ -194,8 +207,33 @@ fun ReaderPageActionsDialog(
                     )
                 }
             }
+            // KMK -->
+            ActionButton(
+                modifier = Modifier.fillMaxWidth(),
+                title = stringResource(if (mark == null) KMR.strings.action_mark_page else KMR.strings.action_edit_mark),
+                icon = if (mark == null) Icons.Outlined.BookmarkAdd else Icons.Outlined.Bookmark,
+                onClick = { showMarkDialog = true },
+            )
+            // KMK <--
         }
     }
+
+    // KMK -->
+    if (showMarkDialog) {
+        PageMarkDialog(
+            note = mark?.note.orEmpty(),
+            onSave = {
+                onMark(it)
+                onDismissRequest()
+            },
+            onRemove = {
+                onRemoveMark()
+                onDismissRequest()
+            }.takeIf { mark != null },
+            onDismissRequest = { showMarkDialog = false },
+        )
+    }
+    // KMK <--
 
     if (showSetCoverDialog) {
         SetCoverDialog(

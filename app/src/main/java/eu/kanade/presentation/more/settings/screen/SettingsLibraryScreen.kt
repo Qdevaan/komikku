@@ -39,6 +39,7 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_R
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_OUTSIDE_RELEASE_PERIOD
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MARK_DUPLICATE_CHAPTER_READ_EXISTING
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MARK_DUPLICATE_CHAPTER_READ_NEW
+import tachiyomi.domain.library.service.NewChapterAlerts
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
@@ -47,6 +48,9 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 object SettingsLibraryScreen : SearchableSettings {
     @Suppress("unused")
@@ -126,6 +130,11 @@ object SettingsLibraryScreen : SearchableSettings {
         libraryPreferences: LibraryPreferences,
     ): Preference.PreferenceGroup {
         val context = LocalContext.current
+
+        // KMK -->
+        val alerts = remember { Injekt.get<NewChapterAlerts>() }
+        val hasDailySummary by alerts.dailySummary.collectAsState()
+        // KMK <--
 
         val autoUpdateIntervalPref = libraryPreferences.autoUpdateInterval
         val autoUpdateCategoriesPref = libraryPreferences.updateCategories
@@ -232,6 +241,20 @@ object SettingsLibraryScreen : SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.showUpdatingProgressBanner,
                     title = stringResource(KMR.strings.pref_show_updating_progress_banner),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = alerts.dailySummary,
+                    title = stringResource(KMR.strings.pref_new_chapter_summary),
+                    subtitle = stringResource(KMR.strings.pref_new_chapter_summary_summary),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = alerts.summaryHour,
+                    entries = remember {
+                        val format = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+                        (0..23).associateWith { LocalTime.of(it, 0).format(format) }.toImmutableMap()
+                    },
+                    title = stringResource(KMR.strings.pref_new_chapter_summary_time),
+                    enabled = hasDailySummary,
                 ),
                 // KMK <--
             ),

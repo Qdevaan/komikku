@@ -484,6 +484,14 @@ class ReaderActivity : BaseActivity() {
                             }
                         },
                         hasExtraPage = (state.dialog as? ReaderViewModel.Dialog.PageActions)?.extraPage != null,
+                        // KMK -->
+                        mark = remember(state.dialog) { viewModel.getPageMark() },
+                        onMark = { note ->
+                            viewModel.markPage(note)
+                            toast(KMR.strings.page_marked)
+                        },
+                        onRemoveMark = viewModel::removePageMark,
+                        // KMK <--
                     )
                 }
 

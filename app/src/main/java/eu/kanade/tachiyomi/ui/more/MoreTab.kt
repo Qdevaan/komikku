@@ -33,6 +33,7 @@ import eu.kanade.tachiyomi.ui.history.HistoryTab
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.home.ReadNextScreen
 import eu.kanade.tachiyomi.ui.libraryUpdateError.LibraryUpdateErrorScreen
+import eu.kanade.tachiyomi.ui.pagemarks.PageMarksScreen
 import eu.kanade.tachiyomi.ui.savedpages.SavedPagesScreen
 import eu.kanade.tachiyomi.ui.setting.SettingsScreen
 import eu.kanade.tachiyomi.ui.stats.RecapScreen
@@ -107,6 +108,7 @@ data object MoreTab : Tab {
             onClickLibraryUpdateErrors = { navigator.push(LibraryUpdateErrorScreen()) },
             onClickReadNext = { navigator.push(ReadNextScreen()) },
             onClickRecap = { navigator.push(RecapScreen()) },
+            onClickPageMarks = { navigator.push(PageMarksScreen()) },
             onClickSavedPages = { navigator.push(SavedPagesScreen()) },
             onClickManageSources = { navigator.push(ManageSourcesScreen()) }.takeIf { isHomeLayout },
             // KMK <--

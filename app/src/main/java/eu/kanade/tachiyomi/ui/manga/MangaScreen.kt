@@ -116,6 +116,7 @@ import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.lang.withNonCancellableContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.library.service.NewChapterAlerts
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.privatelibrary.model.PrivateAccess
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
@@ -312,6 +313,9 @@ class MangaScreen(
         val readNextList = remember { Injekt.get<ReadNextList>() }
         val isInReadNext by remember { readNextList.subscribeContains(successState.manga) }
             .collectAsState(initial = false)
+        val newChapterAlerts = remember { Injekt.get<NewChapterAlerts>() }
+        val isAlertedRightAway by remember { newChapterAlerts.subscribeIsChosen(successState.manga) }
+            .collectAsState(initial = null)
         // KMK <--
 
         MangaScreen(
@@ -474,6 +478,13 @@ class MangaScreen(
                     readNextList.add(successState.manga)
                     context.toast(KMR.strings.read_next_added)
                 }
+            },
+            // Nothing ever alerts about private titles
+            isAlertedRightAway = isAlertedRightAway.takeIf { successState.manga.favorite && !isPrivate },
+            onToggleAlert = {
+                val isRightAway = isAlertedRightAway != true
+                newChapterAlerts.setRightAway(successState.manga, isRightAway)
+                context.toast(if (isRightAway) KMR.strings.alert_right_away_on else KMR.strings.alert_right_away_off)
             },
             onTogglePrivate = {
                 val lock = Injekt.get<PrivateLibraryLock>()

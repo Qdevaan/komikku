@@ -4,15 +4,13 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.work.CoroutineWorker
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkerParameters
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.util.system.notificationBuilder
 import eu.kanade.tachiyomi.util.system.notify
-import eu.kanade.tachiyomi.util.system.workManager
+import eu.kanade.tachiyomi.util.system.setupDailyWork
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -24,9 +22,6 @@ import tachiyomi.domain.readinggoal.service.ReadingGoalPreferences
 import tachiyomi.i18n.kmk.KMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import java.time.Duration
-import java.time.LocalDateTime
-import java.util.concurrent.TimeUnit
 
 /** Reminds of the reading goal once a day, unless it's reached. It never names a title. */
 class ReadingReminderJob(private val context: Context, workerParams: WorkerParameters) :
@@ -64,29 +59,8 @@ class ReadingReminderJob(private val context: Context, workerParams: WorkerParam
                 preferences.reminderHour.changes(),
             ) { goal, remind, hour -> hour.takeIf { goal > 0 && remind } }
                 .distinctUntilChanged()
-                .onEach { setupTask(context, it) }
+                .onEach { context.setupDailyWork<ReadingReminderJob>(TAG, it) }
                 .launchIn(scope)
-        }
-
-        private fun setupTask(context: Context, hour: Int?) {
-            if (hour == null) {
-                context.workManager.cancelUniqueWork(TAG)
-                return
-            }
-            val request = PeriodicWorkRequestBuilder<ReadingReminderJob>(1, TimeUnit.DAYS)
-                .setInitialDelay(getDelay(LocalDateTime.now(), hour).toMillis(), TimeUnit.MILLISECONDS)
-                .addTag(TAG)
-                .build()
-            context.workManager.enqueueUniquePeriodicWork(
-                TAG,
-                ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
-                request,
-            )
-        }
-
-        internal fun getDelay(now: LocalDateTime, hour: Int): Duration {
-            val timeToday = now.toLocalDate().atTime(hour, 0)
-            return Duration.between(now, if (timeToday > now) timeToday else timeToday.plusDays(1))
         }
     }
 }

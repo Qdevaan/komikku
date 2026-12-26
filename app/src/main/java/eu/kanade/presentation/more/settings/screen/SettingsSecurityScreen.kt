@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more.settings.screen
 
+import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +49,7 @@ import eu.kanade.tachiyomi.core.security.PrivacyPreferences
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegate
 import eu.kanade.tachiyomi.ui.category.biometric.BiometricTimesScreen
+import eu.kanade.tachiyomi.ui.main.IncognitoTileService
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.authenticate
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.isAuthenticationSupported
 import eu.kanade.tachiyomi.util.system.telemetryIncluded
@@ -149,6 +151,16 @@ object SettingsSecurityScreen : SearchableSettings {
                         onClick = { navigator.push(PrivateLibrarySettingsScreen()) },
                     )
                 },
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(KMR.strings.incognito_tile_add),
+                    subtitle = stringResource(KMR.strings.incognito_tile_add_summary),
+                    enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
+                    onClick = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            IncognitoTileService.requestAdd(context)
+                        }
+                    },
+                ),
                 // KMK <--
                 // SY -->
                 Preference.PreferenceItem.SwitchPreference(

@@ -26,6 +26,7 @@ import eu.kanade.domain.track.model.toDbTrack
 import eu.kanade.domain.track.model.toDomainTrack
 import eu.kanade.tachiyomi.data.LibraryUpdateStatus
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.data.download.SmartDownloadJob
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.track.TrackStatus
@@ -524,6 +525,10 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             if (hasDownloads.load()) {
                 downloadManager.startDownloads()
             }
+            // KMK -->
+            // Somebody may be reading, so nothing is removed now
+            SmartDownloadJob.start(context, removeRead = false)
+            // KMK <--
         }
 
         if (failedUpdates.isNotEmpty()) {

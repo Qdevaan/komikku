@@ -59,6 +59,9 @@ fun MangaToolbar(
     /** Null if it can't be on that list. */
     isInReadNext: Boolean?,
     onToggleReadNext: () -> Unit,
+    /** Whether new chapters alert right away, or null if there's no choice. */
+    isAlertedRightAway: Boolean?,
+    onToggleAlert: () -> Unit,
     onOpenMangaFolder: (() -> Unit)?,
     // KMK <--
     onClickRecommend: (() -> Unit)?,
@@ -271,6 +274,20 @@ fun MangaToolbar(
                                     },
                                 ),
                                 onClick = onToggleReadNext,
+                            ),
+                        )
+                    }
+                    if (isAlertedRightAway != null) {
+                        add(
+                            AppBar.OverflowAction(
+                                title = stringResource(
+                                    if (isAlertedRightAway) {
+                                        KMR.strings.action_alert_in_summary
+                                    } else {
+                                        KMR.strings.action_alert_right_away
+                                    },
+                                ),
+                                onClick = onToggleAlert,
                             ),
                         )
                     }

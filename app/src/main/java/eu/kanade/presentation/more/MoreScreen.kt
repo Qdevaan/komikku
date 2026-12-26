@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.GetApp
@@ -94,6 +95,7 @@ fun MoreScreen(
     onClickReadNext: () -> Unit = {},
     onClickRecap: () -> Unit = {},
     onClickSavedPages: () -> Unit = {},
+    onClickPageMarks: () -> Unit = {},
     // KMK <--
 ) {
     val uriHandler = LocalUriHandler.current
@@ -238,6 +240,14 @@ fun MoreScreen(
                     title = stringResource(KMR.strings.label_read_next),
                     icon = Icons.Outlined.BookmarkAdd,
                     onPreferenceClick = onClickReadNext,
+                )
+            }
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(KMR.strings.label_page_marks),
+                    subtitle = stringResource(KMR.strings.label_page_marks_summary),
+                    icon = Icons.Outlined.Bookmarks,
+                    onPreferenceClick = onClickPageMarks,
                 )
             }
             item {

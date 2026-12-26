@@ -1,4 +1,31 @@
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- KMK -> -->
+    <!-- Launchers show about four of them, so the most useful ones come first -->
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/sc_continue_48dp"
+        android:shortcutDisabledMessage="@string/app_not_available"
+        android:shortcutId="continue_reading"
+        android:shortcutLongLabel="@string/home_continue_reading"
+        android:shortcutShortLabel="@string/home_continue_reading">
+        <intent
+            android:action="eu.kanade.tachiyomi.CONTINUE_READING"
+            android:targetClass="eu.kanade.tachiyomi.ui.main.MainActivity"
+            android:targetPackage="${applicationId}" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/sc_search_48dp"
+        android:shortcutDisabledMessage="@string/app_not_available"
+        android:shortcutId="show_search"
+        android:shortcutLongLabel="@string/action_search"
+        android:shortcutShortLabel="@string/action_search">
+        <intent
+            android:action="eu.kanade.tachiyomi.SHOW_SEARCH"
+            android:targetClass="eu.kanade.tachiyomi.ui.main.MainActivity"
+            android:targetPackage="${applicationId}" />
+    </shortcut>
+    <!-- KMK <- -->
     <shortcut
         android:enabled="true"
         android:icon="@drawable/sc_collections_bookmark_48dp"

@@ -14,6 +14,7 @@ import tachiyomi.data.libraryUpdateErrorMessage.LibraryUpdateErrorMessageReposit
 import tachiyomi.data.privatelibrary.PrivateEntryRepositoryImpl
 import tachiyomi.domain.backup.service.BackupEncryption
 import tachiyomi.domain.history.interactor.GetContinueReading
+import tachiyomi.domain.library.service.NewChapterAlerts
 import tachiyomi.domain.libraryUpdateError.interactor.DeleteLibraryUpdateErrors
 import tachiyomi.domain.libraryUpdateError.interactor.GetLibraryUpdateErrorWithRelations
 import tachiyomi.domain.libraryUpdateError.interactor.GetLibraryUpdateErrors
@@ -24,6 +25,7 @@ import tachiyomi.domain.libraryUpdateErrorMessage.interactor.DeleteLibraryUpdate
 import tachiyomi.domain.libraryUpdateErrorMessage.interactor.GetLibraryUpdateErrorMessages
 import tachiyomi.domain.libraryUpdateErrorMessage.interactor.InsertLibraryUpdateErrorMessages
 import tachiyomi.domain.libraryUpdateErrorMessage.repository.LibraryUpdateErrorMessageRepository
+import tachiyomi.domain.pagemark.service.PageMarks
 import tachiyomi.domain.privatelibrary.repository.PrivateEntryRepository
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
@@ -66,6 +68,8 @@ class KMKDomainModule : InjektModule {
         addFactory { GetContinueReading(get(), get(), get(), get()) }
         addSingletonFactory { PrivateLibrary(get(), get(), get()) }
         addSingletonFactory { ReadNextList(get(), get(), get()) }
+        addSingletonFactory { PageMarks(get(), get(), get(), get()) }
+        addSingletonFactory { NewChapterAlerts(get()) }
         addSingletonFactory { PrivateDownloadHider(get(), get(), get(), get(), get(), get()) }
         addFactory {
             MakePrivateAutomatically(

@@ -152,6 +152,9 @@ class SettingsLayout(context: Context) {
                 .goesTo(SettingsTopic.NOTIFICATIONS, KMR.strings.settings_section_notifications),
             SettingsSource.LINKS.items(KMR.strings.reading_goal_reminder)
                 .goesTo(SettingsTopic.NOTIFICATIONS, KMR.strings.settings_section_notifications),
+            SettingsSource.LIBRARY
+                .items(KMR.strings.pref_new_chapter_summary, KMR.strings.pref_new_chapter_summary_time)
+                .goesTo(SettingsTopic.NOTIFICATIONS, KMR.strings.settings_section_notifications),
             SettingsSource.LIBRARY.items(KMR.strings.pref_show_updating_progress_banner)
                 .goesTo(SettingsTopic.NOTIFICATIONS, KMR.strings.settings_section_banners),
             SettingsSource.DATA
@@ -525,6 +528,9 @@ class SettingsLayout(context: Context) {
             MR.strings.pref_remove_after_read to "automatic clean storage",
             MR.strings.pref_library_update_interval to "new chapters check refresh schedule",
             KMR.strings.reading_goal_reminder to "goal daily streak notification",
+            KMR.strings.pref_smart_downloads to "automatic offline unread next chapter",
+            KMR.strings.pref_new_chapter_summary to "digest quiet daily notification favorite alert",
+            KMR.strings.incognito_tile_add to "private history tile panel",
         )
     }
 }

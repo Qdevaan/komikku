@@ -234,6 +234,20 @@ object SettingsDownloadScreen : SearchableSettings {
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.download_ahead),
             preferenceItems = persistentListOf(
+                // KMK -->
+                Preference.PreferenceItem.ListPreference(
+                    preference = downloadPreferences.smartDownloads,
+                    entries = listOf(0, 2, 3, 5, 10).associateWith { amount ->
+                        if (amount == 0) {
+                            stringResource(MR.strings.disabled)
+                        } else {
+                            stringResource(KMR.strings.pref_smart_downloads_amount, amount)
+                        }
+                    }.toImmutableMap(),
+                    title = stringResource(KMR.strings.pref_smart_downloads),
+                    subtitle = "%s. " + stringResource(KMR.strings.pref_smart_downloads_summary),
+                ),
+                // KMK <--
                 Preference.PreferenceItem.ListPreference(
                     preference = downloadPreferences.autoDownloadWhileReading,
                     entries = listOf(0, 2, 3, 5, 10)

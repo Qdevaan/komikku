@@ -100,11 +100,13 @@ import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.more.NewUpdateScreen
 import eu.kanade.tachiyomi.ui.more.OnboardingScreen
 import eu.kanade.tachiyomi.ui.more.WhatsNewScreen
+import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.isDebugBuildType
 import eu.kanade.tachiyomi.util.system.isNavigationBarNeedsScrim
 import eu.kanade.tachiyomi.util.system.isPreviewBuildType
 import eu.kanade.tachiyomi.util.system.isReleaseBuildType
+import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.updaterEnabled
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import exh.debug.DebugToggles
@@ -130,8 +132,10 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.backup.service.BackupPreferences
+import tachiyomi.domain.history.interactor.GetContinueReading
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
@@ -746,6 +750,15 @@ class MainActivity : BaseActivity() {
                 HomeScreen.Tab.More(toDownloads = true)
             }
             // KMK -->
+            Constants.SHORTCUT_CONTINUE -> {
+                lifecycleScope.launch { continueReading() }
+                null
+            }
+            Constants.SHORTCUT_SEARCH -> {
+                navigator.popUntilRoot()
+                navigator.push(GlobalSearchScreen())
+                null
+            }
             Constants.SHORTCUT_LIBRARY_UPDATE_ERRORS -> {
                 navigator.popUntilRoot()
                 HomeScreen.Tab.More(toDownloads = false, toLibraryUpdateErrors = true)
@@ -801,6 +814,21 @@ class MainActivity : BaseActivity() {
         ready = true
         return true
     }
+
+    // KMK -->
+    /** Opens the chapter that Home shows first. Never one of a private title. */
+    private suspend fun continueReading() {
+        val chapter = withIOContext {
+            // Some may have nothing left to read
+            Injekt.get<GetContinueReading>().subscribe(limit = 10).first().firstOrNull()?.chapter
+        }
+        if (chapter == null) {
+            toast(KMR.strings.shortcut_nothing_to_continue)
+        } else {
+            startActivity(ReaderActivity.newIntent(this, chapter.mangaId, chapter.id))
+        }
+    }
+    // KMK <--
 
     private fun Intent.isAddExtensionStoreIntent(): Boolean {
         return (scheme == "tachiyomi" && data?.host == "add-repo") ||
