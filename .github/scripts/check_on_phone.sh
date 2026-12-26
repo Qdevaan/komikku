@@ -15,10 +15,12 @@ PKG=app.komikku.beta
 ACTIVITY="$PKG/eu.kanade.tachiyomi.ui.main.MainActivity"
 DATA="/data/data/$PKG"
 IMAGE='system-images;android-34;google_apis;x86_64'
+# Without this, avdmanager may save the phone where the emulator doesn't look for it
+export ANDROID_AVD_HOME="$HOME/.android/avd"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 
 work=$(mktemp -d)
-mkdir -p "$OUT"
+mkdir -p "$OUT" "$ANDROID_AVD_HOME"
 failed=0
 
 start_phone() {
@@ -29,6 +31,12 @@ start_phone() {
   echo no | avdmanager create avd --force -n phone -k "$IMAGE" -d pixel_7 > /dev/null
   emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 \
     -cores 4 > "$OUT/emulator.log" 2>&1 &
+  local emulator_pid=$!
+  sleep 5
+  if ! kill -0 "$emulator_pid" 2> /dev/null; then
+    cat "$OUT/emulator.log"
+    return 1
+  fi
   timeout 300 adb wait-for-device
   timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
   adb root > /dev/null
