@@ -41,6 +41,11 @@ abstract class ViewerConfig(readerPreferences: ReaderPreferences, private val sc
     var dualPageRotateToFitInvert = false
         protected set
 
+    // KMK -->
+    var sharperPages = false
+        private set
+    // KMK <--
+
     abstract var navigator: ViewerNavigation
         protected set
 
@@ -67,6 +72,11 @@ abstract class ViewerConfig(readerPreferences: ReaderPreferences, private val sc
 
         readerPreferences.showNavigationOverlayOnStart
             .register({ navigationOverlayOnStart = it })
+
+        // KMK -->
+        readerPreferences.sharperPages
+            .register({ sharperPages = it }, { imagePropertyChangedListener?.invoke() })
+        // KMK <--
     }
 
     protected abstract fun defaultNavigation(): ViewerNavigation

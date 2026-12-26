@@ -113,6 +113,9 @@ class ReaderPreferences(
     // KMK -->
     val pagedDisableZoomIn: Preference<Boolean> = preferenceStore.getBoolean("paged_disable_zoom_in", false)
 
+    /** Enlarges pages that are smaller than the screen without blurring their lines. */
+    val sharperPages: Preference<Boolean> = preferenceStore.getBoolean("reader_sharper_pages", false)
+
     /** The language of the pages, or empty for the one of the source. */
     val translateFrom: Preference<String> = preferenceStore.getString("reader_translate_from", "")
 

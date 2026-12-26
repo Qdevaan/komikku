@@ -879,4 +879,7 @@
     <string name="translate_info">This is an experiment. Handwriting, sounds and vertical text are often misread.\n\nEach language is downloaded once, about 30 MB. After that everything happens on your phone with translations by Google. The page and its text aren\'t sent anywhere, but Google gets technical numbers like how long it took.</string>
     <string name="translate_no_text">Found no text on this page</string>
     <string name="translate_error">Can\'t translate this page. The first time needs an internet connection</string>
+    <!-- Sharper pages -->
+    <string name="pref_sharper_pages">Sharper pages</string>
+    <string name="pref_sharper_pages_summary">Shows small, blurry pages with clearer lines. They take a moment longer to appear</string>
 </resources>
