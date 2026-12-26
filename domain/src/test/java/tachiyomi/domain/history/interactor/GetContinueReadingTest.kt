@@ -28,10 +28,13 @@ class GetContinueReadingTest {
             listOf(chapter(firstArg<Long>() * 10), chapter(firstArg<Long>() * 10 + 1))
         }
     }
+    private val getCustomMangaInfo = mockk<GetCustomMangaInfo>().also { info ->
+        every { info.get(any()) } returns null
+    }
     private val getContinueReading = GetContinueReading(
         repository = repository,
         getNextChapters = getNextChapters,
-        getCustomMangaInfo = mockk<GetCustomMangaInfo> { every { get(any()) } returns null },
+        getCustomMangaInfo = getCustomMangaInfo,
         privateLibrary = mockk<PrivateLibrary> { every { subscribeIds() } returns privateIds },
     )
 
