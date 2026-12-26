@@ -1,0 +1,217 @@
+#!/usr/bin/env bash
+# Opens the app on an emulated phone that has a small library and many extensions, and measures how long it takes.
+# Fails if the app crashes or freezes, or if it opens much slower than the previous version.
+#
+# Usage: check_on_phone.sh <apk> [apk of the previous version]
+# Writes screenshots, logs and results.md to $OUT (default: phone).
+set -euo pipefail
+
+apk="$1"
+previous="${2:-}"
+OUT="${OUT:-phone}"
+EXTENSIONS="${EXTENSIONS:-300}"
+RUNS="${RUNS:-5}"
+PKG=app.komikku.beta
+ACTIVITY="$PKG/eu.kanade.tachiyomi.ui.main.MainActivity"
+DATA="/data/data/$PKG"
+IMAGE='system-images;android-34;google_apis;x86_64'
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+
+work=$(mktemp -d)
+mkdir -p "$OUT"
+failed=0
+
+start_phone() {
+  echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+  sudo udevadm control --reload-rules
+  sudo udevadm trigger --name-match=kvm
+  (yes || true) | sdkmanager --install emulator platform-tools "$IMAGE" > /dev/null
+  echo no | avdmanager create avd --force -n phone -k "$IMAGE" -d pixel_7 > /dev/null
+  emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 \
+    -cores 4 > "$OUT/emulator.log" 2>&1 &
+  timeout 300 adb wait-for-device
+  timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+  adb root > /dev/null
+  adb wait-for-device
+  # Its own setup would use the processor during the first measurements
+  sleep 20
+}
+
+# Real extension files are about this big. Nobody trusts them, so the app reads them but doesn't run them.
+make_extensions() {
+  local tools jar
+  tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+  jar=$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)
+  mkdir -p "$work/exts" "$work/assets" "$work/manifests"
+  head -c 150000 /dev/urandom > "$work/assets/data"
+  keytool -genkeypair -keystore "$work/key" -storepass android -alias key -keyalg RSA -validity 10000 \
+    -dname CN=test 2> /dev/null
+  make_extension() {
+    local name="eu.kanade.tachiyomi.extension.en.test$1"
+    cat > "$work/manifests/$1.xml" <<XML
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="$name"
+    android:versionCode="1" android:versionName="1.4.1">
+  <uses-feature android:name="tachiyomi.extension" />
+  <application android:label="Tachiyomi: Test $1" android:hasCode="false">
+    <meta-data android:name="tachiyomi.extension.class" android:value=".Test" />
+    <meta-data android:name="tachiyomi.extension.nsfw" android:value="0" />
+  </application>
+</manifest>
+XML
+    "$tools/aapt2" link -o "$work/exts/$name.ext" -I "$jar" --manifest "$work/manifests/$1.xml" \
+      --min-sdk-version 26 --target-sdk-version 34 -A "$work/assets"
+    "$tools/apksigner" sign --ks "$work/key" --ks-pass pass:android "$work/exts/$name.ext"
+    rm -f "$work/exts/$name.ext.idsig"
+  }
+  export -f make_extension
+  export work tools jar
+  seq "$EXTENSIONS" | xargs -P 4 -I{} bash -euc 'make_extension {}'
+  ls "$work/exts" | wc -l
+}
+
+make_library() {
+  mkdir -p "$work/covers"
+  local titles=('Blue Harbor' 'Night Courier' 'The Last Lantern' 'Paper Dragons' 'Cloud Kitchen' 'Iron Garden'
+    'Second Summer' 'Moonlit Detective' 'A Quiet Kingdom' 'River of Glass' 'Ninth Street' 'Winter Archive')
+  local now id chapter read hour=3600000
+  now=$(($(date +%s) * 1000))
+  {
+    echo 'BEGIN;'
+    for i in "${!titles[@]}"; do
+      id=$((i + 1))
+      convert -size 400x600 "gradient:hsl($((i * 30)),65%,45%)-hsl($((i * 30 + 40)),70%,20%)" "$work/covers/$id.png"
+      echo "INSERT INTO mangas(_id, source, url, author, description, title, status, thumbnail_url, favorite, initialized,
+        viewer, chapter_flags, cover_last_modified, date_added)
+        VALUES($id, 1, '/m/$id', 'Test Author', 'A story to test the app with. It has a longer description, so the title page can be checked too.', '${titles[$i]}', 1, 'file://$DATA/files/covers/$id.png', 1, 1, 0, 0, 0,
+        $((now - 900 * hour)));"
+      for chapter in $(seq 1 20); do
+        # The first ones are being read, and the last chapters are new
+        read=0
+        [ "$id" -le 8 ] && [ "$chapter" -lt $((id + 8)) ] && read=1
+        echo "INSERT INTO chapters(_id, manga_id, url, name, read, bookmark, last_page_read, chapter_number, source_order,
+          date_fetch, date_upload) VALUES($((id * 100 + chapter)), $id, '/m/$id/$chapter', 'Chapter $chapter', $read, 0,
+          $((read ? 0 : 4)), $chapter, $((20 - chapter)), $((now - (21 - chapter) * 20 * hour)),
+          $((now - (21 - chapter) * 20 * hour)));"
+      done
+      if [ "$id" -le 8 ]; then
+        echo "INSERT INTO history(chapter_id, last_read, time_read)
+          VALUES($((id * 100 + id + 8)), $((now - id * 5 * hour)), 60000);"
+      fi
+    done
+    echo 'COMMIT;'
+  } > "$work/library.sql"
+}
+
+run_on_phone() { adb shell "$1" | tr -d '\r'; }
+
+put_data() {
+  local uid
+  uid=$(run_on_phone "stat -c %u $DATA")
+  cat > "$work/prefs.xml" <<'XML'
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="__APP_STATE_onboarding_complete" value="true" />
+    <int name="__APP_STATE_preview_last_version_code" value="999999" />
+</map>
+XML
+  adb push "$work/prefs.xml" /data/local/tmp/prefs.xml > /dev/null
+  run_on_phone "mkdir -p $DATA/shared_prefs $DATA/files && cp /data/local/tmp/prefs.xml $DATA/shared_prefs/${PKG}_preferences.xml"
+  adb push "$work/covers" "$DATA/files/" > /dev/null
+  run_on_phone "chown -R $uid:$uid $DATA/shared_prefs $DATA/files && restorecon -R $DATA"
+
+  # The app makes its database first
+  adb shell am start -W -n "$ACTIVITY" > /dev/null
+  sleep 15
+  adb shell am force-stop "$PKG"
+  adb push "$work/library.sql" /data/local/tmp/library.sql > /dev/null
+  run_on_phone "sqlite3 $DATA/databases/tachiyomi.db < /data/local/tmp/library.sql"
+  adb push "$work/exts" "$DATA/files/" > /dev/null
+  run_on_phone "chown -R $uid:$uid $DATA/databases $DATA/files && restorecon -R $DATA"
+}
+
+# Prints "<ms until the first screen> <longest time in ms that the screen was stuck>", the median of all the runs
+measure() {
+  local opened stuck
+  adb shell cmd package compile -m speed-profile -f "$PKG" > /dev/null
+  : > "$work/runs"
+  for _ in $(seq "$RUNS"); do
+    adb shell am force-stop "$PKG"
+    sleep 2
+    adb logcat -c || true
+    opened=$(run_on_phone "timeout 60 am start -W -n $ACTIVITY" | sed -n 's/^TotalTime: //p')
+    # A tap that isn't handled within 5 seconds is what makes Android offer to close an app
+    adb shell input tap 500 1200 &
+    sleep 14
+    wait $! || true
+    adb logcat -d > "$work/log"
+    # Each frame that was skipped is 1/60 of a second
+    stuck=$(sed -n 's/.*Skipped \([0-9]*\) frames.*/\1/p' "$work/log" | sort -n | tail -1)
+    echo "${opened:-60000} $((${stuck:-0} * 1000 / 60))" | tee -a "$work/runs" >&2
+    cat "$work/log" >> "$OUT/$1.log"
+  done
+  echo "$(cut -d' ' -f1 "$work/runs" | sort -n | sed -n "$(((RUNS + 1) / 2))p") $(cut -d' ' -f2 "$work/runs" |
+    sort -n | sed -n "$(((RUNS + 1) / 2))p")"
+}
+
+count_failures() {
+  grep -cE "ANR in $PKG|Process: $PKG[, ]" "$OUT/$1.log" || true
+}
+
+tap_text() {
+  local bounds
+  adb shell uiautomator dump /data/local/tmp/ui.xml > /dev/null 2>&1 || return 1
+  bounds=$(run_on_phone 'cat /data/local/tmp/ui.xml' | grep -oE "text=\"$1\"[^>]*bounds=\"[^\"]*\"" | tail -1 |
+    grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr '[],' '   ')
+  [ -n "$bounds" ] || return 1
+  # shellcheck disable=SC2086
+  set -- $bounds
+  adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
+}
+
+take_screenshots() {
+  local screen
+  adb shell am force-stop "$PKG"
+  adb shell am start -W -n "$ACTIVITY" > /dev/null
+  sleep 12
+  adb exec-out screencap -p > "$OUT/0-start.png"
+  for screen in Home Library Discover You Updates History Browse More Settings; do
+    if tap_text "$screen"; then
+      sleep 4
+      adb exec-out screencap -p > "$OUT/$screen.png"
+    fi
+  done
+  adb logcat -d > "$OUT/screens.log"
+}
+
+make_library
+make_extensions &
+extensions_job=$!
+start_phone
+wait $extensions_job
+echo '| Version | Opens in | Longest freeze | Crashes and freezes |' > "$OUT/results.md"
+echo '|---|---|---|---|' >> "$OUT/results.md"
+
+adb install "${previous:-$apk}" > /dev/null
+put_data
+if [ -n "$previous" ]; then
+  read -r old_opened old_stuck <<< "$(measure previous)"
+  echo "| Previous | $old_opened ms | $old_stuck ms | $(count_failures previous) |" >> "$OUT/results.md"
+  # Also checks that it installs as an update, with the data of the previous version
+  adb install -r "$apk" > /dev/null
+fi
+read -r opened stuck <<< "$(measure new)"
+take_screenshots
+crashes=$(($(count_failures new) + $(count_failures screens)))
+echo "| New | $opened ms | $stuck ms | $crashes |" >> "$OUT/results.md"
+cat "$OUT/results.md" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+
+if [ "$crashes" -gt 0 ]; then
+  echo "::error::The app crashed or froze on the emulated phone"
+  grep -hE -A 25 "ANR in $PKG|FATAL EXCEPTION" "$OUT/new.log" "$OUT/screens.log" | head -80
+  failed=1
+fi
+if [ -n "$previous" ] && [ $((opened + stuck)) -gt $(((old_opened + old_stuck) * 3 / 2 + 500)) ]; then
+  echo "::error::The app opens much slower than the previous version"
+  failed=1
+fi
+exit $failed

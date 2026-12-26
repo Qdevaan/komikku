@@ -1,0 +1,50 @@
+name: Phone check
+# Opens two published versions of the app on an emulated phone, and compares how fast they are.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release to check, such as r10891
+        required: true
+      previous:
+        description: Release to compare it with
+        required: true
+      extensions:
+        description: Number of extensions on the phone
+        default: '300'
+
+permissions:
+  contents: read
+
+jobs:
+  phone:
+    runs-on: 'ubuntu-24.04'
+    timeout-minutes: 45
+    steps:
+      - name: Clone Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get the versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          PREVIOUS: ${{ inputs.previous }}
+        run: |
+          gh release download "$VERSION" --pattern '*.apk' --output new.apk
+          gh release download "$PREVIOUS" --pattern '*.apk' --output previous.apk
+
+      - name: Open them on a phone
+        env:
+          EXTENSIONS: ${{ inputs.extensions }}
+        run: bash .github/scripts/check_on_phone.sh new.apk previous.apk
+
+      - name: Keep the screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: phone
+          path: phone
+          retention-days: 14
