@@ -35,6 +35,7 @@ import eu.kanade.presentation.library.DeleteLibraryMangaDialog
 import eu.kanade.presentation.library.LibrarySettingsDialog
 import eu.kanade.presentation.library.ResetInfoMangaDialog
 import eu.kanade.presentation.library.components.LibraryContent
+import eu.kanade.presentation.library.components.LibraryShelves
 import eu.kanade.presentation.library.components.LibraryToolbar
 import eu.kanade.presentation.library.components.SyncFavoritesConfirmDialog
 import eu.kanade.presentation.library.components.SyncFavoritesProgressDialog
@@ -211,6 +212,14 @@ data object LibraryTab : Tab {
                         showPrivate = state.showPrivate,
                         onShowPrivateChange = screenModel::setShowPrivate,
                     )
+                    if (!state.selectionMode && !(state.showPrivate && !isPrivateUnlocked)) {
+                        LibraryShelves(
+                            shelves = LibraryShelf.entries
+                                .filter { it in state.libraryData.shelves || it == state.shelf },
+                            selected = state.shelf,
+                            onSelect = screenModel::selectShelf,
+                        )
+                    }
                 }
                 // KMK <--
             },
@@ -370,7 +379,7 @@ data object LibraryTab : Tab {
                             selection = state.selection,
                             contentPadding = contentPadding,
                             currentPage = state.coercedActiveCategoryIndex,
-                            hasActiveFilters = state.hasActiveFilters,
+                            hasActiveFilters = state.hasActiveFilters /* KMK --> */ || state.shelf != null, /* KMK <-- */
                             showPageTabs = state.showCategoryTabs || !state.searchQuery.isNullOrEmpty(),
                             onChangeCurrentPage = screenModel::updateActiveCategoryIndex,
                             onClickManga = { navigator.push(MangaScreen(it)) },

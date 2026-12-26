@@ -552,6 +552,12 @@
     <string name="search_failed_sources">Sources that didn\'t answer: %1$d. Tap to see which.</string>
     <string name="search_source_count">%1$d sources</string>
     <string name="action_search_all_sources">Search all sources</string>
+    <!-- Shelves of the library -->
+    <string name="shelf_almost_finished">Almost finished</string>
+    <string name="shelf_not_started">Not started</string>
+    <string name="shelf_forgotten">Not read in a while</string>
+    <string name="pref_library_shelves">Shelves in the library</string>
+    <string name="pref_library_shelves_summary">Buttons to show only what is almost finished, not started, or not read for a month</string>
     <!-- Install all extensions -->
     <string name="action_install_all_extensions">Install all extensions</string>
     <string name="bulk_install_count">%1$d extensions will be installed</string>

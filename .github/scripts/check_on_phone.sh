@@ -182,10 +182,27 @@ take_screenshots() {
   adb shell am start -W -n "$ACTIVITY" > /dev/null
   sleep 12
   adb exec-out screencap -p > "$OUT/0-start.png"
-  for screen in Home Library Discover You Updates History Browse More Settings; do
+  if tap_text 'Search your library and sources'; then
+    sleep 3
+    adb shell input text blue
+    adb shell input keyevent ENTER
+    sleep 8
+    adb exec-out screencap -p > "$OUT/search.png"
+    adb shell am force-stop "$PKG"
+    adb shell am start -W -n "$ACTIVITY" > /dev/null
+    sleep 8
+  fi
+  # Home is open already, and a tap on the tab that is open does something else
+  for screen in Library Discover You Updates History Browse More Settings; do
     if tap_text "$screen"; then
       sleep 4
       adb exec-out screencap -p > "$OUT/$screen.png"
+      if [ "$screen" = Library ] && tap_text 'Paper Dragons'; then
+        sleep 5
+        adb exec-out screencap -p > "$OUT/title.png"
+        adb shell input keyevent BACK
+        sleep 2
+      fi
     fi
   done
   # These are on the screen of the settings, which is still open

@@ -289,6 +289,11 @@ object SettingsLibraryScreen : SearchableSettings {
                 ),
                 // KMK -->
                 Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.showShelves,
+                    title = stringResource(KMR.strings.pref_library_shelves),
+                    subtitle = stringResource(KMR.strings.pref_library_shelves_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.showEmptyCategoriesSearch,
                     title = stringResource(KMR.strings.pref_show_empty_categories_search),
                 ),

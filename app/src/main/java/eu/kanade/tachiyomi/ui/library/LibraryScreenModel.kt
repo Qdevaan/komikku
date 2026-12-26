@@ -197,13 +197,26 @@ class LibraryScreenModel(
                 combine(
                     state.map { it.includedCategories }.distinctUntilChanged(),
                     state.map { it.excludedCategories }.distinctUntilChanged(),
-                    ::Pair,
+                    combine(
+                        state.map { it.shelf }.distinctUntilChanged(),
+                        libraryPreferences.showShelves.changes(),
+                        ::Pair,
+                    ),
+                    ::Triple,
                 ),
                 // KMK <--
                 getLibraryItemPreferencesFlow(),
-            ) { (searchQuery, categories, shownFavorites), (tracksMap, trackingFilters), (includedCategories, excludedCategories), itemPreferences ->
+            ) { (searchQuery, categories, shownFavorites), (tracksMap, trackingFilters), (includedCategories, excludedCategories, shelfFilter), itemPreferences ->
                 // KMK -->
-                val (favorites, isPrivate) = shownFavorites
+                val (allFavorites, isPrivate) = shownFavorites
+                val now = System.currentTimeMillis()
+                val (selectedShelf, showShelves) = shelfFilter
+                val shelf = selectedShelf.takeIf { showShelves }
+                val favorites = if (shelf == null) {
+                    allFavorites
+                } else {
+                    allFavorites.fastFilter { shelf.includes(it.libraryManga, now) }
+                }
                 // KMK <--
                 val filteredFavorites = favorites
                     .applyFilters(
@@ -237,6 +250,7 @@ class LibraryScreenModel(
                     loggedInTrackerIds = trackingFilters.keys,
                     // KMK -->
                     isPrivate = isPrivate,
+                    shelves = if (showShelves) allFavorites.fastMap { it.libraryManga }.findShelves(now) else emptyList(),
                     // KMK <--
                 )
             }
@@ -259,7 +273,7 @@ class LibraryScreenModel(
                             it.groupType,
                             // SY <--
                             // KMK -->
-                            it.searchQuery.isNullOrBlank() && !it.hasActiveFilters,
+                            it.searchQuery.isNullOrBlank() && !it.hasActiveFilters && it.shelf == null,
                             // KMK <--
                         )
                     }
@@ -856,7 +870,16 @@ class LibraryScreenModel(
     }
 
     /** Closes everything that could still show an entry of the tab that is being left or locked. */
-    private fun State.withoutOpenItems() = copy(selection = emptySet(), searchQuery = null, dialog = null)
+    private fun State.withoutOpenItems() = copy(
+        selection = emptySet(),
+        searchQuery = null,
+        dialog = null,
+        shelf = null,
+    )
+
+    fun selectShelf(shelf: LibraryShelf?) {
+        mutableState.update { it.copy(shelf = shelf, selection = emptySet()) }
+    }
     // KMK <--
 
     private fun getFavoritesFlow(): Flow<List<LibraryItem>> {
@@ -1823,6 +1846,7 @@ class LibraryScreenModel(
         val loggedInTrackerIds: Set<Long> = emptySet(),
         // KMK -->
         val isPrivate: Boolean = false,
+        val shelves: List<LibraryShelf> = emptyList(),
         // KMK <--
     ) {
         val favoritesById by lazy { favorites.associateBy { it.id } }
@@ -1855,6 +1879,7 @@ class LibraryScreenModel(
         val includedCategories: ImmutableSet<Long> = persistentSetOf(),
         val excludedCategories: ImmutableSet<Long> = persistentSetOf(),
         val showPrivate: Boolean = false,
+        val shelf: LibraryShelf? = null,
         // KMK <--
     ) {
         // KMK -->
@@ -1878,7 +1903,7 @@ class LibraryScreenModel(
 
         val activeCategory: Category? = displayedCategories.getOrNull(coercedActiveCategoryIndex)
 
-        val isLibraryEmpty = libraryData.favorites.isEmpty()
+        val isLibraryEmpty = libraryData.favorites.isEmpty() /* KMK --> */ && shelf == null /* KMK <-- */
 
         val selectionMode = selection.isNotEmpty()
 

@@ -247,6 +247,9 @@ class LibraryPreferences(
 
     // KMK -->
     val showEmptyCategoriesSearch: Preference<Boolean> = preferenceStore.getBoolean("show_empty_categories_search", false)
+
+    /** Whether the library offers to show only what is almost finished, not started or not read in a while. */
+    val showShelves: Preference<Boolean> = preferenceStore.getBoolean("library_shelves", true)
     // KMK <--
     // endregion
 
