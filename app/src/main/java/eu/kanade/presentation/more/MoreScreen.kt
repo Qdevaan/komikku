@@ -42,6 +42,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
@@ -50,6 +52,7 @@ import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import exh.pref.DelegateSourcePreferences
 import exh.source.ExhPreferences
+import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.core.common.Constants
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
@@ -99,13 +102,42 @@ fun MoreScreen(
     val delegateSourcePreferences = remember { Injekt.get<DelegateSourcePreferences>() }
     // SY <--
 
-    Scaffold { contentPadding ->
+    // KMK -->
+    val isHomeLayout = onClickManageSources != null
+    // KMK <--
+    Scaffold(
+        // KMK -->
+        topBar = { scrollBehavior ->
+            if (isHomeLayout) {
+                AppBar(
+                    title = stringResource(KMR.strings.label_you),
+                    actions = {
+                        AppBarActions(
+                            persistentListOf(
+                                AppBar.Action(
+                                    title = stringResource(MR.strings.label_settings),
+                                    icon = Icons.Outlined.Settings,
+                                    onClick = onClickSettings,
+                                ),
+                            ),
+                        )
+                    },
+                    scrollBehavior = scrollBehavior,
+                )
+            }
+        },
+        // KMK <--
+    ) { contentPadding ->
         ScrollbarLazyColumn(
             // KMK: use contentPadding as preferable padding for ScrollbarLazyColumn when not using stickyHeader
             contentPadding = contentPadding,
         ) {
-            item {
-                LogoHeader()
+            // KMK -->
+            if (!isHomeLayout) {
+                // KMK <--
+                item {
+                    LogoHeader()
+                }
             }
             item {
                 SwitchPreferenceWidget(

@@ -197,7 +197,7 @@ count_failures() {
 tap_text() {
   local bounds
   adb shell uiautomator dump /data/local/tmp/ui.xml > /dev/null 2>&1 || return 1
-  bounds=$(run_on_phone 'cat /data/local/tmp/ui.xml' | grep -oE "text=\"$1\"[^>]*bounds=\"[^\"]*\"" | tail -1 |
+  bounds=$(run_on_phone 'cat /data/local/tmp/ui.xml' | grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"[^\"]*\"" | tail -1 |
     grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr '[],' '   ')
   [ -n "$bounds" ] || return 1
   # shellcheck disable=SC2086
@@ -222,7 +222,7 @@ take_screenshots() {
     sleep 8
   fi
   # Home is open already, and a tap on the tab that is open does something else
-  for screen in Library Discover You Updates History Browse More Settings; do
+  for screen in Library Discover You Settings; do
     if tap_text "$screen"; then
       sleep 4
       adb exec-out screencap -p > "$OUT/$screen.png"
