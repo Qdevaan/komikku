@@ -24,6 +24,9 @@ class SyncPreferences(
     val webDavUsername: Preference<String> = preferenceStore.getString("connection_webdav_username", "")
     val webDavPassword: Preference<String> = preferenceStore.getString("connection_webdav_password", "")
     val webDavFolder: Preference<String> = preferenceStore.getString("connection_webdav_folder", "komikku")
+
+    /** Key of the file in the user's Google Drive, the same on all of their phones. Empty until sync is set up. */
+    val driveSyncKey: Preference<String> = preferenceStore.getString(Preference.appStateKey("drive_sync_key"), "")
     // KMK <--
 
     val googleDriveAccessToken: Preference<String> = preferenceStore.getString(

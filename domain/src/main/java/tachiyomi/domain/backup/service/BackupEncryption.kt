@@ -1,5 +1,6 @@
 package tachiyomi.domain.backup.service
 
+import tachiyomi.core.common.preference.Preference
 import java.nio.ByteBuffer
 import java.security.GeneralSecurityException
 import java.security.MessageDigest
@@ -21,9 +22,12 @@ import javax.crypto.spec.SecretKeySpec
  * File layout: [MAGIC], iterations (4 bytes), salt, nonce, encrypted data.
  */
 class BackupEncryption(
-    private val preferences: BackupPreferences,
-    private val iterations: Int = 600_000,
+    private val keyPreference: Preference<String>,
+    private val iterations: Int = DEFAULT_ITERATIONS,
 ) {
+    constructor(preferences: BackupPreferences, iterations: Int = DEFAULT_ITERATIONS) :
+        this(preferences.backupKey, iterations)
+
     /** Keys of files that the user entered the password for, by salt. */
     private val openedKeys = ConcurrentHashMap<String, Key>()
 
@@ -32,7 +36,7 @@ class BackupEncryption(
     /** Slow on purpose, don't call this from the main thread. */
     fun setPassword(password: String) {
         val salt = randomBytes(SALT_BYTES)
-        preferences.backupKey.set(Key(iterations, salt, derive(password, salt, iterations)).serialize())
+        keyPreference.set(Key(iterations, salt, derive(password, salt, iterations)).serialize())
     }
 
     /**
@@ -41,7 +45,7 @@ class BackupEncryption(
     fun turnOff(currentPassword: String): Boolean {
         val key = getKey() ?: return true
         val isRight = MessageDigest.isEqual(key.bytes, derive(currentPassword, key.salt, key.iterations))
-        if (isRight) preferences.backupKey.delete()
+        if (isRight) keyPreference.delete()
         return isRight
     }
 
@@ -75,14 +79,31 @@ class BackupEncryption(
      * @return False if [password] is wrong or the file is damaged.
      */
     fun open(file: ByteArray, password: String): Boolean {
-        val header = Header.parse(file) ?: return false
+        val key = findKey(file, password) ?: return false
+        openedKeys[key.salt.encode()] = key
+        return true
+    }
+
+    /**
+     * From now on uses the same key as [file], so this phone and the one that made it can read each other's files.
+     * Slow on purpose, don't call this from the main thread.
+     *
+     * @return False if [password] is wrong or the file is damaged.
+     */
+    fun join(file: ByteArray, password: String): Boolean {
+        val key = findKey(file, password) ?: return false
+        keyPreference.set(key.serialize())
+        return true
+    }
+
+    private fun findKey(file: ByteArray, password: String): Key? {
+        val header = Header.parse(file) ?: return null
         val key = Key(header.iterations, header.salt, derive(password, header.salt, header.iterations))
         return try {
             decrypt(file, header, key)
-            openedKeys[header.salt.encode()] = key
-            true
+            key
         } catch (_: GeneralSecurityException) {
-            false
+            null
         }
     }
 
@@ -99,7 +120,7 @@ class BackupEncryption(
         }
     }
 
-    private fun getKey(): Key? = Key.parse(preferences.backupKey.get())
+    private fun getKey(): Key? = Key.parse(keyPreference.get())
 
     class PasswordRequiredException : GeneralSecurityException("This backup needs its password")
 
@@ -138,6 +159,7 @@ class BackupEncryption(
         private const val NONCE_BYTES = 12
         private const val TAG_BITS = 128
         private const val KEY_BITS = 256
+        private const val DEFAULT_ITERATIONS = 600_000
         private const val MAX_ITERATIONS = 10_000_000
         private val HEADER_BYTES = MAGIC.size + Int.SIZE_BYTES + SALT_BYTES + NONCE_BYTES
 

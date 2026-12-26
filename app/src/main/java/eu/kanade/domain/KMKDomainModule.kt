@@ -14,6 +14,7 @@ import tachiyomi.data.libraryUpdateError.LibraryUpdateErrorWithRelationsReposito
 import tachiyomi.data.libraryUpdateErrorMessage.LibraryUpdateErrorMessageRepositoryImpl
 import tachiyomi.data.privatelibrary.PrivateEntryRepositoryImpl
 import tachiyomi.domain.backup.service.BackupEncryption
+import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.history.interactor.GetContinueReading
 import tachiyomi.domain.library.service.NewChapterAlerts
 import tachiyomi.domain.libraryUpdateError.interactor.DeleteLibraryUpdateErrors
@@ -26,6 +27,7 @@ import tachiyomi.domain.libraryUpdateErrorMessage.interactor.DeleteLibraryUpdate
 import tachiyomi.domain.libraryUpdateErrorMessage.interactor.GetLibraryUpdateErrorMessages
 import tachiyomi.domain.libraryUpdateErrorMessage.interactor.InsertLibraryUpdateErrorMessages
 import tachiyomi.domain.libraryUpdateErrorMessage.repository.LibraryUpdateErrorMessageRepository
+import tachiyomi.domain.mood.interactor.PickTitles
 import tachiyomi.domain.pagemark.service.PageMarks
 import tachiyomi.domain.privatelibrary.repository.PrivateEntryRepository
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
@@ -62,7 +64,7 @@ class KMKDomainModule : InjektModule {
 
         addSingletonFactory<PrivateEntryRepository> { PrivateEntryRepositoryImpl(get()) }
         addSingletonFactory { PrivateLibraryLock(get()) }
-        addSingletonFactory { BackupEncryption(get()) }
+        addSingletonFactory { BackupEncryption(get<BackupPreferences>()) }
         addSingletonFactory { GoogleDriveAuth(get<Application>()) }
         addSingletonFactory {
             DriveBackupClient(DriveBackupClient.createHttpClient(get<NetworkHelper>().client), get<GoogleDriveAuth>())
@@ -75,6 +77,7 @@ class KMKDomainModule : InjektModule {
         addSingletonFactory { NewChapterAlerts(get()) }
         addSingletonFactory { TitleRatings(get(), get()) }
         addFactory { GetSuggestions(get(), get(), get()) }
+        addFactory { PickTitles(get(), get(), get()) }
         addSingletonFactory { RelatedSuggestions(get(), get(), get(), get(), get(), get(), get(), get()) }
         addSingletonFactory { PrivateDownloadHider(get(), get(), get(), get(), get(), get()) }
         addFactory {

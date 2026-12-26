@@ -21,8 +21,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -75,6 +78,7 @@ private val CoverWidth = 112.dp
 fun HomeTabContent(
     state: HomeTabScreenModel.State,
     onClickSearch: () -> Unit,
+    onClickMood: () -> Unit,
     onClickContinue: (Chapter) -> Unit,
     onClickManga: (mangaId: Long) -> Unit,
     onClickHistory: () -> Unit,
@@ -129,6 +133,20 @@ fun HomeTabContent(
         ) {
             LazyColumn(contentPadding = contentPadding) {
                 item(key = "search") { SearchBox(onClickSearch) }
+                item(key = "mood") {
+                    AssistChip(
+                        onClick = onClickMood,
+                        label = { Text(stringResource(KMR.strings.label_mood_picker)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Casino,
+                                contentDescription = null,
+                                modifier = Modifier.size(AssistChipDefaults.IconSize),
+                            )
+                        },
+                        modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium),
+                    )
+                }
                 if (state.continueReading?.isEmpty() != true) {
                     item(key = "continue-header") {
                         SectionHeader(stringResource(KMR.strings.home_continue_reading), onClickHistory)

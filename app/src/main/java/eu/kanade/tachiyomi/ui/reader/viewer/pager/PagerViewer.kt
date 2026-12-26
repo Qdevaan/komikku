@@ -360,10 +360,30 @@ abstract class PagerViewer(
         moveLeft()
     }
 
+    // KMK -->
+    /**
+     * Moves to the next panel of the page, or to the page at that side after the last one.
+     *
+     * @return false if the page isn't shown panel by panel
+     */
+    private fun moveByPanel(toRight: Boolean): Boolean {
+        val holder = (currentPage as? ReaderPage)?.let(::getPageHolder) ?: return false
+        if (!holder.hasPanels) return false
+        if (holder.moveToPanel(forward = toRight != (this is R2LPagerViewer))) return true
+
+        val position = pager.currentItem + if (toRight) 1 else -1
+        if (position in 0..<adapter.count) pager.setCurrentItem(position, config.usePageTransitions)
+        return true
+    }
+    // KMK <--
+
     /**
      * Moves to the page at the right.
      */
     protected open fun moveRight() {
+        // KMK -->
+        if (moveByPanel(toRight = true)) return
+        // KMK <--
         if (pager.currentItem != adapter.count - 1) {
             val holder = (currentPage as? ReaderPage)?.let(::getPageHolder)
             if (holder != null && config.navigateToPan && holder.canPanRight()) {
@@ -378,6 +398,9 @@ abstract class PagerViewer(
      * Moves to the page at the left.
      */
     protected open fun moveLeft() {
+        // KMK -->
+        if (moveByPanel(toRight = false)) return
+        // KMK <--
         if (pager.currentItem != 0) {
             val holder = (currentPage as? ReaderPage)?.let(::getPageHolder)
             if (holder != null && config.navigateToPan && holder.canPanLeft()) {
@@ -394,7 +417,7 @@ abstract class PagerViewer(
     protected open fun moveUp() {
         // KMK -->
         val holder = (currentPage as? ReaderPage)?.let(::getPageHolder)
-        if (holder != null && holder.canPanUp()) {
+        if (holder != null && !holder.hasPanels && holder.canPanUp()) {
             holder.panUp()
         } else {
             // KMK <--
@@ -408,7 +431,7 @@ abstract class PagerViewer(
     protected open fun moveDown() {
         // KMK -->
         val holder = (currentPage as? ReaderPage)?.let(::getPageHolder)
-        if (holder != null && holder.canPanDown()) {
+        if (holder != null && !holder.hasPanels && holder.canPanDown()) {
             holder.panDown()
         } else {
             // KMK <--

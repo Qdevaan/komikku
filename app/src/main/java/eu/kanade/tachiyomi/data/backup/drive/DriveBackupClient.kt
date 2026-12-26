@@ -41,27 +41,34 @@ class DriveBackupClient(
 
     /** @return The backups of all the user's phones, latest first. */
     suspend fun getBackups(): List<DriveBackup> {
-        return search(TYPE_BACKUP)
-            .map { file ->
-                DriveBackup(
-                    id = file.id,
-                    name = file.name,
-                    size = file.size?.toLongOrNull() ?: 0,
-                    deviceId = file.appProperties[DEVICE_KEY].orEmpty(),
-                )
-            }
-            .sortedByDescending { it.date ?: LocalDateTime.MIN }
+        return getFiles(TYPE_BACKUP).sortedByDescending { it.date ?: LocalDateTime.MIN }
     }
 
+    /** @return What the user's phones sync with each other. Usually it's one file, or more if they did it at once. */
+    suspend fun getSyncFiles(): List<DriveBackup> = getFiles(TYPE_SYNC)
+
+    private suspend fun getFiles(type: String): List<DriveBackup> {
+        return search(type).map { file ->
+            DriveBackup(
+                id = file.id,
+                name = file.name,
+                size = file.size?.toLongOrNull() ?: 0,
+                deviceId = file.appProperties[DEVICE_KEY].orEmpty(),
+            )
+        }
+    }
+
+    suspend fun uploadSyncFile(data: ByteArray, deviceId: String) = upload(SYNC_FILE_NAME, data, deviceId, TYPE_SYNC)
+
     /** Checks that Google Drive got the same bytes, and deletes the file again if it didn't. */
-    suspend fun upload(name: String, data: ByteArray, deviceId: String) {
+    suspend fun upload(name: String, data: ByteArray, deviceId: String, type: String = TYPE_BACKUP) {
         val folderId = getFolderId()
         val metadata = buildJsonObject {
             put("name", name)
             put("mimeType", BACKUP_MIME_TYPE)
             putJsonArray("parents") { add(folderId) }
             putJsonObject("appProperties") {
-                put(TYPE_KEY, TYPE_BACKUP)
+                put(TYPE_KEY, type)
                 put(DEVICE_KEY, deviceId)
             }
         }
@@ -195,6 +202,7 @@ class DriveBackupClient(
         private const val UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files"
 
         private const val FOLDER_NAME = "Komikku backups"
+        private const val SYNC_FILE_NAME = "Komikku sync"
         private const val FOLDER_MIME_TYPE = "application/vnd.google-apps.folder"
         private const val BACKUP_MIME_TYPE = "application/octet-stream"
         private val JSON_MIME_TYPE = "application/json; charset=utf-8".toMediaType()
@@ -203,6 +211,7 @@ class DriveBackupClient(
         private const val TYPE_KEY = "type"
         private const val TYPE_FOLDER = "folder"
         private const val TYPE_BACKUP = "backup"
+        private const val TYPE_SYNC = "sync"
         private const val DEVICE_KEY = "device"
 
         private val json = Json { ignoreUnknownKeys = true }

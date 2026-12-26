@@ -93,6 +93,7 @@ import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.chapter.service.getChapterSort
 import tachiyomi.domain.download.service.DownloadPreferences
+import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.history.interactor.GetNextChapters
 import tachiyomi.domain.history.interactor.UpsertHistory
 import tachiyomi.domain.history.model.HistoryUpdate
@@ -149,6 +150,7 @@ class ReaderViewModel @JvmOverloads constructor(
     // SY <--
     // KMK -->
     private val makePrivateAutomatically: MakePrivateAutomatically = Injekt.get(),
+    private val getHistory: GetHistory = Injekt.get(),
     // KMK <--
 ) : ViewModel() {
 
@@ -511,13 +513,16 @@ class ReaderViewModel @JvmOverloads constructor(
                         // SY <--
                     )
 
-                    loadChapter(
+                    /* KMK --> */ val chapters = /* KMK <-- */ loadChapter(
                         loader!!,
                         chapterList.first { chapterId == it.chapter.id },
                         // SY -->
                         page,
                         // SY <--
                     )
+                    // KMK -->
+                    viewModelScope.launchIO { recallStory(manga, chapters) }
+                    // KMK <--
                     Result.success(true)
                 } else {
                     // Unlikely but okay
@@ -643,6 +648,35 @@ class ReaderViewModel @JvmOverloads constructor(
             mutableState.update { it.copy(isLoadingAdjacentChapter = false) }
         }
     }
+
+    // KMK -->
+    /** Shows the last pages that were read, if that was long ago. */
+    private suspend fun recallStory(manga: Manga, chapters: ViewerChapters) {
+        if (!readerPreferences.recallStory.get()) return
+        val current = chapters.currChapter
+        val previous = chapters.prevChapter
+        val history = (state.value.mergedManga?.keys ?: setOf(manga.id)).flatMap { getHistory.await(it) }
+        val chapterIds = setOfNotNull(current.chapter.id, previous?.chapter?.id)
+        val lastRead = StoryRecall.getLastRead(history, chapterIds, System.currentTimeMillis()) ?: return
+
+        val page = current.requestedPage
+        if (previous != null && StoryRecall.needsPreviousChapter(page)) preload(previous)
+        val pages = StoryRecall.getPages(
+            previous = previous?.pages.orEmpty(),
+            current = current.pages.orEmpty(),
+            page = page,
+        )
+        if (pages.isEmpty()) return
+        mutableState.update {
+            // By now the user may already be somewhere else
+            if (it.dialog == null && it.viewerChapters?.currChapter == current) {
+                it.copy(dialog = Dialog.Previously(pages, lastRead))
+            } else {
+                it
+            }
+        }
+    }
+    // KMK <--
 
     /**
      * Called when the viewers decide it's a good time to preload a [chapter] and improve the UX so
@@ -1625,6 +1659,10 @@ class ReaderViewModel @JvmOverloads constructor(
         data object RetryAllHelp : Dialog
         data object BoostPageHelp : Dialog
         // SY <--
+
+        // KMK -->
+        data class Previously(val pages: List<ReaderPage>, val lastRead: Long) : Dialog
+        // KMK <--
     }
 
     sealed interface Event {

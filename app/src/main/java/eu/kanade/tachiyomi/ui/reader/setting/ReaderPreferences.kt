@@ -112,6 +112,12 @@ class ReaderPreferences(
 
     // KMK -->
     val pagedDisableZoomIn: Preference<Boolean> = preferenceStore.getBoolean("paged_disable_zoom_in", false)
+
+    /** Shows the last pages again when coming back to a title after weeks. */
+    val recallStory: Preference<Boolean> = preferenceStore.getBoolean("reader_recall_story", true)
+
+    /** Zooms in on the panels of a page one after the other. */
+    val panelByPanel: Preference<Boolean> = preferenceStore.getBoolean("reader_panel_by_panel", false)
     // KMK <--
 
     // endregion

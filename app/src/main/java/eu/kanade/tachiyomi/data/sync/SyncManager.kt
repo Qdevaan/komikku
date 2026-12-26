@@ -14,6 +14,8 @@ import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.backup.restore.RestoreOptions
 import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaRestorer
+import eu.kanade.tachiyomi.data.sync.drive.DriveSyncService
+import eu.kanade.tachiyomi.data.sync.drive.SyncedUserData
 import eu.kanade.tachiyomi.data.sync.service.GoogleDriveSyncService
 import eu.kanade.tachiyomi.data.sync.service.SyncData
 import eu.kanade.tachiyomi.data.sync.service.SyncYomiSyncService
@@ -27,6 +29,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.data.Chapters
 import tachiyomi.data.DatabaseHandler
 import tachiyomi.data.manga.MangaMapper.mapManga
+import tachiyomi.domain.backup.service.BackupEncryption
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.manga.model.Manga
 import uy.kohesive.injekt.Injekt
@@ -62,6 +65,9 @@ class SyncManager(
         GOOGLE_DRIVE(2),
         // KMK -->
         WEB_DAV(3),
+
+        /** Unlike [GOOGLE_DRIVE], it works without the secret file of the official versions. */
+        OWN_DRIVE(4),
         // KMK <--
         ;
 
@@ -148,6 +154,19 @@ class SyncManager(
             // KMK -->
             SyncService.WEB_DAV -> {
                 WebDavSyncService(context, json, syncPreferences, notifier)
+            }
+
+            SyncService.OWN_DRIVE -> {
+                DriveSyncService(
+                    context = context,
+                    json = json,
+                    syncPreferences = syncPreferences,
+                    notifier = notifier,
+                    client = Injekt.get(),
+                    encryption = BackupEncryption(syncPreferences.driveSyncKey),
+                    userData = SyncedUserData(Injekt.get()),
+                    protoBuf = Injekt.get(),
+                )
             }
             // KMK <--
 

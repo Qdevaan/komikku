@@ -45,6 +45,8 @@ import okio.BufferedSource
 import tachiyomi.core.common.util.system.ImageUtil
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import kotlin.math.max
+import kotlin.math.min
 
 /**
  * A wrapper view for showing page image.
@@ -246,6 +248,37 @@ open class ReaderPageImageView @JvmOverloads constructor(
      */
     fun panUp() {
         pan { center, view -> center.also { it.y -= view.height / view.scale } }
+    }
+
+    /**
+     * Zooms in on a part of the image, or out to all of it.
+     * @param area the part to show, where the image goes from 0 to 1 in both directions
+     */
+    fun zoomTo(area: RectF?) {
+        val view = pageView as? SubsamplingScaleImageView ?: return
+        if (!view.isReady) return
+
+        val imageWidth = view.sWidth.toFloat()
+        val imageHeight = view.sHeight.toFloat()
+        val (targetScale, target) = if (area == null) {
+            view.minScale to when (config?.zoomStartPosition) {
+                ZoomStartPosition.LEFT -> PointF(0F, 0F)
+                ZoomStartPosition.RIGHT -> PointF(imageWidth, 0F)
+                else -> PointF(imageWidth / 2, 0F)
+            }
+        } else {
+            val fitScale = min(
+                view.width / (area.width() * imageWidth),
+                view.height / (area.height() * imageHeight),
+            )
+            (fitScale * AREA_ZOOM).coerceIn(view.minScale, max(view.minScale, view.maxScale)) to
+                PointF(area.centerX() * imageWidth, area.centerY() * imageHeight)
+        }
+        view.animateScaleAndCenter(targetScale, target)
+            ?.withEasing(EASE_IN_OUT_QUAD)
+            ?.withDuration((config?.zoomDuration ?: 1).getSystemScaledDuration().toLong())
+            ?.withInterruptible(true)
+            ?.start()
     }
     // KMK <--
 
@@ -483,3 +516,8 @@ open class ReaderPageImageView @JvmOverloads constructor(
 }
 
 private const val MAX_ZOOM_SCALE = 5F
+
+// KMK -->
+/** Leaves a bit of space around the part that's zoomed in on. */
+private const val AREA_ZOOM = 0.96F
+// KMK <--

@@ -56,6 +56,7 @@ import eu.kanade.presentation.more.settings.screen.data.StorageInfo
 import eu.kanade.presentation.more.settings.screen.data.SyncSettingsSelector
 import eu.kanade.presentation.more.settings.screen.data.SyncTriggerOptionsScreen
 import eu.kanade.presentation.more.settings.screen.data.TurnOffBackupPasswordDialog
+import eu.kanade.presentation.more.settings.screen.data.getDriveSyncPreferences
 import eu.kanade.presentation.more.settings.screen.data.rememberDriveSignIn
 import eu.kanade.presentation.more.settings.widget.BasePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.EditTextPreferenceWidget
@@ -721,9 +722,12 @@ object SettingsDataScreen : SearchableSettings {
                         preference = syncPreferences.syncService,
                         entries = persistentMapOf(
                             SyncManager.SyncService.NONE.value to stringResource(MR.strings.off),
-                            SyncManager.SyncService.SYNCYOMI.value to stringResource(SYMR.strings.syncyomi),
-                            SyncManager.SyncService.GOOGLE_DRIVE.value to stringResource(SYMR.strings.google_drive),
                             // KMK -->
+                            SyncManager.SyncService.OWN_DRIVE.value to stringResource(KMR.strings.sync_own_drive),
+                            // KMK <--
+                            SyncManager.SyncService.SYNCYOMI.value to stringResource(SYMR.strings.syncyomi),
+                            // KMK -->
+                            // The other kind of sync with Google Drive only works in official versions
                             SyncManager.SyncService.WEB_DAV.value to stringResource(KMR.strings.web_dav),
                             // KMK <--
                         ),
@@ -769,6 +773,7 @@ object SettingsDataScreen : SearchableSettings {
             SyncManager.SyncService.GOOGLE_DRIVE -> getGoogleDrivePreferences()
             // KMK -->
             SyncManager.SyncService.WEB_DAV -> getWebDavPreferences(syncPreferences)
+            SyncManager.SyncService.OWN_DRIVE -> getDriveSyncPreferences(syncPreferences)
             // KMK <--
         }
 

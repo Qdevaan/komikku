@@ -831,4 +831,42 @@
     <string name="home_because_you_liked">Because you liked %1$s</string>
     <string name="pref_home_suggestions">Suggestions on Home</string>
     <string name="pref_home_suggestions_summary">From what you finish, rate and drop. Your phone works it out by itself, and private titles are never used.</string>
+    <!-- Panel by panel -->
+    <string name="pref_panel_by_panel">Panel by panel</string>
+    <string name="pref_panel_by_panel_summary">Tapping shows the whole page first, then zooms in on each panel. Pages without clear panels turn as usual</string>
+    <!-- What should I read? -->
+    <string name="label_mood_picker">What should I read?</string>
+    <string name="wish_short">Short</string>
+    <string name="wish_finished">Finished</string>
+    <string name="wish_not_started">New to me</string>
+    <string name="wish_funny">Funny</string>
+    <string name="wish_exciting">Exciting</string>
+    <string name="wish_romantic">Romantic</string>
+    <string name="wish_scary">Scary</string>
+    <string name="wish_mysterious">Mysterious</string>
+    <string name="wish_calm">Calm</string>
+    <string name="wish_sad">Sad</string>
+    <string name="wish_magical">Magical</string>
+    <string name="mood_nothing_fits">Nothing in your library fits all of this. Take something away</string>
+    <string name="mood_nothing_unread">There\'s nothing left to read in your library</string>
+    <string name="action_something_else">Something else</string>
+    <string name="action_read_this">Read this</string>
+    <!-- Previously -->
+    <string name="label_previously">Previously…</string>
+    <string name="previously_last_read">You last read this %s</string>
+    <string name="pref_recall_story">Remind me of the story</string>
+    <string name="pref_recall_story_summary">Shows the last pages again when you come back to a title after two weeks or more</string>
+    <!-- Sync through the user's own Google Drive -->
+    <string name="sync_own_drive">My Google Drive</string>
+    <string name="drive_sync_set_up">Set up on this phone</string>
+    <string name="drive_sync_set_up_summary">Keeps your phones the same through your own Google Drive. The file is encrypted, so only your phones can read it</string>
+    <string name="drive_sync_new_password">Choose a password with at least 8 characters. You enter the same one on your other phones. Without it nobody can read the synced file, not even you.</string>
+    <string name="drive_sync_join">Another phone has already set up sync. Enter the password you chose there.</string>
+    <string name="drive_sync_wrong_password">Set up sync with Google Drive again in the settings. The password may have changed on another phone</string>
+    <string name="drive_sync_leave">Stop syncing this phone</string>
+    <string name="drive_sync_leave_summary">Nothing gets deleted. You need the password to start again</string>
+    <string name="drive_sync_delete">Delete the synced file</string>
+    <string name="drive_sync_delete_summary">Removes it from Google Drive. Everything stays on your phones</string>
+    <string name="drive_sync_delete_confirm">Your phones keep what they have. Stop syncing on your other phones too, or they upload it again.</string>
+    <string name="drive_sync_deleted">Deleted the synced file</string>
 </resources>

@@ -34,14 +34,16 @@ import tachiyomi.presentation.core.i18n.stringResource
 fun SetBackupPasswordDialog(
     encryption: BackupEncryption,
     onDismissRequest: () -> Unit,
+    title: String = stringResource(KMR.strings.pref_backup_encryption),
+    text: String = stringResource(KMR.strings.backup_encryption_info),
 ) {
     val context = LocalContext.current
     val password = remember { TextFieldState() }
     val confirmation = remember { TextFieldState() }
 
     BackupPasswordDialog(
-        title = stringResource(KMR.strings.pref_backup_encryption),
-        text = stringResource(KMR.strings.backup_encryption_info),
+        title = title,
+        text = text,
         confirmLabel = stringResource(KMR.strings.action_set_password),
         onDismissRequest = onDismissRequest,
         onConfirm = {
@@ -108,15 +110,18 @@ fun TurnOffBackupPasswordDialog(
 @Composable
 fun OpenBackupDialog(
     onDismissRequest: () -> Unit,
+    title: String = stringResource(MR.strings.pref_restore_backup),
+    text: String = stringResource(KMR.strings.backup_password_required),
+    confirmLabel: String = stringResource(KMR.strings.action_open_backup),
     onOpen: suspend (password: String) -> Boolean,
 ) {
     val context = LocalContext.current
     val password = remember { TextFieldState() }
 
     BackupPasswordDialog(
-        title = stringResource(MR.strings.pref_restore_backup),
-        text = stringResource(KMR.strings.backup_password_required),
-        confirmLabel = stringResource(KMR.strings.action_open_backup),
+        title = title,
+        text = text,
+        confirmLabel = confirmLabel,
         onDismissRequest = onDismissRequest,
         onConfirm = {
             if (onOpen(password.text.toString())) {

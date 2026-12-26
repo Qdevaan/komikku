@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.reader.viewer.pager
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.RectF
 import android.view.LayoutInflater
 import androidx.annotation.ColorInt
 import androidx.core.view.isVisible
@@ -15,12 +16,14 @@ import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.widget.ViewPagerAdapter
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import okio.Buffer
 import okio.BufferedSource
@@ -76,6 +79,18 @@ class PagerPageHolder(
      */
     private var extraLoadJob: Job? = null
 
+    // KMK -->
+    private var panelJob: Job? = null
+
+    /** The panels to show one after the other, in the order to read them. */
+    private var panels = emptyList<RectF>()
+
+    /** The panel that's zoomed in on, or -1 while the whole page is shown. */
+    private var panelIndex = -1
+
+    val hasPanels: Boolean get() = panels.isNotEmpty()
+    // KMK <--
+
     init {
         loadJob = scope.launch { loadPageAndProcessStatus(1) }
         // SY -->
@@ -92,6 +107,10 @@ class PagerPageHolder(
         loadJob = null
         extraLoadJob?.cancel()
         extraLoadJob = null
+        // KMK -->
+        panelJob?.cancel()
+        panelJob = null
+        // KMK <--
     }
 
     private fun initProgressIndicator() {
@@ -179,6 +198,9 @@ class PagerPageHolder(
 
         val streamFn = page.stream ?: return
         val streamFn2 = extraPage?.stream
+        // KMK -->
+        val panelSource = Buffer()
+        // KMK <--
 
         try {
             val (source, isAnimated, background) = withIOContext {
@@ -197,6 +219,9 @@ class PagerPageHolder(
                         }
                         // SY <--
                         val isAnimated = ImageUtil.isAnimatedAndSupported(itemSource)
+                        // KMK -->
+                        if (viewer.config.panelByPanel && !isAnimated) itemSource.peek().readAll(panelSource)
+                        // KMK <--
                         val background = if (!isAnimated && viewer.config.automaticBackground) {
                             ImageUtil.chooseBackground(context, itemSource.peek())
                         } else {
@@ -227,6 +252,9 @@ class PagerPageHolder(
                     pageBackground = background
                 }
                 removeErrorLayout()
+                // KMK -->
+                findPanels(panelSource)
+                // KMK <--
             }
         } catch (e: Throwable) {
             logcat(LogPriority.ERROR, e)
@@ -235,6 +263,60 @@ class PagerPageHolder(
             }
         }
     }
+
+    // KMK -->
+    private fun findPanels(source: Buffer) {
+        panelJob?.cancel()
+        panels = emptyList()
+        panelIndex = -1
+        // On a page that's turned sideways the order would be wrong
+        if (source.exhausted() || (viewer.config.dualPageSplit && viewer.config.dualPageRotateToFit)) return
+
+        panelJob = scope.launch {
+            panels = withContext(Dispatchers.Default) {
+                try {
+                    // The same crop as the page that's shown, or else the positions would be wrong
+                    val decoder = ImageDecoder.newInstance(source.inputStream(), viewer.config.imageCropBorders)
+                        ?: return@withContext emptyList()
+                    val size = max(decoder.width, decoder.height) / PanelFinder.TARGET_SIZE
+                    val image = decoder.decode(sampleSize = size.takeHighestOneBit().coerceAtLeast(1))
+                    decoder.recycle()
+                    image ?: return@withContext emptyList()
+
+                    val pixels = IntArray(image.width * image.height)
+                    image.getPixels(pixels, 0, image.width, 0, 0, image.width, image.height)
+                    PanelFinder.find(pixels, image.width, image.height, isRightToLeft = viewer !is L2RPagerViewer)
+                        .map { RectF(it.left, it.top, it.right, it.bottom) }
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e) { "Can't find the panels" }
+                    emptyList()
+                }
+            }
+        }
+    }
+
+    /**
+     * Zooms in on the next or previous panel. Before the first one it shows the whole page.
+     *
+     * @return false if there are no more panels in this direction
+     */
+    fun moveToPanel(forward: Boolean): Boolean {
+        val index = panelIndex + if (forward) 1 else -1
+        if (index < -1 || index > panels.lastIndex) return false
+        panelIndex = index
+        zoomTo(panels.getOrNull(index))
+        return true
+    }
+
+    /** Coming back to a page starts with all of it again. */
+    override fun onPageSelected(forward: Boolean) {
+        if (panelIndex != -1) {
+            panelIndex = -1
+            zoomTo(null)
+        }
+        super.onPageSelected(forward)
+    }
+    // KMK <--
 
     private fun process(page: ReaderPage, imageSource: BufferedSource): BufferedSource {
         if (viewer.config.dualPageRotateToFit) {

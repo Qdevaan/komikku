@@ -24,6 +24,7 @@ import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.history.HistoryTab
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
+import eu.kanade.tachiyomi.ui.mood.MoodPickerScreen
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.stats.ReadingGoalScreen
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
@@ -62,6 +63,7 @@ data object HomeTab : Tab {
         HomeTabContent(
             state = state,
             onClickSearch = { navigator.push(GlobalSearchScreen()) },
+            onClickMood = { navigator.push(MoodPickerScreen()) },
             onClickContinue = { chapter ->
                 context.startActivity(ReaderActivity.newIntent(context, chapter.mangaId, chapter.id))
             },

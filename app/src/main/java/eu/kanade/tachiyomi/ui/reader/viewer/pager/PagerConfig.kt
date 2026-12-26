@@ -59,6 +59,9 @@ class PagerConfig(
 
     var landscapeZoomScaleType = LandscapeZoomScaleType.FIT
         private set
+
+    var panelByPanel = false
+        private set
     // KMK <--
 
     // SY -->
@@ -192,6 +195,9 @@ class PagerConfig(
                 { landscapeZoomScaleType = it },
                 { imagePropertyChangedListener?.invoke() },
             )
+
+        readerPreferences.panelByPanel
+            .register({ panelByPanel = it }, { imagePropertyChangedListener?.invoke() })
         // KMK <--
 
         // SY -->

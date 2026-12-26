@@ -233,6 +233,13 @@ object SettingsReaderScreen : SearchableSettings {
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_reading),
             preferenceItems = persistentListOf(
+                // KMK -->
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.recallStory,
+                    title = stringResource(KMR.strings.pref_recall_story),
+                    subtitle = stringResource(KMR.strings.pref_recall_story_summary),
+                ),
+                // KMK <--
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.skipRead,
                     title = stringResource(MR.strings.pref_skip_read_chapters),
@@ -337,6 +344,11 @@ object SettingsReaderScreen : SearchableSettings {
                         .toImmutableMap(),
                     title = stringResource(KMR.strings.pref_landscape_zoom_type),
                     enabled = landscapeZoom && imageScaleType in zoomWideImagesAllowedList,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.panelByPanel,
+                    title = stringResource(KMR.strings.pref_panel_by_panel),
+                    subtitle = stringResource(KMR.strings.pref_panel_by_panel_summary),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = pagedDisableZoomInPref,

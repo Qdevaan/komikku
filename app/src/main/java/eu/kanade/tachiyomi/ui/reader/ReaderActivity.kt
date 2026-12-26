@@ -76,6 +76,7 @@ import eu.kanade.presentation.reader.ReaderContentOverlay
 import eu.kanade.presentation.reader.ReaderPageActionsDialog
 import eu.kanade.presentation.reader.ReaderPageIndicator
 import eu.kanade.presentation.reader.ReadingModeSelectDialog
+import eu.kanade.presentation.reader.StoryRecallSheet
 import eu.kanade.presentation.reader.appbars.NavBarType
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
 import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
@@ -424,6 +425,17 @@ class ReaderActivity : BaseActivity() {
                         },
                     )
                 }
+
+                // KMK -->
+                is ReaderViewModel.Dialog.Previously -> {
+                    val dialog = state.dialog as? ReaderViewModel.Dialog.Previously
+                    StoryRecallSheet(
+                        pages = dialog?.pages.orEmpty(),
+                        lastRead = dialog?.lastRead ?: 0,
+                        onDismissRequest = onDismissRequest,
+                    )
+                }
+                // KMK <--
 
                 is ReaderViewModel.Dialog.Settings -> {
                     ReaderSettingsDialog(

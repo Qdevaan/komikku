@@ -118,6 +118,10 @@ private fun PagerViewerSettings(screenModel: ReaderSettingsScreenModel) {
 
     // KMK -->
     CheckboxItem(
+        label = stringResource(KMR.strings.pref_panel_by_panel),
+        pref = screenModel.preferences.panelByPanel,
+    )
+    CheckboxItem(
         label = stringResource(KMR.strings.pref_viewer_nav_smaller_tap_zone),
         pref = screenModel.preferences.smallerTapZone,
     )
