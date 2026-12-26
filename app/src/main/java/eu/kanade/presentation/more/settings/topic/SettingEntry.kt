@@ -87,6 +87,7 @@ private fun toEntry(
 }
 
 /** Puts them under their headings. Those without a heading go first. */
+@Suppress("UNCHECKED_CAST")
 fun List<SettingEntry>.toPreferences(): List<Preference> {
     val (loose, grouped) = partition { it.section == null }
     return loose.map { it.item } + grouped.groupBy { it.section }.map { (section, entries) ->
@@ -94,7 +95,10 @@ fun List<SettingEntry>.toPreferences(): List<Preference> {
             title = section.orEmpty(),
             // Without this, a heading stays when everything below it is hidden
             enabled = entries.any { it.item.enabled },
-            preferenceItems = entries.map { it.item }.toImmutableList(),
+            preferenceItems = entries
+                // The values of a setting are never null
+                .map { it.item as Preference.PreferenceItem<out Any, out Any> }
+                .toImmutableList(),
         )
     }
 }
