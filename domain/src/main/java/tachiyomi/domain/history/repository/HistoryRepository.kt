@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import tachiyomi.domain.history.model.History
 import tachiyomi.domain.history.model.HistoryUpdate
 import tachiyomi.domain.history.model.HistoryWithRelations
+import tachiyomi.domain.history.model.RecentlyRead
 
 interface HistoryRepository {
 
@@ -22,6 +23,9 @@ interface HistoryRepository {
 
     // KMK -->
     suspend fun getReadDurationByManga(): Map<Long, Long>
+
+    /** Manga with unread chapters, the last read one first. */
+    fun subscribeRecentlyRead(limit: Long): Flow<List<RecentlyRead>>
     // KMK <--
 
     suspend fun getHistoryByMangaId(mangaId: Long): List<History>

@@ -12,11 +12,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import cafe.adriel.voyager.core.model.rememberScreenModel
+import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
+import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabbedScreen
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
@@ -29,6 +32,7 @@ import eu.kanade.tachiyomi.ui.browse.feed.feedTab
 import eu.kanade.tachiyomi.ui.browse.migration.sources.migrateSourceTab
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.browse.source.sourcesTab
+import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.channels.BufferOverflow
@@ -37,7 +41,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -52,7 +58,9 @@ data object BrowseTab : Tab {
             val image = AnimatedImageVector.animatedVectorResource(R.drawable.anim_browse_enter)
             return TabOptions(
                 index = 3u,
-                title = stringResource(MR.strings.browse),
+                // KMK -->
+                title = stringResource(if (HomeScreen.isHomeLayout()) KMR.strings.label_discover else MR.strings.browse),
+                // KMK <--
                 icon = rememberAnimatedVectorPainter(image, isSelected),
             )
         }
@@ -67,8 +75,55 @@ data object BrowseTab : Tab {
         switchToExtensionTabChannel.trySend(Unit)
     }
 
+    // KMK -->
     @Composable
     override fun Content() {
+        if (HomeScreen.isHomeLayout()) DiscoverContent() else BrowseContent()
+    }
+
+    @Composable
+    private fun DiscoverContent() {
+        val context = LocalContext.current
+        val navigator = LocalNavigator.currentOrThrow
+        val hideFeedTab by remember { Injekt.get<UiPreferences>().hideFeedTab }.collectAsState()
+        val feedTabInFront by remember { Injekt.get<UiPreferences>().feedTabInFront }.collectAsState()
+        val feedScreenModel = rememberScreenModel { FeedScreenModel() }
+        val bulkFavoriteScreenModel = rememberScreenModel { BulkFavoriteScreenModel() }
+
+        val sources = sourcesTab()
+        val tabs = if (hideFeedTab) {
+            persistentListOf(sources)
+        } else {
+            val feed = feedTab(feedScreenModel, bulkFavoriteScreenModel)
+            if (feedTabInFront) persistentListOf(feed, sources) else persistentListOf(sources, feed)
+        }
+
+        TabbedScreen(
+            titleRes = KMR.strings.label_discover,
+            tabs = tabs,
+            state = rememberPagerState { tabs.size },
+            feedScreenModel = feedScreenModel,
+            bulkFavoriteScreenModel = bulkFavoriteScreenModel,
+            extraActions = persistentListOf(
+                AppBar.OverflowAction(
+                    title = stringResource(KMR.strings.label_manage_sources),
+                    onClick = { navigator.push(ManageSourcesScreen()) },
+                ),
+            ),
+        )
+
+        LaunchedEffect(Unit) {
+            (context as? MainActivity)?.ready = true
+
+            with(DiscordRPCService) {
+                discordScope.launchIO { setScreen(context, DiscordScreen.BROWSE) }
+            }
+        }
+    }
+
+    @Composable
+    private fun BrowseContent() {
+        // KMK <--
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         // SY -->

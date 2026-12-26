@@ -341,6 +341,23 @@
     <string name="reading_goal_reminder_title">Time to read</string>
     <string name="reading_goal_reminder_text">You haven\'t reached today\'s reading goal yet</string>
 
+    <!-- Home and the new tabs -->
+    <string name="label_home">Home</string>
+    <string name="label_discover">Discover</string>
+    <string name="label_you">You</string>
+    <string name="label_manage_sources">Manage sources</string>
+    <string name="label_manage_sources_summary">Extensions, stores and migration</string>
+    <string name="home_continue_reading">Continue reading</string>
+    <string name="home_continue_page">Page %1$d</string>
+    <string name="home_chapters_left">%1$d left</string>
+    <string name="home_new_chapters">New chapters</string>
+    <string name="home_empty">Nothing to read yet. Find a series you like and it shows up here.</string>
+    <string name="action_see_all">See all</string>
+    <string name="action_continue_reading">Continue</string>
+    <string name="action_find_series">Find something to read</string>
+    <string name="pref_home_layout">New layout with Home</string>
+    <string name="pref_home_layout_summary">Shows Home, Library, Discover and You. Turn off for the tabs of Komikku.</string>
+
     <!-- Install all extensions -->
     <string name="action_install_all_extensions">Install all extensions</string>
     <string name="bulk_install_count">%1$d extensions will be installed</string>

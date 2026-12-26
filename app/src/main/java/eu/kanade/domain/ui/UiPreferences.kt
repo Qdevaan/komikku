@@ -69,6 +69,9 @@ class UiPreferences(
     val usePanoramaCoverMangaInfo: Preference<Boolean> = preferenceStore.getBoolean("use_panorama_cover_manga_info", false)
 
     val topAlignCover: Preference<Boolean> = preferenceStore.getBoolean("top_align_cover", false)
+
+    /** Home, Library, Discover and You, instead of the tabs of Komikku. */
+    val homeLayout: Preference<Boolean> = preferenceStore.getBoolean("pref_home_layout", true)
     // KMK <--
 
     val recommendsInOverflow: Preference<Boolean> = preferenceStore.getBoolean("recommends_in_overflow", false)

@@ -13,6 +13,7 @@ import tachiyomi.data.libraryUpdateError.LibraryUpdateErrorWithRelationsReposito
 import tachiyomi.data.libraryUpdateErrorMessage.LibraryUpdateErrorMessageRepositoryImpl
 import tachiyomi.data.privatelibrary.PrivateEntryRepositoryImpl
 import tachiyomi.domain.backup.service.BackupEncryption
+import tachiyomi.domain.history.interactor.GetContinueReading
 import tachiyomi.domain.libraryUpdateError.interactor.DeleteLibraryUpdateErrors
 import tachiyomi.domain.libraryUpdateError.interactor.GetLibraryUpdateErrorWithRelations
 import tachiyomi.domain.libraryUpdateError.interactor.GetLibraryUpdateErrors
@@ -61,6 +62,7 @@ class KMKDomainModule : InjektModule {
             DriveBackupClient(DriveBackupClient.createHttpClient(get<NetworkHelper>().client), get<GoogleDriveAuth>())
         }
         addSingletonFactory { ReadingGoal(get()) }
+        addFactory { GetContinueReading(get(), get(), get(), get()) }
         addSingletonFactory { PrivateLibrary(get(), get(), get()) }
         addSingletonFactory { PrivateDownloadHider(get(), get(), get(), get(), get(), get()) }
         addFactory {

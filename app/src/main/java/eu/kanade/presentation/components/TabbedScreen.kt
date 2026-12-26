@@ -28,6 +28,7 @@ import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
 import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.TabText
@@ -41,16 +42,19 @@ fun TabbedScreen(
     searchQuery: String? = null,
     onChangeSearchQuery: (String?) -> Unit = {},
     // KMK -->
-    feedScreenModel: FeedScreenModel,
-    bulkFavoriteScreenModel: BulkFavoriteScreenModel,
+    feedScreenModel: FeedScreenModel? = null,
+    bulkFavoriteScreenModel: BulkFavoriteScreenModel? = null,
+    navigateUp: (() -> Unit)? = null,
+    /** Shown after the ones of the tab. */
+    extraActions: ImmutableList<AppBar.AppBarAction> = persistentListOf(),
     // KMK <--
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
     // KMK -->
-    val feedState by feedScreenModel.state.collectAsState()
-    val bulkFavoriteState by bulkFavoriteScreenModel.state.collectAsState()
+    val feedState = feedScreenModel?.state?.collectAsState()?.value
+    val bulkFavoriteState = bulkFavoriteScreenModel?.state?.collectAsState()?.value
     // KMK <--
 
     Scaffold(
@@ -58,21 +62,21 @@ fun TabbedScreen(
             val tab = tabs[state.currentPage]
             val searchEnabled = tab.searchEnabled
             // KMK -->
-            if (bulkFavoriteState.selectionMode) {
+            if (bulkFavoriteScreenModel != null && bulkFavoriteState?.selectionMode == true) {
                 BulkSelectionToolbar(
                     selectedCount = bulkFavoriteState.selection.size,
                     isRunning = bulkFavoriteState.isRunning,
                     onClickClearSelection = bulkFavoriteScreenModel::toggleSelectionMode,
                     onChangeCategoryClick = bulkFavoriteScreenModel::addFavorite,
                     onSelectAll = {
-                        feedState.items?.let { result ->
+                        feedState?.items?.let { result ->
                             result.mapNotNull { it.results }
                                 .flatten()
                                 .forEach { bulkFavoriteScreenModel.select(it) }
                         }
                     },
                     onReverseSelection = {
-                        feedState.items?.let { result ->
+                        feedState?.items?.let { result ->
                             result.mapNotNull { it.results }
                                 .flatten()
                                 .let { bulkFavoriteScreenModel.reverseSelection(it) }
@@ -86,7 +90,10 @@ fun TabbedScreen(
                     searchEnabled = searchEnabled,
                     searchQuery = if (searchEnabled) searchQuery else null,
                     onChangeSearchQuery = onChangeSearchQuery,
-                    actions = { AppBarActions(tab.actions) },
+                    // KMK -->
+                    navigateUp = navigateUp,
+                    actions = { AppBarActions((tab.actions + extraActions).toImmutableList()) },
+                    // KMK <--
                 )
             }
         },
@@ -99,17 +106,21 @@ fun TabbedScreen(
                 end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
             ),
         ) {
-            PrimaryTabRow(
-                selectedTabIndex = state.currentPage,
-                modifier = Modifier.zIndex(1f),
-            ) {
-                tabs.forEachIndexed { index, tab ->
-                    Tab(
-                        selected = state.currentPage == index,
-                        onClick = { scope.launch { state.animateScrollToPage(index) } },
-                        text = { TabText(text = stringResource(tab.titleRes), badgeCount = tab.badgeNumber) },
-                        unselectedContentColor = MaterialTheme.colorScheme.onSurface,
-                    )
+            // KMK -->
+            if (tabs.size > 1) {
+                // KMK <--
+                PrimaryTabRow(
+                    selectedTabIndex = state.currentPage,
+                    modifier = Modifier.zIndex(1f),
+                ) {
+                    tabs.forEachIndexed { index, tab ->
+                        Tab(
+                            selected = state.currentPage == index,
+                            onClick = { scope.launch { state.animateScrollToPage(index) } },
+                            text = { TabText(text = stringResource(tab.titleRes), badgeCount = tab.badgeNumber) },
+                            unselectedContentColor = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
             }
 

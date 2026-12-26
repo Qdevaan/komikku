@@ -84,3 +84,34 @@ GROUP BY chapters.manga_id;
 getReadDuration:
 SELECT coalesce(sum(time_read), 0)
 FROM history;
+
+-- KMK -->
+-- The last chapter that was read of each manga, while it has unread chapters. Quicker than historyView, which counts
+-- all the chapters in the database.
+recentlyRead:
+SELECT
+    mangas._id AS mangaId,
+    mangas.title,
+    mangas.thumbnail_url AS thumbnailUrl,
+    mangas.source,
+    mangas.favorite,
+    mangas.cover_last_modified AS coverLastModified,
+    latest.chapter_id AS chapterId
+FROM (
+    SELECT chapters.manga_id, chapters._id AS chapter_id, MAX(history.last_read) AS last_read
+    FROM history
+    JOIN chapters
+    ON history.chapter_id = chapters._id
+    WHERE history.last_read > 0
+    GROUP BY chapters.manga_id
+) AS latest
+JOIN mangas
+ON mangas._id = latest.manga_id
+WHERE EXISTS (
+    SELECT 1
+    FROM chapters AS unread
+    WHERE unread.manga_id = mangas._id AND unread.read = 0
+)
+ORDER BY latest.last_read DESC
+LIMIT :limit;
+-- KMK <--

@@ -2,6 +2,7 @@ package tachiyomi.data.history
 
 import tachiyomi.domain.history.model.History
 import tachiyomi.domain.history.model.HistoryWithRelations
+import tachiyomi.domain.history.model.RecentlyRead
 import tachiyomi.domain.manga.model.MangaCover
 import java.util.Date
 
@@ -60,4 +61,27 @@ object HistoryMapper {
             lastModified = coverLastModified,
         ),
     )
+
+    // KMK -->
+    fun mapRecentlyRead(
+        mangaId: Long,
+        title: String,
+        thumbnailUrl: String?,
+        sourceId: Long,
+        isFavorite: Boolean,
+        coverLastModified: Long,
+        chapterId: Long,
+    ): RecentlyRead = RecentlyRead(
+        mangaId = mangaId,
+        title = title,
+        coverData = MangaCover(
+            mangaId = mangaId,
+            sourceId = sourceId,
+            isMangaFavorite = isFavorite,
+            ogUrl = thumbnailUrl,
+            lastModified = coverLastModified,
+        ),
+        chapterId = chapterId,
+    )
+    // KMK <--
 }

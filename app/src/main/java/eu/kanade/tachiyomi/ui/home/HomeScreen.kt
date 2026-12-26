@@ -41,6 +41,7 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
+import eu.kanade.tachiyomi.ui.browse.ManageSourcesScreen
 import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
 import eu.kanade.tachiyomi.ui.history.HistoryTab
 import eu.kanade.tachiyomi.ui.library.LibraryTab
@@ -62,6 +63,7 @@ import tachiyomi.presentation.core.components.material.NavigationBar
 import tachiyomi.presentation.core.components.material.NavigationRail
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
+import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -87,9 +89,27 @@ object HomeScreen : Screen() {
         MoreTab,
     )
 
+    // KMK -->
+    private val HOME_LAYOUT_TABS = listOf(
+        HomeTab,
+        LibraryTab,
+        BrowseTab,
+        MoreTab,
+    )
+
+    /** Whether the tabs are Home, Library, Discover and You. */
+    @Composable
+    fun isHomeLayout(): Boolean = remember { Injekt.get<UiPreferences>().homeLayout }.collectAsState().value
+    // KMK <--
+
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
+        // KMK -->
+        val isHomeLayout = isHomeLayout()
+        val tabs = if (isHomeLayout) HOME_LAYOUT_TABS else TABS
+        val firstTab = tabs.first()
+        // KMK <--
 
         // SY -->
         val scope = rememberCoroutineScope()
@@ -99,7 +119,7 @@ object HomeScreen : Screen() {
         // SY <--
 
         TabNavigator(
-            tab = LibraryTab,
+            tab = /* KMK --> */ firstTab, /* KMK <-- */
             key = TabNavigatorKey,
         ) { tabNavigator ->
             // Provide usable navigator to content screen
@@ -108,7 +128,7 @@ object HomeScreen : Screen() {
                     startBar = {
                         if (isTabletUi()) {
                             NavigationRail {
-                                TABS
+                                /* KMK --> */ tabs /* KMK <-- */
                                     // SY -->
                                     .fastFilter { it.isEnabled() }
                                     // SY <--
@@ -129,7 +149,7 @@ object HomeScreen : Screen() {
                                 exit = shrinkVertically(),
                             ) {
                                 NavigationBar {
-                                    TABS
+                                    /* KMK --> */ tabs /* KMK <-- */
                                         // SY -->
                                         .fastFilter { it.isEnabled() }
                                         // SY <--
@@ -166,7 +186,14 @@ object HomeScreen : Screen() {
 
             val goToLibraryTab = { tabNavigator.current = LibraryTab }
 
-            BackHandler(enabled = tabNavigator.current != LibraryTab, onBack = goToLibraryTab)
+            // KMK -->
+            LaunchedEffect(isHomeLayout) {
+                // The layout was changed in the settings
+                if (tabNavigator.current !in tabs) tabNavigator.current = firstTab
+            }
+
+            BackHandler(enabled = tabNavigator.current != firstTab) { tabNavigator.current = firstTab }
+            // KMK <--
 
             LaunchedEffect(Unit) {
                 launch {
@@ -177,6 +204,21 @@ object HomeScreen : Screen() {
                 }
                 launch {
                     openTabEvent.receiveAsFlow().collectLatest {
+                        // KMK -->
+                        if (Injekt.get<UiPreferences>().homeLayout.get()) {
+                            // These don't have a tab there
+                            val screen = when {
+                                it is Tab.Updates -> UpdatesTab
+                                it is Tab.History -> HistoryTab
+                                it is Tab.Browse && it.toExtensions -> ManageSourcesScreen()
+                                else -> null
+                            }
+                            if (screen != null) {
+                                navigator.push(screen)
+                                return@collectLatest
+                            }
+                        }
+                        // KMK <--
                         tabNavigator.current = when (it) {
                             is Tab.Library -> LibraryTab
                             Tab.Updates -> UpdatesTab
@@ -304,7 +346,7 @@ object HomeScreen : Screen() {
                             }
                         }
                     }
-                    BrowseTab::class.isInstance(tab) -> {
+                    (/* KMK --> */ if (isHomeLayout()) MoreTab else /* KMK <-- */ BrowseTab)::class.isInstance(tab) -> {
                         val count by produceState(initialValue = 0) {
                             Injekt.get<SourcePreferences>().extensionUpdatesCount.changes()
                                 .collectLatest { value = it }

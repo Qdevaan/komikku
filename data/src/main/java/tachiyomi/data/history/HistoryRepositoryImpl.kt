@@ -8,6 +8,7 @@ import tachiyomi.data.DatabaseHandler
 import tachiyomi.domain.history.model.History
 import tachiyomi.domain.history.model.HistoryUpdate
 import tachiyomi.domain.history.model.HistoryWithRelations
+import tachiyomi.domain.history.model.RecentlyRead
 import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.manga.model.Manga
 
@@ -58,6 +59,10 @@ class HistoryRepositoryImpl(
             historyQueries.getReadDurationByManga { mangaId, duration -> mangaId to duration }
         }
             .toMap()
+    }
+
+    override fun subscribeRecentlyRead(limit: Long): Flow<List<RecentlyRead>> {
+        return handler.subscribeToList { historyQueries.recentlyRead(limit, HistoryMapper::mapRecentlyRead) }
     }
     // KMK <--
 

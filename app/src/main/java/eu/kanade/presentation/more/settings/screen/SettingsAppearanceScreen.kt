@@ -328,16 +328,32 @@ object SettingsAppearanceScreen : SearchableSettings {
 
     @Composable
     fun getNavbarGroup(uiPreferences: UiPreferences): Preference.PreferenceGroup {
+        // KMK -->
+        val homeLayout by uiPreferences.homeLayout.collectAsState()
+        // KMK <--
         return Preference.PreferenceGroup(
             stringResource(SYMR.strings.pref_category_navbar),
             preferenceItems = persistentListOf(
+                // KMK -->
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.homeLayout,
+                    title = stringResource(KMR.strings.pref_home_layout),
+                    subtitle = stringResource(KMR.strings.pref_home_layout_summary),
+                ),
+                // KMK <--
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showNavUpdates,
                     title = stringResource(SYMR.strings.pref_hide_updates_button),
+                    // KMK -->
+                    enabled = !homeLayout,
+                    // KMK <--
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showNavHistory,
                     title = stringResource(SYMR.strings.pref_hide_history_button),
+                    // KMK -->
+                    enabled = !homeLayout,
+                    // KMK <--
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.bottomBarLabels,

@@ -109,9 +109,6 @@ jobs:
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
 
-      - name: Test the private library and backup encryption
-        run: ./gradlew :domain:testDebugUnitTest --tests "tachiyomi.domain.privatelibrary.*" --tests "tachiyomi.domain.backup.*" --tests "tachiyomi.domain.readinggoal.*" --tests "tachiyomi.domain.release.*"
-
       - name: Build app
         env:
           REPOSITORY: ${{ github.repository }}
@@ -125,13 +122,91 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # Last, so a failing test doesn't hold back the APK
-      - name: Test the other features
-        run: ./gradlew :app:testDebugUnitTest --tests "eu.kanade.tachiyomi.extension.*" --tests "eu.kanade.domain.source.*" --tests "eu.kanade.presentation.privatelibrary.*" --tests "eu.kanade.domain.privatelibrary.*" --tests "mihon.domain.source.interactor.UpdateMangaFromRemoteTest" --tests "eu.kanade.tachiyomi.data.download.*" --tests "eu.kanade.tachiyomi.data.backup.BackupFinderTest" --tests "eu.kanade.tachiyomi.data.backup.drive.*" --tests "eu.kanade.tachiyomi.data.readinggoal.*" --tests "eu.kanade.tachiyomi.ui.library.duplicates.*" --tests "eu.kanade.tachiyomi.ui.browse.source.health.*"
+  # Next to the build, because they don't need each other
+  tests:
+    needs: update
+    if: github.event_name != 'schedule' || needs.update.outputs.result == 'merged'
+    runs-on: 'ubuntu-24.04'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: private library, backup encryption and history
+            command: >-
+              ./gradlew :domain:testDebugUnitTest --tests "tachiyomi.domain.privatelibrary.*" --tests "tachiyomi.domain.backup.*" --tests "tachiyomi.domain.readinggoal.*" --tests "tachiyomi.domain.release.*" --tests "tachiyomi.domain.history.*"
+          - name: other features
+            command: >-
+              ./gradlew :app:testDebugUnitTest --tests "eu.kanade.tachiyomi.extension.*" --tests "eu.kanade.domain.source.*" --tests "eu.kanade.presentation.privatelibrary.*" --tests "eu.kanade.domain.privatelibrary.*" --tests "mihon.domain.source.interactor.UpdateMangaFromRemoteTest" --tests "eu.kanade.tachiyomi.data.download.*" --tests "eu.kanade.tachiyomi.data.backup.BackupFinderTest" --tests "eu.kanade.tachiyomi.data.backup.drive.*" --tests "eu.kanade.tachiyomi.data.readinggoal.*" --tests "eu.kanade.tachiyomi.ui.library.duplicates.*" --tests "eu.kanade.tachiyomi.ui.browse.source.health.*"
+    steps:
+      - name: Clone Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'push' && github.sha || 'personal' }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Get the merged version
+        if: needs.update.outputs.result == 'merged'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: komikku-update
+          path: ${{ runner.temp }}
+
+      - name: Switch to the merged version
+        if: needs.update.outputs.result == 'merged'
+        run: |
+          git fetch "$RUNNER_TEMP/update.bundle" komikku-update
+          git checkout --detach FETCH_HEAD
+
+      - name: Set up JDK
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          java-version-file: .github/.java-version
+          distribution: temurin
+
+      - name: Set up gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+
+      - name: Test the ${{ matrix.name }}
+        run: ${{ matrix.command }}
+
+  # Opens the app for real, so a version that crashes or got slow isn't published
+  phone:
+    needs: build
+    runs-on: 'ubuntu-24.04'
+    timeout-minutes: 45
+    steps:
+      - name: Clone Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'push' && github.sha || 'personal' }}
+          persist-credentials: false
+
+      - name: Get the new APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: komikku-personal
+          path: ${{ runner.temp }}/new
+
+      - name: Get the previous APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --pattern '*.apk' --output "$RUNNER_TEMP/previous.apk"
+
+      - name: Open both on a phone
+        run: bash .github/scripts/check_on_phone.sh "$RUNNER_TEMP/new/app-arm64-v8a-preview.apk" "$RUNNER_TEMP/previous.apk"
+
+      - name: Keep the screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: phone
+          path: phone
+          retention-days: 14
 
   # The only job that can write to the repository. It doesn't run any code of the app.
   publish:
-    needs: [update, build]
+    needs: [update, build, tests, phone]
     runs-on: 'ubuntu-24.04'
     permissions:
       contents: write
