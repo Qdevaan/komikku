@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.times
 import eu.kanade.domain.source.model.installedExtension
 import eu.kanade.presentation.browse.components.BaseSourceItem
 import eu.kanade.presentation.components.AnimatedFloatingSearchBox
+import eu.kanade.presentation.components.ListPlaceholder
 import eu.kanade.presentation.components.SOURCE_SEARCH_BOX_HEIGHT
 import eu.kanade.presentation.util.animateItemFastScroll
 import eu.kanade.tachiyomi.ui.browse.source.SourcesScreenModel
@@ -56,7 +57,6 @@ import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
-import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.theme.header
 import tachiyomi.source.local.LocalSource
 import tachiyomi.source.local.isLocal
@@ -82,7 +82,7 @@ fun SourcesScreen(
     // KMK <--
 
     when {
-        state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
+        state.isLoading -> /* KMK --> */ ListPlaceholder(Modifier.padding(contentPadding)) /* KMK <-- */
         // KMK -->
         state.searchQuery == null &&
             // KMK <--

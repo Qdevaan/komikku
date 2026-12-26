@@ -53,6 +53,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import mihon.core.designsystem.utils.isMediumWidthWindow
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.history.interactor.GetContinueReading
 import tachiyomi.i18n.MR
@@ -82,6 +83,7 @@ fun HomeTabContent(
 ) {
     val scope = rememberCoroutineScope()
     var isRefreshing by remember { mutableStateOf(false) }
+    val isWide = isMediumWidthWindow()
 
     Scaffold(
         topBar = { scrollBehavior ->
@@ -129,15 +131,23 @@ fun HomeTabContent(
                         SectionHeader(stringResource(KMR.strings.home_continue_reading), onClickHistory)
                     }
                     item(key = "continue-first") {
-                        val item = state.continueReading?.firstOrNull()
-                        if (item == null) {
-                            LargePlaceholder()
-                        } else {
-                            LargeContinueCard(
-                                item = item,
-                                onClick = { onClickContinue(item.chapter) },
-                                onClickCover = { onClickManga(item.mangaId) },
-                            )
+                        Row {
+                            Box(modifier = Modifier.weight(1f)) {
+                                val item = state.continueReading?.firstOrNull()
+                                if (item == null) {
+                                    LargePlaceholder()
+                                } else {
+                                    LargeContinueCard(
+                                        item = item,
+                                        onClick = { onClickContinue(item.chapter) },
+                                        onClickCover = { onClickManga(item.mangaId) },
+                                    )
+                                }
+                            }
+                            // Next to it when there's room, instead of below everything else
+                            if (isWide) {
+                                Box(modifier = Modifier.weight(1f)) { GoalCard(onClickGoal) }
+                            }
                         }
                     }
                     if (state.continueReading == null || state.continueReading.size > 1) {
@@ -173,22 +183,30 @@ fun HomeTabContent(
                         }
                     }
                 }
-                item(key = "goal") {
-                    val progress = rememberReadingGoalProgress()
-                    if (progress.goal > 0) {
-                        Card(
-                            onClick = onClickGoal,
-                            modifier = Modifier
-                                .padding(MaterialTheme.padding.medium)
-                                .widthIn(max = 600.dp)
-                                .fillMaxWidth(),
-                        ) {
-                            ReadingGoalProgress(progress, Modifier.padding(MaterialTheme.padding.medium))
+                if (!isWide || state.continueReading?.isEmpty() == true) {
+                    item(key = "goal") {
+                        Box(modifier = Modifier.padding(vertical = MaterialTheme.padding.medium)) {
+                            GoalCard(onClickGoal)
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun GoalCard(onClick: () -> Unit) {
+    val progress = rememberReadingGoalProgress()
+    if (progress.goal <= 0) return
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .padding(horizontal = MaterialTheme.padding.medium)
+            .widthIn(max = 600.dp)
+            .fillMaxWidth(),
+    ) {
+        ReadingGoalProgress(progress, Modifier.padding(MaterialTheme.padding.medium))
     }
 }
 
@@ -318,7 +336,10 @@ private fun <T> CoverRow(
         if (items == null) {
             items(5) { CoverPlaceholder() }
         } else {
-            items(items.drop(skip), key = key) { content(it) }
+            items(items.drop(skip), key = key) {
+                // The order changes after reading something
+                Box(modifier = Modifier.animateItem()) { content(it) }
+            }
         }
     }
 }

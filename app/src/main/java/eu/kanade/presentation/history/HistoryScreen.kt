@@ -24,6 +24,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.AppBarTitle
+import eu.kanade.presentation.components.ListPlaceholder
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.history.components.HistoryItem
@@ -43,7 +44,6 @@ import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
-import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.theme.active
 import java.time.LocalDate
 
@@ -136,7 +136,7 @@ fun HistoryScreen(
                     PrivateLibraryLockContent(Modifier.padding(contentPadding))
                 } else if (state.isLoading) {
                     // KMK <--
-                    LoadingScreen(Modifier.padding(contentPadding))
+                    ListPlaceholder(Modifier.padding(contentPadding)) // KMK
                 } else if (it.isEmpty()) {
                     val msg = if (!state.searchQuery.isNullOrEmpty()) {
                         MR.strings.no_results_found

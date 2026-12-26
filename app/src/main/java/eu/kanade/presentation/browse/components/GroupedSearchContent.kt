@@ -2,6 +2,7 @@ package eu.kanade.presentation.browse.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.Placeholder
+import eu.kanade.presentation.components.placeholderPulse
 import eu.kanade.presentation.library.components.CommonMangaItemDefaults
 import eu.kanade.presentation.library.components.MangaComfortableGridItem
 import eu.kanade.tachiyomi.source.Source
@@ -118,36 +120,38 @@ internal fun GroupedSearchContent(
             // The first result can change while more sources answer
             key(group.first.id) {
                 val manga by getManga(group.first)
-                MangaComfortableGridItem(
-                    title = manga.title,
-                    titleMaxLines = 2,
-                    coverData = manga.asMangaCover(),
-                    coverBadgeStart = { InLibraryBadge(enabled = manga.favorite) },
-                    coverBadgeEnd = {
-                        if (group.sourceCount > 1) {
-                            Badge(text = stringResource(KMR.strings.search_source_count, group.sourceCount))
-                        }
-                    },
-                    isSelected = selection.any { selected -> group.results.any { it.manga.id == selected.id } },
-                    usePanoramaCover = false,
-                    coverAlpha = if (manga.favorite) CommonMangaItemDefaults.BrowseFavoriteCoverAlpha else 1f,
-                    onClick = {
-                        // While selecting, a tap selects
-                        if (selection.isEmpty() && group.results.size > 1) {
-                            sourcesOf = group
-                        } else {
-                            onClickItem(manga)
-                        }
-                    },
-                    onLongClick = { onLongClickItem(manga) },
-                )
+                Box(modifier = Modifier.animateItem()) {
+                    MangaComfortableGridItem(
+                        title = manga.title,
+                        titleMaxLines = 2,
+                        coverData = manga.asMangaCover(),
+                        coverBadgeStart = { InLibraryBadge(enabled = manga.favorite) },
+                        coverBadgeEnd = {
+                            if (group.sourceCount > 1) {
+                                Badge(text = stringResource(KMR.strings.search_source_count, group.sourceCount))
+                            }
+                        },
+                        isSelected = selection.any { selected -> group.results.any { it.manga.id == selected.id } },
+                        usePanoramaCover = false,
+                        coverAlpha = if (manga.favorite) CommonMangaItemDefaults.BrowseFavoriteCoverAlpha else 1f,
+                        onClick = {
+                            // While selecting, a tap selects
+                            if (selection.isEmpty() && group.results.size > 1) {
+                                sourcesOf = group
+                            } else {
+                                onClickItem(manga)
+                            }
+                        },
+                        onLongClick = { onLongClickItem(manga) },
+                    )
+                }
             }
         }
 
         if (groups.isEmpty()) {
             if (isLoading) {
                 items(count = PLACEHOLDERS, key = { "placeholder-$it" }, contentType = { "placeholder" }) {
-                    Placeholder(modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f))
+                    Placeholder(modifier = Modifier.placeholderPulse().fillMaxWidth().aspectRatio(2f / 3f))
                 }
             } else if (items.isNotEmpty()) {
                 item(key = "empty", span = fullWidth) { EmptyResultItem() }
