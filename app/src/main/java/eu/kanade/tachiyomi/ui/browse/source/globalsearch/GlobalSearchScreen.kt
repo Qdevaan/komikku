@@ -50,6 +50,9 @@ class GlobalSearchScreen(
         val bulkFavoriteScreenModel = rememberScreenModel { BulkFavoriteScreenModel() }
         val bulkFavoriteState by bulkFavoriteScreenModel.state.collectAsState()
 
+        val library by screenModel.libraryResults.collectAsState()
+        val groups by screenModel.groups.collectAsState()
+
         val haptic = LocalHapticFeedback.current
 
         BackHandler(enabled = bulkFavoriteState.selectionMode) {
@@ -108,6 +111,9 @@ class GlobalSearchScreen(
                 // KMK -->
                 bulkFavoriteScreenModel = bulkFavoriteScreenModel,
                 hasPinnedSources = screenModel.hasPinnedSources(),
+                library = library,
+                groups = groups,
+                onChangeGrouped = screenModel::setGrouped,
                 // KMK <--
             )
         }

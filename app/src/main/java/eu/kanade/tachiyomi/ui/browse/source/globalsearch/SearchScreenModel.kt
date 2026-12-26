@@ -74,11 +74,21 @@ abstract class SearchScreenModel(
     protected val Source.isPinned: Boolean
         get() = id in pinnedSourceIds
 
+    /** How many titles of the library are from each source. Those with the most come first. */
+    @Volatile
+    protected var libraryCounts: Map<Long, Int> = emptyMap()
+
+    protected val Source.libraryCount: Int
+        get() = libraryCounts[id] ?: 0
+
     private val Source.sortName: String
         get() = sourceSortNames.getOrPut(this) { "${name.lowercase()} ($lang)" }
     // KMK <--
 
-    private var lastQuery: String? = null
+    /* KMK --> */ protected /* KMK <-- */ var lastQuery: String? = null
+        // KMK -->
+        private set
+    // KMK <--
     private var lastSourceFilter: SourceFilter? = null
 
     protected var extensionFilter: String? = null
@@ -88,6 +98,7 @@ abstract class SearchScreenModel(
             { (map[it] as? SearchItemResult.Success)?.isEmpty ?: true },
             // KMK -->
             { !it.isPinned },
+            { -it.libraryCount },
             { it.sortName },
             // toSortedMap() drops keys that compare equal, so sources sharing a name and language need a unique tie-breaker
             { it.id },
@@ -131,6 +142,7 @@ abstract class SearchScreenModel(
                     // KMK -->
                     // Runs on the main thread each time the search screen recomposes, through hasPinnedSources()
                     { !it.isPinned },
+                    { -it.libraryCount },
                     { it.sortName },
                     // KMK <--
                 ),

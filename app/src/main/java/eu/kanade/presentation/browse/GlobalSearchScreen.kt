@@ -13,13 +13,16 @@ import eu.kanade.presentation.browse.components.GlobalSearchErrorResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchLoadingResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchToolbar
+import eu.kanade.presentation.browse.components.GroupedSearchContent
 import eu.kanade.presentation.components.BulkSelectionToolbar
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchGroup
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchScreenModel
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
 import eu.kanade.tachiyomi.util.system.LocaleHelper
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -40,6 +43,10 @@ fun GlobalSearchScreen(
     // KMK -->
     bulkFavoriteScreenModel: BulkFavoriteScreenModel,
     hasPinnedSources: Boolean,
+    library: ImmutableList<Manga>,
+    /** Null to show the results by source. */
+    groups: ImmutableList<SearchGroup>?,
+    onChangeGrouped: (Boolean) -> Unit,
     // KMK <--
 ) {
     // KMK -->
@@ -87,11 +94,31 @@ fun GlobalSearchScreen(
                     toggleSelectionMode = bulkFavoriteScreenModel::toggleSelectionMode,
                     isRunning = bulkFavoriteState.isRunning,
                     hasPinnedSources = hasPinnedSources,
+                    isGrouped = groups != null,
+                    onChangeGrouped = onChangeGrouped,
                     // KMK <--
                 )
             }
         },
     ) { paddingValues ->
+        // KMK -->
+        if (groups != null) {
+            GroupedSearchContent(
+                library = library,
+                groups = groups,
+                items = state.items,
+                contentPadding = paddingValues,
+                getManga = getManga,
+                selection = bulkFavoriteState.selection,
+                onClickItem = onClickItem,
+                onLongClickItem = onLongClickItem,
+                onShowBySource = { onChangeGrouped(false) },
+                onSearchAllSources = { onChangeSearchFilter(SourceFilter.All) }
+                    .takeIf { state.sourceFilter == SourceFilter.PinnedOnly },
+            )
+            return@Scaffold
+        }
+        // KMK <--
         GlobalSearchContent(
             items = state.filteredItems,
             contentPadding = paddingValues,

@@ -106,6 +106,12 @@ class SourcePreferences(
         SourceFilter.PinnedOnly,
     )
 
+    /** Whether the search shows each series once, instead of a row for each source. */
+    val globalSearchGrouped: Preference<Boolean> = preferenceStore.getBoolean(
+        Preference.appStateKey("global_search_grouped"),
+        true,
+    )
+
     val disabledRepos: Preference<Set<String>> = preferenceStore.getStringSet("disabled_repos", emptySet())
     // KMK <--
 

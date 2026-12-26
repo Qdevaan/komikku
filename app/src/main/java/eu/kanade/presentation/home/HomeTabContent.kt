@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Explore
@@ -27,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,7 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
-import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.components.Placeholder
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.more.stats.ReadingGoalProgress
 import eu.kanade.presentation.more.stats.rememberReadingGoalProgress
@@ -85,33 +87,24 @@ fun HomeTabContent(
         topBar = { scrollBehavior ->
             AppBar(
                 title = stringResource(KMR.strings.label_home),
-                actions = {
-                    AppBarActions(
-                        persistentListOf(
-                            AppBar.Action(
-                                title = stringResource(MR.strings.action_global_search),
-                                icon = Icons.Outlined.Search,
-                                onClick = onClickSearch,
-                            ),
-                        ),
-                    )
-                },
                 scrollBehavior = scrollBehavior,
             )
         },
     ) { contentPadding ->
         if (state.isEmpty) {
-            EmptyScreen(
-                stringRes = KMR.strings.home_empty,
-                modifier = Modifier.padding(contentPadding),
-                actions = persistentListOf(
-                    EmptyScreenAction(
-                        stringRes = KMR.strings.action_find_series,
-                        icon = Icons.Outlined.Explore,
-                        onClick = onClickDiscover,
+            Column(modifier = Modifier.padding(contentPadding)) {
+                SearchBox(onClickSearch)
+                EmptyScreen(
+                    stringRes = KMR.strings.home_empty,
+                    actions = persistentListOf(
+                        EmptyScreenAction(
+                            stringRes = KMR.strings.action_find_series,
+                            icon = Icons.Outlined.Explore,
+                            onClick = onClickDiscover,
+                        ),
                     ),
-                ),
-            )
+                )
+            }
             return@Scaffold
         }
 
@@ -130,6 +123,7 @@ fun HomeTabContent(
             indicatorPadding = contentPadding,
         ) {
             LazyColumn(contentPadding = contentPadding) {
+                item(key = "search") { SearchBox(onClickSearch) }
                 if (state.continueReading?.isEmpty() != true) {
                     item(key = "continue-header") {
                         SectionHeader(stringResource(KMR.strings.home_continue_reading), onClickHistory)
@@ -194,6 +188,31 @@ fun HomeTabContent(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Opens the search, which has its own text field. */
+@Composable
+private fun SearchBox(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small)
+            .widthIn(max = 600.dp)
+            .fillMaxWidth()
+            .height(48.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(imageVector = Icons.Outlined.Search, contentDescription = null)
+            Text(text = stringResource(KMR.strings.home_search), style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
@@ -359,25 +378,19 @@ private fun CoverItem(
 
 @Composable
 private fun LargePlaceholder() {
-    Box(
+    Placeholder(
         modifier = Modifier
             .padding(horizontal = MaterialTheme.padding.medium)
             .widthIn(max = 600.dp)
             .fillMaxWidth()
-            .height(LargeCoverHeight)
-            .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            .height(LargeCoverHeight),
+        shape = MaterialTheme.shapes.medium,
     )
 }
 
 @Composable
 private fun CoverPlaceholder() {
-    Box(
-        modifier = Modifier
-            .size(width = CoverWidth, height = CoverWidth * 1.5f)
-            .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-    )
+    Placeholder(modifier = Modifier.size(width = CoverWidth, height = CoverWidth * 1.5f))
 }
 
 @Composable

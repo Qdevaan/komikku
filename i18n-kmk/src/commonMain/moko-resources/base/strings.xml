@@ -351,6 +351,7 @@
     <string name="home_continue_page">Page %1$d</string>
     <string name="home_chapters_left">%1$d left</string>
     <string name="home_new_chapters">New chapters</string>
+    <string name="home_search">Search your library and sources</string>
     <string name="home_empty">Nothing to read yet. Find a series you like and it shows up here.</string>
     <string name="action_see_all">See all</string>
     <string name="action_continue_reading">Continue</string>
@@ -543,6 +544,14 @@
     <string name="pref_next_chapter_pages">Pages of the next chapter loaded ahead</string>
     <string name="pref_next_chapter_pages_summary">They load when you are close to the end of a chapter</string>
 
+    <!-- Search -->
+    <string name="search_in_library">In your library</string>
+    <string name="search_in_sources">From your sources</string>
+    <string name="search_grouped">One list</string>
+    <string name="search_progress">%1$d of %2$d sources searched</string>
+    <string name="search_failed_sources">Sources that didn\'t answer: %1$d. Tap to see which.</string>
+    <string name="search_source_count">%1$d sources</string>
+    <string name="action_search_all_sources">Search all sources</string>
     <!-- Install all extensions -->
     <string name="action_install_all_extensions">Install all extensions</string>
     <string name="bulk_install_count">%1$d extensions will be installed</string>

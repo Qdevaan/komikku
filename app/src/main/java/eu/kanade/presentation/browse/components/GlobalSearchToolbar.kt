@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -31,6 +32,7 @@ import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -52,6 +54,9 @@ fun GlobalSearchToolbar(
     toggleSelectionMode: () -> Unit,
     isRunning: Boolean,
     hasPinnedSources: Boolean,
+    isGrouped: Boolean = false,
+    /** Null to always show the results by source. */
+    onChangeGrouped: ((Boolean) -> Unit)? = null,
     // KMK <--
 ) {
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
@@ -128,6 +133,28 @@ fun GlobalSearchToolbar(
 
                 VerticalDivider()
             }
+
+            // KMK -->
+            if (onChangeGrouped != null) {
+                FilterChip(
+                    selected = isGrouped,
+                    onClick = { onChangeGrouped(!isGrouped) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.GridView,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(FilterChipDefaults.IconSize),
+                        )
+                    },
+                    label = {
+                        Text(text = stringResource(KMR.strings.search_grouped))
+                    },
+                )
+            }
+            // Only rows of sources can be empty
+            if (isGrouped) return@Row
+            // KMK <--
 
             FilterChip(
                 selected = onlyShowHasResults,
