@@ -10,6 +10,7 @@ apk="$1"
 previous="${2:-}"
 OUT="${OUT:-phone}"
 EXTENSIONS="${EXTENSIONS:-300}"
+COMIC=61
 RUNS="${RUNS:-5}"
 PKG=app.komikku.beta
 ACTIVITY="$PKG/eu.kanade.tachiyomi.ui.main.MainActivity"
@@ -110,8 +111,24 @@ make_library() {
           VALUES($((id * 100 + id + 8)), $((now - id * 5 * hour)), 60000);"
       fi
     done
+    # A comic that can be read, which was left after its first chapter a month ago
+    id=$COMIC
+    echo "INSERT INTO mangas(_id, source, url, title, status, thumbnail_url, favorite, initialized, viewer, chapter_flags,
+      cover_last_modified, date_added)
+      VALUES($id, 0, 'Panel Test', 'Panel Test', 2, 'file://$DATA/files/covers/1.png', 1, 1, 2, 0, 0, $((now - 950 * hour)));"
+    for chapter in 1 2; do
+      echo "INSERT INTO chapters(_id, manga_id, url, name, read, bookmark, last_page_read, chapter_number, source_order,
+        date_fetch, date_upload) VALUES($((id * 100 + chapter)), $id, 'Panel Test/Chapter $chapter', 'Chapter $chapter',
+        $((2 - chapter)), 0, 0, $chapter, $((2 - chapter)), $((now - 900 * hour)), $((now - 900 * hour)));"
+    done
+    echo "INSERT INTO history(chapter_id, last_read, time_read)
+      VALUES($((id * 100 + 1)), $((now - 720 * hour)), 60000);"
     echo 'COMMIT;'
   } > "$work/library.sql"
+  for chapter in 1 2; do
+    mkdir -p "$work/storage/local/Panel Test/Chapter $chapter"
+    python3 "$(dirname "$0")/make_pages.py" "$work/storage/local/Panel Test/Chapter $chapter" 6
+  done
 }
 
 run_on_phone() { adb shell "$1" | tr -d '\r'; }
@@ -124,11 +141,17 @@ put_data() {
 <map>
     <boolean name="__APP_STATE_onboarding_complete" value="true" />
     <int name="__APP_STATE_preview_last_version_code" value="999999" />
+    <string name="__APP_STATE_storage_dir">file://FILES/storage</string>
+    <boolean name="reader_navigation_overlay_new_user" value="false" />
+    <boolean name="reader_panel_by_panel" value="true" />
+    <boolean name="reader_sharper_pages" value="true" />
 </map>
 XML
+  sed -i "s|FILES|$DATA/files|" "$work/prefs.xml"
   adb push "$work/prefs.xml" /data/local/tmp/prefs.xml > /dev/null
   run_on_phone "mkdir -p $DATA/shared_prefs $DATA/files && cp /data/local/tmp/prefs.xml $DATA/shared_prefs/${PKG}_preferences.xml"
   adb push "$work/covers" "$DATA/files/" > /dev/null
+  adb push "$work/storage" "$DATA/files/" > /dev/null
   run_on_phone "chown -R $uid:$uid $DATA/shared_prefs $DATA/files && restorecon -R $DATA"
 
   # The app makes its database first
@@ -223,6 +246,12 @@ take_screenshots() {
     adb shell am start -W -n "$ACTIVITY" > /dev/null
     sleep 8
   fi
+  if tap_text 'What should I read?'; then
+    sleep 3
+    adb exec-out screencap -p > "$OUT/mood.png"
+    adb shell input keyevent BACK
+    sleep 2
+  fi
   # Home is open already, and a tap on the tab that is open does something else
   for screen in Library Feed Discover You Settings; do
     if tap_text "$screen"; then
@@ -266,6 +295,7 @@ take_screenshots() {
       sleep 1
     fi
   done
+  read_comic
   # A tablet, or a phone that folds open
   adb shell am force-stop "$PKG"
   adb shell wm size 1600x2560
@@ -282,6 +312,29 @@ take_screenshots() {
   adb shell wm size reset
   adb shell wm density reset
   adb logcat -d > "$OUT/screens.log"
+}
+
+# The next page is at the left
+read_comic() {
+  local step
+  adb shell am force-stop "$PKG"
+  adb shell am start -W -n "$PKG/eu.kanade.tachiyomi.ui.reader.ReaderActivity" \
+    --el manga $COMIC --el chapter $((COMIC * 100 + 2)) > /dev/null
+  sleep 10
+  adb exec-out screencap -p > "$OUT/reader-previously.png"
+  tap_text 'Continue reading' || true
+  sleep 3
+  adb exec-out screencap -p > "$OUT/reader-0.png"
+  for step in 1 2 3 4 5; do
+    adb shell input tap 100 1200
+    sleep 2
+    adb exec-out screencap -p > "$OUT/reader-$step.png"
+  done
+  adb shell input swipe 700 1200 700 1200 1200
+  sleep 2
+  adb exec-out screencap -p > "$OUT/reader-hold.png"
+  adb shell input keyevent BACK
+  sleep 1
 }
 
 make_library
