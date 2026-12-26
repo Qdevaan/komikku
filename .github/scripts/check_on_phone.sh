@@ -81,16 +81,20 @@ make_library() {
   mkdir -p "$work/covers"
   local titles=('Blue Harbor' 'Night Courier' 'The Last Lantern' 'Paper Dragons' 'Cloud Kitchen' 'Iron Garden'
     'Second Summer' 'Moonlit Detective' 'A Quiet Kingdom' 'River of Glass' 'Ninth Street' 'Winter Archive')
-  local now id chapter read hour=3600000
+  local now id chapter read cover hour=3600000
   now=$(($(date +%s) * 1000))
   python3 "$(dirname "$0")/make_covers.py" "$work/covers" "${#titles[@]}"
+  # More of them, so that there is something to scroll through. They share the covers.
+  local covers=${#titles[@]}
+  for i in $(seq 48); do titles+=("Another Story $i"); done
   {
     echo 'BEGIN;'
     for i in "${!titles[@]}"; do
       id=$((i + 1))
+      cover=$((i % covers + 1))
       echo "INSERT INTO mangas(_id, source, url, author, description, title, status, thumbnail_url, favorite, initialized,
         viewer, chapter_flags, cover_last_modified, date_added)
-        VALUES($id, 1, '/m/$id', 'Test Author', 'A story to test the app with. It has a longer description, so the title page can be checked too.', '${titles[$i]}', 1, 'file://$DATA/files/covers/$id.png', 1, 1, 0, 0, 0,
+        VALUES($id, 1, '/m/$id', 'Test Author', 'A story to test the app with. It has a longer description, so the title page can be checked too.', '${titles[$i]}', 1, 'file://$DATA/files/covers/$cover.png', 1, 1, 0, 0, 0,
         $((now - 900 * hour)));"
       for chapter in $(seq 1 20); do
         # The first ones are being read, and the last chapters are new
@@ -161,6 +165,31 @@ measure() {
     sort -n | sed -n "$(((RUNS + 1) / 2))p")"
 }
 
+# Prints how long 9 out of 10 frames take at most, in ms, while the library scrolls. The median of three times.
+measure_scrolling() {
+  local frame
+  : > "$work/frames"
+  for _ in 1 2 3; do
+    adb shell am force-stop "$PKG"
+    adb shell am start -W -n "$ACTIVITY" > /dev/null
+    sleep 10
+    tap_text Library || true
+    sleep 5
+    adb shell dumpsys gfxinfo "$PKG" reset > /dev/null
+    for _ in 1 2 3 4; do
+      adb shell input swipe 540 1700 540 700 200
+      sleep 0.5
+    done
+    for _ in 1 2 3 4; do
+      adb shell input swipe 540 700 540 1700 200
+      sleep 0.5
+    done
+    frame=$(run_on_phone "dumpsys gfxinfo $PKG" | sed -n 's/^90th percentile: \([0-9]*\)ms$/\1/p' | head -1)
+    echo "${frame:-0}" | tee -a "$work/frames" >&2
+  done
+  sort -n "$work/frames" | sed -n 2p
+}
+
 count_failures() {
   grep -cE "ANR in $PKG|Process: $PKG[, ]" "$OUT/$1.log" || true
 }
@@ -197,6 +226,12 @@ take_screenshots() {
     if tap_text "$screen"; then
       sleep 4
       adb exec-out screencap -p > "$OUT/$screen.png"
+      if [ "$screen" = You ] && tap_text Recap; then
+        sleep 5
+        adb exec-out screencap -p > "$OUT/recap.png"
+        adb shell input keyevent BACK
+        sleep 2
+      fi
       if [ "$screen" = Library ] && tap_text 'Paper Dragons'; then
         sleep 5
         adb exec-out screencap -p > "$OUT/title.png"
@@ -217,6 +252,21 @@ take_screenshots() {
       sleep 1
     fi
   done
+  # A tablet, or a phone that folds open
+  adb shell am force-stop "$PKG"
+  adb shell wm size 1600x2560
+  adb shell wm density 320
+  adb shell settings put system accelerometer_rotation 0
+  adb shell settings put system user_rotation 1
+  adb shell am start -W -n "$ACTIVITY" > /dev/null
+  sleep 12
+  adb exec-out screencap -p > "$OUT/tablet.png"
+  if tap_text Library; then
+    sleep 4
+    adb exec-out screencap -p > "$OUT/tablet-library.png"
+  fi
+  adb shell wm size reset
+  adb shell wm density reset
   adb logcat -d > "$OUT/screens.log"
 }
 
@@ -225,21 +275,23 @@ make_extensions &
 extensions_job=$!
 start_phone
 wait $extensions_job
-echo '| Version | Opens in | Longest freeze | Crashes and freezes |' > "$OUT/results.md"
-echo '|---|---|---|---|' >> "$OUT/results.md"
+echo '| Version | Opens in | Longest freeze | Slowest frames when scrolling | Crashes and freezes |' > "$OUT/results.md"
+echo '|---|---|---|---|---|' >> "$OUT/results.md"
 
 adb install "${previous:-$apk}" > /dev/null
 put_data
 if [ -n "$previous" ]; then
   read -r old_opened old_stuck <<< "$(measure previous)"
-  echo "| Previous | $old_opened ms | $old_stuck ms | $(count_failures previous) |" >> "$OUT/results.md"
+  old_frame=$(measure_scrolling)
+  echo "| Previous | $old_opened ms | $old_stuck ms | $old_frame ms | $(count_failures previous) |" >> "$OUT/results.md"
   # Also checks that it installs as an update, with the data of the previous version
   adb install -r "$apk" > /dev/null
 fi
 read -r opened stuck <<< "$(measure new)"
+frame=$(measure_scrolling)
 take_screenshots
 crashes=$(($(count_failures new) + $(count_failures screens)))
-echo "| New | $opened ms | $stuck ms | $crashes |" >> "$OUT/results.md"
+echo "| New | $opened ms | $stuck ms | $frame ms | $crashes |" >> "$OUT/results.md"
 cat "$OUT/results.md" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
 if [ "$crashes" -gt 0 ]; then
@@ -249,6 +301,11 @@ if [ "$crashes" -gt 0 ]; then
 fi
 if [ -n "$previous" ] && [ $((opened + stuck)) -gt $(((old_opened + old_stuck) * 3 / 2 + 500)) ]; then
   echo "::error::The app opens much slower than the previous version"
+  failed=1
+fi
+# The emulated phone draws without a graphics card, so only a big difference means something
+if [ -n "$previous" ] && [ "$old_frame" -gt 0 ] && [ "$frame" -gt $((old_frame * 2 + 30)) ]; then
+  echo "::error::The library scrolls much slower than in the previous version"
   failed=1
 fi
 exit $failed
