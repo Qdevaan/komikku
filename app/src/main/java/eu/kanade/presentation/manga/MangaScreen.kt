@@ -70,6 +70,7 @@ import eu.kanade.presentation.browse.RelatedMangaTitle
 import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.manga.components.ChapterHeader
+import eu.kanade.presentation.manga.components.ContinueReadingButton
 import eu.kanade.presentation.manga.components.ExpandableMangaDescription
 import eu.kanade.presentation.manga.components.MangaActionRow
 import eu.kanade.presentation.manga.components.MangaBottomActionMenu
@@ -99,6 +100,7 @@ import eu.kanade.tachiyomi.ui.manga.ChapterList
 import eu.kanade.tachiyomi.ui.manga.MangaScreenModel
 import eu.kanade.tachiyomi.ui.manga.MergedMangaData
 import eu.kanade.tachiyomi.ui.manga.PagePreviewState
+import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import exh.metadata.MetadataUtil
 import exh.source.MERGED_SOURCE_ID
@@ -448,6 +450,7 @@ private fun MangaScreenSmallImpl(
     val relatedMangasEnabled by Injekt.get<SourcePreferences>().relatedMangas.collectAsState()
     val expandRelatedMangas by uiPreferences.expandRelatedMangas.collectAsState()
     val showRelatedMangasInOverflow by uiPreferences.relatedMangasInOverflow.collectAsState()
+    val isSimple by uiPreferences.simpleTitlePage.collectAsState()
 
     var layoutSize by remember { mutableStateOf(IntSize.Zero) }
     var fabSize by remember { mutableStateOf(IntSize.Zero) }
@@ -455,6 +458,17 @@ private fun MangaScreenSmallImpl(
     var offsetX by remember { mutableFloatStateOf(0f) }
     val fabPosition by uiPreferences.readButtonPosition.collectAsState()
     val readButtonPosition = uiPreferences.readButtonPosition
+    // KMK <--
+
+    // KMK -->
+    val nextChapter = remember(state.chapters, state.manga, isSimple) {
+        if (isSimple) state.chapters.getNextUnread(state.manga) else null
+    }
+    val isStarted = remember(state.chapters) { state.chapters.fastAny { it.chapter.read } }
+    // The large button makes the floating one unnecessary while it's visible
+    val isContinueButtonVisible by remember(nextChapter != null) {
+        derivedStateOf { nextChapter != null && chapterListState.firstVisibleItemIndex <= 1 }
+    }
     // KMK <--
 
     BackHandler(enabled = isAnySelected) {
@@ -552,7 +566,7 @@ private fun MangaScreenSmallImpl(
                 onClick = onContinueReading,
                 expanded = chapterListState.shouldExpandFAB(),
                 modifier = Modifier.animateFloatingActionButton(
-                    visible = isFABVisible,
+                    visible = isFABVisible /* KMK --> */ && !isContinueButtonVisible /* KMK <-- */,
                     alignment = Alignment.BottomEnd,
                 )
                     // KMK -->
@@ -643,6 +657,21 @@ private fun MangaScreenSmallImpl(
                         )
                     }
 
+                    // KMK -->
+                    if (nextChapter != null) {
+                        item(
+                            key = MangaScreenItem.CONTINUE_READING,
+                            contentType = MangaScreenItem.CONTINUE_READING,
+                        ) {
+                            ContinueReadingButton(
+                                chapterName = nextChapter.name,
+                                isStarted = isStarted,
+                                onClick = onContinueReading,
+                            )
+                        }
+                    }
+                    // KMK <--
+
                     item(
                         key = MangaScreenItem.ACTION_ROW,
                         contentType = MangaScreenItem.ACTION_ROW,
@@ -664,6 +693,7 @@ private fun MangaScreenSmallImpl(
                             // KMK -->
                             status = state.manga.status,
                             interval = state.manga.fetchInterval,
+                            isSimple = isSimple,
                             // KMK <--
                         )
                     }
@@ -689,7 +719,7 @@ private fun MangaScreenSmallImpl(
                         contentType = MangaScreenItem.DESCRIPTION_WITH_TAG,
                     ) {
                         ExpandableMangaDescription(
-                            defaultExpandState = state.isFromSource && !state.manga.favorite,
+                            defaultExpandState = state.isFromSource && !state.manga.favorite /* KMK --> */ && !isSimple /* KMK <-- */,
                             description = state.manga.description,
                             tagsProvider = { state.manga.genre },
                             notes = state.manga.notes,
@@ -911,6 +941,7 @@ private fun MangaScreenLargeImpl(
     val relatedMangasEnabled by Injekt.get<SourcePreferences>().relatedMangas.collectAsState()
     val expandRelatedMangas by uiPreferences.expandRelatedMangas.collectAsState()
     val showRelatedMangasInOverflow by uiPreferences.relatedMangasInOverflow.collectAsState()
+    val isSimple by uiPreferences.simpleTitlePage.collectAsState()
 
     var layoutSize by remember { mutableStateOf(IntSize.Zero) }
     var fabSize by remember { mutableStateOf(IntSize.Zero) }
@@ -1114,6 +1145,7 @@ private fun MangaScreenLargeImpl(
                             // KMK -->
                             status = state.manga.status,
                             interval = state.manga.fetchInterval,
+                            isSimple = isSimple,
                             // KMK <--
                         )
                         // SY -->

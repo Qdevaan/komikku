@@ -167,6 +167,11 @@ object SettingsAppearanceScreen : SearchableSettings {
             title = stringResource(KMR.strings.pref_manga_info),
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.simpleTitlePage,
+                    title = stringResource(KMR.strings.pref_new_title_page),
+                    subtitle = stringResource(KMR.strings.pref_new_title_page_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.themeCoverBased,
                     title = stringResource(KMR.strings.pref_theme_cover_based),
                 ),

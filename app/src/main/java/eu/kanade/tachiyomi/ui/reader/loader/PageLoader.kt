@@ -29,6 +29,13 @@ abstract class PageLoader {
      */
     open suspend fun loadPage(page: ReaderPage) {}
 
+    // KMK -->
+    /**
+     * Loads [pages] before the user gets to them. Does nothing if they don't come from the internet.
+     */
+    open fun preloadPages(pages: List<ReaderPage>) {}
+    // KMK <--
+
     /**
      * Retries the given [page] in case it failed to load. This method only makes sense when an
      * online source is used.

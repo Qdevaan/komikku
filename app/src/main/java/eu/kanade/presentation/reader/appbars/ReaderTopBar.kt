@@ -20,7 +20,7 @@ fun ReaderTopBar(
     chapterTitle: String?,
     navigateUp: () -> Unit,
     bookmarked: Boolean,
-    onToggleBookmarked: () -> Unit,
+    onToggleBookmarked: (() -> Unit)?,
     onOpenInWebView: (() -> Unit)?,
     onOpenInBrowser: (() -> Unit)?,
     onShare: (() -> Unit)?,
@@ -50,23 +50,29 @@ fun ReaderTopBar(
                             )
                         }
                         // KMK <--
-                        add(
-                            AppBar.Action(
-                                title = stringResource(
-                                    if (bookmarked) {
-                                        MR.strings.action_remove_bookmark
+                        // KMK -->
+                        if (onToggleBookmarked != null) {
+                            // KMK <--
+                            add(
+                                AppBar.Action(
+                                    title = stringResource(
+                                        if (bookmarked) {
+                                            MR.strings.action_remove_bookmark
+                                        } else {
+                                            MR.strings.action_bookmark
+                                        },
+                                    ),
+                                    icon = if (bookmarked) {
+                                        Icons.Outlined.Bookmark
                                     } else {
-                                        MR.strings.action_bookmark
+                                        Icons.Outlined.BookmarkBorder
                                     },
+                                    onClick = onToggleBookmarked,
                                 ),
-                                icon = if (bookmarked) {
-                                    Icons.Outlined.Bookmark
-                                } else {
-                                    Icons.Outlined.BookmarkBorder
-                                },
-                                onClick = onToggleBookmarked,
-                            ),
-                        )
+                            )
+                            // KMK -->
+                        }
+                        // KMK <--
                         onOpenInWebView?.let {
                             add(
                                 AppBar.OverflowAction(

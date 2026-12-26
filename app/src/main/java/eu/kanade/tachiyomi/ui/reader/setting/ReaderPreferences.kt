@@ -200,6 +200,12 @@ class ReaderPreferences(
 
     // KMK -->
     val smallerTapZone: Preference<Boolean> = preferenceStore.getBoolean("reader_navigation_smaller_tap_zone", false)
+
+    /** Buttons at the bottom of the screen, where the thumb is, instead of at the top. */
+    val thumbControls: Preference<Boolean> = preferenceStore.getBoolean("reader_thumb_controls", true)
+
+    /** How many pages of the next chapter to load near the end of a chapter. */
+    val nextChapterPages: Preference<Int> = preferenceStore.getInt("reader_next_chapter_pages", 3)
     // KMK <--
 
     // endregion

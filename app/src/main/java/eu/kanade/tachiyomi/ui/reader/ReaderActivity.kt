@@ -717,6 +717,7 @@ class ReaderActivity : BaseActivity() {
         // KMK -->
         val privateIds by remember { privateLibrary.subscribeIds() }.collectAsState(emptySet())
         val isPrivate = state.manga?.id in privateIds
+        val thumbControls by readerPreferences.thumbControls.collectAsState()
         // KMK <--
 
         ReaderAppBars(
@@ -730,6 +731,7 @@ class ReaderActivity : BaseActivity() {
             onToggleBookmarked = viewModel::toggleChapterBookmark,
             // KMK -->
             onQuickHide = Injekt.get<PrivateLibraryLock>()::lock.takeIf { isPrivate },
+            thumbControls = thumbControls,
             // KMK <--
             onOpenInWebView = ::openChapterInWebView.takeIf { isHttpSource },
             onOpenInBrowser = ::openChapterInBrowser.takeIf { isHttpSource },

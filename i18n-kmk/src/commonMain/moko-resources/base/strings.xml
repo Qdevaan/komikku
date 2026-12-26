@@ -532,6 +532,17 @@
     <string name="setup_battery_limits">Android may stop updates and backups</string>
     <string name="setup_battery_limits_summary">Turn off battery optimization for this app</string>
 
+    <!-- Title page and reader -->
+    <string name="pref_new_title_page">Simple title page</string>
+    <string name="pref_new_title_page_summary">A large button to continue reading, a shorter description, and rarely used buttons in a menu</string>
+    <string name="title_page_continue">Continue: %1$s</string>
+    <string name="title_page_start">Start: %1$s</string>
+    <string name="title_page_next_update">Next chapter expected: %1$s</string>
+    <string name="pref_reader_thumb_controls">Buttons near your thumb</string>
+    <string name="pref_reader_thumb_controls_summary">Puts the bookmark at the bottom of the reader instead of the top</string>
+    <string name="pref_next_chapter_pages">Pages of the next chapter loaded ahead</string>
+    <string name="pref_next_chapter_pages_summary">They load when you are close to the end of a chapter</string>
+
     <!-- Install all extensions -->
     <string name="action_install_all_extensions">Install all extensions</string>
     <string name="bulk_install_count">%1$d extensions will be installed</string>

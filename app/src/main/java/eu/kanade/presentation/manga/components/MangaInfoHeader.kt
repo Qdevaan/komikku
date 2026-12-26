@@ -247,6 +247,7 @@ fun MangaActionRow(
     // KMK -->
     status: Long,
     interval: Int,
+    isSimple: Boolean,
     // KMK <--
     modifier: Modifier = Modifier,
 ) {
@@ -275,6 +276,29 @@ fun MangaActionRow(
             null
         }
     }
+
+    // KMK -->
+    if (isSimple) {
+        SimpleMangaActionRow(
+            favorite = favorite,
+            trackingCount = trackingCount,
+            nextUpdate = when (nextUpdateDays) {
+                null -> null
+                0 -> stringResource(MR.strings.manga_interval_expected_update_soon)
+                FetchInterval.MANUAL_DISABLE -> stringResource(MR.strings.disabled)
+                else -> pluralStringResource(MR.plurals.day, count = nextUpdateDays, nextUpdateDays)
+            },
+            onAddToLibraryClicked = onAddToLibraryClicked,
+            onEditCategory = onEditCategory,
+            onTrackingClicked = onTrackingClicked,
+            onEditIntervalClicked = onEditIntervalClicked,
+            onWebViewClicked = onWebViewClicked,
+            onMergeClicked = onMergeClicked,
+            modifier = modifier,
+        )
+        return
+    }
+    // KMK <--
 
     Row(modifier = modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp)) {
         MangaActionButton(
@@ -1011,7 +1035,7 @@ private fun MangaSummary(
 private val DefaultTagChipModifier = Modifier.padding(vertical = 4.dp)
 
 @Composable
-private fun RowScope.MangaActionButton(
+/* KMK --> */ internal /* KMK <-- */ fun RowScope.MangaActionButton(
     title: String,
     icon: ImageVector,
     color: Color,

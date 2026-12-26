@@ -3,11 +3,14 @@ package eu.kanade.presentation.reader.appbars
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.FormatListNumbered
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +25,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import kotlinx.collections.immutable.ImmutableSet
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -49,6 +53,11 @@ fun ReaderBottomBar(
     onClickShiftPage: () -> Unit,
     // SY <--
     modifier: Modifier = Modifier,
+    // KMK -->
+    bookmarked: Boolean = false,
+    onToggleBookmarked: (() -> Unit)? = null,
+    onQuickHide: (() -> Unit)? = null,
+    // KMK <--
 ) {
     // KMK -->
     val iconColor = MaterialTheme.colorScheme.primary
@@ -59,6 +68,28 @@ fun ReaderBottomBar(
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // KMK -->
+        if (onQuickHide != null) {
+            IconButton(onClick = onQuickHide) {
+                Icon(
+                    imageVector = Icons.Outlined.VisibilityOff,
+                    contentDescription = stringResource(KMR.strings.action_quick_hide),
+                    tint = iconColor,
+                )
+            }
+        }
+        if (onToggleBookmarked != null) {
+            IconButton(onClick = onToggleBookmarked) {
+                Icon(
+                    imageVector = if (bookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+                    contentDescription = stringResource(
+                        if (bookmarked) MR.strings.action_remove_bookmark else MR.strings.action_bookmark,
+                    ),
+                    tint = iconColor,
+                )
+            }
+        }
+        // KMK <--
         // SY -->
         if (ReaderBottomButton.ViewChapters.isIn(enabledButtons)) {
             IconButton(onClick = onClickChapterList) {

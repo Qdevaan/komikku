@@ -245,6 +245,11 @@ internal class HttpPageLoader(
     }
 
     // KMK -->
+    override fun preloadPages(pages: List<ReaderPage>) {
+        pages.filter { it.status == Page.State.Queue }
+            .forEach { queue.offer(PriorityPage(it, PriorityPage.ADJACENT)) }
+    }
+
     /**
      * Shows [page] as loading until its retry runs, straight from whatever it was: Ready for an image that failed to
      * decode, Error for a failed download, or Queue for a page still waiting in the queue. The viewer then drops its

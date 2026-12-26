@@ -62,6 +62,7 @@ fun ReaderAppBars(
     onToggleBookmarked: () -> Unit,
     // KMK -->
     onQuickHide: (() -> Unit)?,
+    thumbControls: Boolean,
     // KMK <--
     onOpenInWebView: (() -> Unit)?,
     onOpenInBrowser: (() -> Unit)?,
@@ -136,9 +137,9 @@ fun ReaderAppBars(
                     chapterTitle = chapterTitle,
                     navigateUp = navigateUp,
                     bookmarked = bookmarked,
-                    onToggleBookmarked = onToggleBookmarked,
                     // KMK -->
-                    onQuickHide = onQuickHide,
+                    onToggleBookmarked = onToggleBookmarked.takeUnless { thumbControls },
+                    onQuickHide = onQuickHide.takeUnless { thumbControls },
                     // KMK <--
                     // SY -->
                     onOpenInWebView = null, // onOpenInWebView,
@@ -298,6 +299,11 @@ fun ReaderAppBars(
                     onClickPageLayout = onClickPageLayout,
                     onClickShiftPage = onClickShiftPage,
                     // SY <--
+                    // KMK -->
+                    bookmarked = bookmarked,
+                    onToggleBookmarked = onToggleBookmarked.takeIf { thumbControls },
+                    onQuickHide = onQuickHide.takeIf { thumbControls },
+                    // KMK <--
                 )
             }
         }

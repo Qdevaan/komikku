@@ -548,6 +548,13 @@ object SettingsReaderScreen : SearchableSettings {
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_reader_actions),
             preferenceItems = persistentListOf(
+                // KMK -->
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.thumbControls,
+                    title = stringResource(KMR.strings.pref_reader_thumb_controls),
+                    subtitle = stringResource(KMR.strings.pref_reader_thumb_controls_summary),
+                ),
+                // KMK <--
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.readWithLongTap,
                     title = stringResource(MR.strings.pref_read_with_long_tap),
@@ -582,6 +589,19 @@ object SettingsReaderScreen : SearchableSettings {
                     title = stringResource(SYMR.strings.reader_preload_amount),
                     subtitle = stringResource(SYMR.strings.reader_preload_amount_summary),
                 ),
+                // KMK -->
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.nextChapterPages,
+                    entries = persistentMapOf(
+                        0 to stringResource(MR.strings.off),
+                        3 to "3",
+                        5 to "5",
+                        10 to "10",
+                    ),
+                    title = stringResource(KMR.strings.pref_next_chapter_pages),
+                    subtitle = "%s. " + stringResource(KMR.strings.pref_next_chapter_pages_summary),
+                ),
+                // KMK <--
                 Preference.PreferenceItem.ListPreference(
                     preference = readerPreferences.readerThreads,
                     title = stringResource(SYMR.strings.download_threads),
