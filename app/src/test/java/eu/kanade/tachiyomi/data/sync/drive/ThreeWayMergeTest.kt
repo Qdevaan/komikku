@@ -38,9 +38,9 @@ class ThreeWayMergeTest {
 
     @Test
     fun `takes over a new order`() {
-        merge(base = "a1 b1 c1", local = "a1 b1 c1", remote = "c1 a1 b1").keys shouldContainExactly
+        merge(base = "a1 b1 c1", local = "a1 b1 c1", remote = "c1 a1 b1").keys.toList() shouldContainExactly
             listOf('c', 'a', 'b')
-        merge(base = "a1 b1 c1", local = "b1 a1 c1", remote = "a1 b1 c1").keys shouldContainExactly
+        merge(base = "a1 b1 c1", local = "b1 a1 c1", remote = "a1 b1 c1").keys.toList() shouldContainExactly
             listOf('b', 'a', 'c')
     }
 }
