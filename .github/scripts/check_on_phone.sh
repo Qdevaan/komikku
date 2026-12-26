@@ -168,6 +168,8 @@ measure() {
 # Prints how long 9 out of 10 frames take at most, in ms, while the library scrolls. The median of three times.
 measure_scrolling() {
   local frame
+  # Compiled completely, because an update starts without what Android learned about the version before it
+  adb shell cmd package compile -m speed -f "$PKG" > /dev/null
   : > "$work/frames"
   for _ in 1 2 3; do
     adb shell am force-stop "$PKG"
