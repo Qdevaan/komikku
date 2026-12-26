@@ -246,12 +246,29 @@ take_screenshots() {
     adb shell am start -W -n "$ACTIVITY" > /dev/null
     sleep 8
   fi
-  if tap_text 'What should I read?'; then
+  if tap_text 'Pick for me'; then
     sleep 3
     adb exec-out screencap -p > "$OUT/mood.png"
     adb shell input keyevent BACK
     sleep 2
   fi
+  # Home when a cover is held, further down, and in the dark
+  adb shell input swipe 250 700 250 700 1200
+  sleep 3
+  adb exec-out screencap -p > "$OUT/home-peek.png"
+  adb shell input keyevent BACK
+  sleep 2
+  adb shell input swipe 540 1900 540 700 300
+  sleep 2
+  adb exec-out screencap -p > "$OUT/home-scrolled.png"
+  adb shell cmd uimode night yes > /dev/null
+  sleep 5
+  adb exec-out screencap -p > "$OUT/home-dark-scrolled.png"
+  adb shell input swipe 540 700 540 1900 300
+  sleep 2
+  adb exec-out screencap -p > "$OUT/home-dark.png"
+  adb shell cmd uimode night no > /dev/null
+  sleep 5
   # Home is open already, and a tap on the tab that is open does something else
   for screen in Library Feed Discover You Settings; do
     if tap_text "$screen"; then

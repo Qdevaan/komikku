@@ -71,6 +71,7 @@ internal fun LibraryComfortableGrid(
                 },
                 // KMK -->
                 usePanoramaCover = usePanoramaCover,
+                progress = libraryItem.libraryManga.readProgress,
                 // KMK <--
             )
         }

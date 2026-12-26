@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.QueryStats
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,11 +27,14 @@ import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.ListPlaceholder
 import eu.kanade.presentation.more.stats.recapContent
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
+import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.domain.recap.model.RecapPeriod
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -53,6 +57,17 @@ class RecapScreen : Screen() {
                 AppBar(
                     title = stringResource(KMR.strings.label_recap),
                     navigateUp = navigator::pop,
+                    actions = {
+                        AppBarActions(
+                            persistentListOf(
+                                AppBar.Action(
+                                    title = stringResource(MR.strings.label_stats),
+                                    icon = Icons.Outlined.QueryStats,
+                                    onClick = { navigator.push(StatsScreen()) },
+                                ),
+                            ),
+                        )
+                    },
                     scrollBehavior = scrollBehavior,
                 )
             },

@@ -227,6 +227,7 @@ class SettingsLayout(context: Context) {
             ),
             SettingsSource.DOWNLOADS.group(KMR.strings.download_cache_renew_interval),
             SettingsSource.TRACKING.items(SYMR.strings.pref_tracker_resolve_using_source_metadata),
+            SettingsSource.CONNECTIONS.group(KMR.strings.special_services),
             SettingsSource.BROWSE.items(
                 KMR.strings.pref_expand_related_mangas,
                 KMR.strings.put_related_mangas_in_overflow,
@@ -234,7 +235,6 @@ class SettingsLayout(context: Context) {
                 SYMR.strings.pref_source_source_filtering,
                 SYMR.strings.pref_source_navigation,
                 SYMR.strings.pref_local_source_hidden_folders,
-                SYMR.strings.pref_feed_position,
             ),
             SettingsSource.SECURITY.items(
                 SYMR.strings.encryption_type,
@@ -502,7 +502,6 @@ class SettingsLayout(context: Context) {
         private val KEYWORDS: Map<StringResource, String> = mapOf(
             MR.strings.pref_app_theme to "dark mode light mode night colors appearance",
             MR.strings.pref_app_language to "translation locale english",
-            KMR.strings.pref_home_layout to "tabs navigation bottom bar old design",
             KMR.strings.pref_private_library to
                 "fingerprint face biometric password decoy secret vault hidden adult 18 shake lock",
             KMR.strings.pref_app_disguise to "hide secret calculator notes weather launcher",

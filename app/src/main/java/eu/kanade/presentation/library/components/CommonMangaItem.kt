@@ -53,7 +53,7 @@ import tachiyomi.domain.manga.model.MangaCover as MangaCoverModel
 
 object CommonMangaItemDefaults {
     val GridHorizontalSpacer = 4.dp
-    val GridVerticalSpacer = 4.dp
+    val GridVerticalSpacer = /* KMK --> */ 6.dp /* KMK <-- */
 
     @Suppress("ConstPropertyName")
     const val BrowseFavoriteCoverAlpha = 0.34f
@@ -87,6 +87,7 @@ fun MangaCompactGridItem(
     coverBadgeEnd: @Composable (RowScope.() -> Unit)? = null,
     // KMK -->
     libraryColored: Boolean = true,
+    progress: Float? = null,
     // KMK <--
 ) {
     // KMK -->
@@ -125,6 +126,9 @@ fun MangaCompactGridItem(
                     )
                 }
             },
+            // KMK -->
+            progress = progress,
+            // KMK <--
             badgesStart = coverBadgeStart,
             badgesEnd = coverBadgeEnd,
             content = {
@@ -221,6 +225,7 @@ fun MangaComfortableGridItem(
     coverRatio: MutableFloatState = remember { mutableFloatStateOf(1f) },
     usePanoramaCover: Boolean,
     fitToPanoramaCover: Boolean = false,
+    progress: Float? = null,
     // KMK <--
 ) {
     // KMK -->
@@ -296,6 +301,7 @@ fun MangaComfortableGridItem(
                 } else {
                     MangaCover.Book.ratio
                 },
+                progress = progress,
                 // KMK <--
                 badgesStart = coverBadgeStart,
                 badgesEnd = coverBadgeEnd,
@@ -332,6 +338,8 @@ private fun MangaGridCover(
     cover: @Composable BoxScope.() -> Unit = {},
     // KMK -->
     ratio: Float = MangaCover.Book.ratio,
+    /** How much of it was read, from 0 to 1. */
+    progress: Float? = null,
     // KMK <--
     badgesStart: (@Composable RowScope.() -> Unit)? = null,
     badgesEnd: (@Composable RowScope.() -> Unit)? = null,
@@ -343,7 +351,16 @@ private fun MangaGridCover(
             .aspectRatio(ratio),
     ) {
         cover()
-        content?.invoke(this)
+        // KMK -->
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(MaterialTheme.shapes.extraSmall),
+        ) {
+            content?.invoke(this)
+            if (progress != null) CoverProgress(progress)
+        }
+        // KMK <--
         if (badgesStart != null) {
             BadgeGroup(
                 modifier = Modifier
@@ -363,6 +380,27 @@ private fun MangaGridCover(
         }
     }
 }
+
+// KMK -->
+/** A line at the bottom of a cover. */
+@Composable
+private fun BoxScope.CoverProgress(progress: Float) {
+    Box(
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .height(4.dp)
+            .background(Color.Black.copy(alpha = 0.4f)),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(progress)
+                .background(MaterialTheme.colorScheme.primary),
+        )
+    }
+}
+// KMK <--
 
 @Composable
 private fun GridItemTitle(

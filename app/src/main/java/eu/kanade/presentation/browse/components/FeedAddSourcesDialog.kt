@@ -46,8 +46,24 @@ fun FeedAddSourcesDialog(
     idsInFeed: Set<Long>,
     maxCount: Int,
     onAdd: (List<Source>) -> Unit,
+    onManageSources: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
+    if (sources.isEmpty()) {
+        AlertDialog(
+            onDismissRequest = onDismissRequest,
+            title = { Text(stringResource(KMR.strings.feed_add_sources)) },
+            text = { Text(stringResource(KMR.strings.feed_no_sources)) },
+            confirmButton = {
+                TextButton(onClick = onManageSources) { Text(stringResource(KMR.strings.label_manage_sources)) }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissRequest) { Text(stringResource(MR.strings.action_cancel)) }
+            },
+        )
+        return
+    }
+
     var query by remember { mutableStateOf("") }
     var selectedIds by remember { mutableStateOf(emptySet<Long>()) }
     val shownSources = remember(sources, query) {

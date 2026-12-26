@@ -15,16 +15,11 @@ import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.BookmarkAdd
-import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NewReleases
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.QueryStats
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Storage
@@ -34,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,9 +36,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import eu.kanade.domain.source.service.SourcePreferences
-import eu.kanade.presentation.components.AppBar
-import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
@@ -53,7 +44,6 @@ import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import exh.pref.DelegateSourcePreferences
 import exh.source.ExhPreferences
-import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.core.common.Constants
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
@@ -64,7 +54,6 @@ import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -90,12 +79,6 @@ fun MoreScreen(
     onClickHistory: () -> Unit,
     // KMK -->
     onClickLibraryUpdateErrors: () -> Unit,
-    /** Null if it's in another tab. */
-    onClickManageSources: (() -> Unit)? = null,
-    onClickReadNext: () -> Unit = {},
-    onClickRecap: () -> Unit = {},
-    onClickSavedPages: () -> Unit = {},
-    onClickPageMarks: () -> Unit = {},
     // KMK <--
 ) {
     val uriHandler = LocalUriHandler.current
@@ -104,42 +87,13 @@ fun MoreScreen(
     val delegateSourcePreferences = remember { Injekt.get<DelegateSourcePreferences>() }
     // SY <--
 
-    // KMK -->
-    val isHomeLayout = onClickManageSources != null
-    // KMK <--
-    Scaffold(
-        // KMK -->
-        topBar = { scrollBehavior ->
-            if (isHomeLayout) {
-                AppBar(
-                    title = stringResource(KMR.strings.label_you),
-                    actions = {
-                        AppBarActions(
-                            persistentListOf(
-                                AppBar.Action(
-                                    title = stringResource(MR.strings.label_settings),
-                                    icon = Icons.Outlined.Settings,
-                                    onClick = onClickSettings,
-                                ),
-                            ),
-                        )
-                    },
-                    scrollBehavior = scrollBehavior,
-                )
-            }
-        },
-        // KMK <--
-    ) { contentPadding ->
+    Scaffold { contentPadding ->
         ScrollbarLazyColumn(
             // KMK: use contentPadding as preferable padding for ScrollbarLazyColumn when not using stickyHeader
             contentPadding = contentPadding,
         ) {
-            // KMK -->
-            if (!isHomeLayout) {
-                // KMK <--
-                item {
-                    LogoHeader()
-                }
+            item {
+                LogoHeader()
             }
             item {
                 SwitchPreferenceWidget(
@@ -217,56 +171,6 @@ fun MoreScreen(
                     onPreferenceClick = onClickDownloadQueue,
                 )
             }
-            // KMK -->
-            if (onClickManageSources != null) {
-                item {
-                    val updates by remember { Injekt.get<SourcePreferences>().extensionUpdatesCount }.collectAsState()
-                    TextPreferenceWidget(
-                        title = stringResource(KMR.strings.label_manage_sources),
-                        subtitle = if (updates > 0) {
-                            pluralStringResource(MR.plurals.update_check_notification_ext_updates, updates, updates)
-                        } else {
-                            stringResource(KMR.strings.label_manage_sources_summary)
-                        },
-                        icon = Icons.Outlined.Extension,
-                        onPreferenceClick = onClickManageSources,
-                    )
-                }
-            }
-            // KMK <--
-            // KMK -->
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(KMR.strings.label_read_next),
-                    icon = Icons.Outlined.BookmarkAdd,
-                    onPreferenceClick = onClickReadNext,
-                )
-            }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(KMR.strings.label_page_marks),
-                    subtitle = stringResource(KMR.strings.label_page_marks_summary),
-                    icon = Icons.Outlined.Bookmarks,
-                    onPreferenceClick = onClickPageMarks,
-                )
-            }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(KMR.strings.label_saved_pages),
-                    subtitle = stringResource(KMR.strings.label_saved_pages_summary),
-                    icon = Icons.Outlined.PhotoLibrary,
-                    onPreferenceClick = onClickSavedPages,
-                )
-            }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(KMR.strings.label_recap),
-                    subtitle = stringResource(KMR.strings.label_recap_summary),
-                    icon = Icons.Outlined.AutoAwesome,
-                    onPreferenceClick = onClickRecap,
-                )
-            }
-            // KMK <--
             item {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.categories),

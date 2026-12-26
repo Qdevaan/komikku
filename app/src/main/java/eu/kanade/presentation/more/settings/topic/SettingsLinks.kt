@@ -2,24 +2,19 @@ package eu.kanade.presentation.more.settings.topic
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.remember
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
 import eu.kanade.presentation.more.settings.screen.SettingsEhScreen
 import eu.kanade.presentation.more.settings.screen.SettingsMangadexScreen
 import eu.kanade.presentation.privatelibrary.PrivateLibrarySettingsScreen
 import eu.kanade.tachiyomi.ui.stats.ReadingGoalScreen
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.stringResource
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 /** Ways to settings that are on other screens, so the pages and the search have them too. */
 object SettingsLinks : SearchableSettings {
@@ -33,7 +28,6 @@ object SettingsLinks : SearchableSettings {
     @Composable
     override fun getPreferences(): List<Preference> {
         val navigator = LocalNavigator.currentOrThrow
-        val uiPreferences = remember { Injekt.get<UiPreferences>() }
 
         val accounts = buildList {
             if (SettingsEhScreen.isEnabled()) {
@@ -71,16 +65,6 @@ object SettingsLinks : SearchableSettings {
                 title = stringResource(KMR.strings.settings_section_source_accounts),
                 enabled = accounts.isNotEmpty(),
                 preferenceItems = accounts.toImmutableList(),
-            ),
-            Preference.PreferenceGroup(
-                title = stringResource(MR.strings.label_settings),
-                preferenceItems = persistentListOf(
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = uiPreferences.topicSettings,
-                        title = stringResource(KMR.strings.pref_topic_settings),
-                        subtitle = stringResource(KMR.strings.pref_topic_settings_summary),
-                    ),
-                ),
             ),
         )
     }

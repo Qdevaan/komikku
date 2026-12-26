@@ -1,5 +1,6 @@
 package eu.kanade.presentation.manga.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -45,8 +46,8 @@ fun ContinueReadingButton(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 18.dp),
     ) {
         Icon(imageVector = Icons.Filled.PlayArrow, contentDescription = null)
         Text(
@@ -82,7 +83,12 @@ internal fun SimpleMangaActionRow(
 ) {
     val activeColor = MaterialTheme.colorScheme.primary
     val inactiveColor = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
-    Row(modifier = modifier.padding(horizontal = 16.dp)) {
+    Row(
+        modifier = modifier
+            .padding(horizontal = 16.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.large)
+            .padding(4.dp),
+    ) {
         MangaActionButton(
             title = stringResource(if (favorite) MR.strings.in_library else MR.strings.add_to_library),
             icon = if (favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,

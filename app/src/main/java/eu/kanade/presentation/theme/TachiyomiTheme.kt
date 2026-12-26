@@ -103,6 +103,10 @@ private fun BaseTachiyomiTheme(
                 isAmoled = isAmoled,
             )
         },
+        // KMK -->
+        shapes = AppShapes,
+        typography = AppTypography,
+        // KMK <--
         content = content,
     )
 }

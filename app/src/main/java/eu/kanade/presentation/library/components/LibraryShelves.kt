@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,7 +28,7 @@ internal fun LibraryShelves(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = MaterialTheme.padding.small),
+            .padding(horizontal = MaterialTheme.padding.medium),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
     ) {
         shelves.forEach { shelf ->
@@ -35,6 +36,7 @@ internal fun LibraryShelves(
                 selected = shelf == selected,
                 onClick = { onSelect(shelf.takeIf { it != selected }) },
                 label = { Text(text = stringResource(shelf.titleRes)) },
+                shape = CircleShape,
             )
         }
     }

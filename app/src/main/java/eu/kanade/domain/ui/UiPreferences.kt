@@ -70,8 +70,8 @@ class UiPreferences(
 
     val topAlignCover: Preference<Boolean> = preferenceStore.getBoolean("top_align_cover", false)
 
-    /** Home, Library, Discover and You, instead of the tabs of Komikku. */
-    val homeLayout: Preference<Boolean> = preferenceStore.getBoolean("pref_home_layout", true)
+    /** Names of the sections of Home, in the order of the user. */
+    val homeSections: Preference<List<String>> = preferenceStore.getStringList("pref_home_sections")
 
     val homeSuggestions: Preference<Boolean> = preferenceStore.getBoolean("pref_home_suggestions", true)
 
@@ -96,7 +96,7 @@ class UiPreferences(
         preferenceStore.getStringSet("pref_ignored_setup_issues", emptySet())
     // KMK <--
 
-    val recommendsInOverflow: Preference<Boolean> = preferenceStore.getBoolean("recommends_in_overflow", false)
+    val recommendsInOverflow: Preference<Boolean> = preferenceStore.getBoolean("recommends_in_overflow", /* KMK --> */ true /* KMK <-- */)
 
     val mergeInOverflow: Preference<Boolean> = preferenceStore.getBoolean("merge_in_overflow", true)
 

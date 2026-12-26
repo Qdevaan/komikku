@@ -24,11 +24,14 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.reader.components.ChapterNavigator
@@ -127,7 +130,11 @@ fun ReaderAppBars(
                 fadeOut(animationSpec = readerBarsFadeAnimationSpec),
         ) {
             // SY -->
-            Column {
+            Column(
+                // KMK -->
+                modifier = Modifier.clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)),
+                // KMK <--
+            ) {
                 // SY <--
                 ReaderTopBar(
                     modifier = Modifier
@@ -276,10 +283,16 @@ fun ReaderAppBars(
                 }
                 ReaderBottomBar(
                     modifier = Modifier
+                        // KMK -->
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
+                        // KMK <--
                         .fillMaxWidth()
+                        // KMK -->
+                        .clip(CircleShape)
+                        // KMK <--
                         .background(backgroundColor)
-                        .padding(horizontal = MaterialTheme.padding.small)
-                        .windowInsetsPadding(WindowInsets.navigationBars),
+                        .padding(horizontal = MaterialTheme.padding.small /* KMK --> */, vertical = 6.dp /* KMK <-- */),
                     readingMode = readingMode,
                     onClickReadingMode = onClickReadingMode,
                     orientation = orientation,

@@ -73,6 +73,7 @@ data object HomeTab : Tab {
             onClickReadNext = { navigator.push(ReadNextScreen()) },
             onClickGoal = { navigator.push(ReadingGoalScreen()) },
             onClickDiscover = { scope.launch { HomeScreen.openTab(HomeScreen.Tab.Browse()) } },
+            onClickEdit = { navigator.push(EditHomeScreen()) },
             onUpdateLibrary = screenModel::updateLibrary,
         )
 

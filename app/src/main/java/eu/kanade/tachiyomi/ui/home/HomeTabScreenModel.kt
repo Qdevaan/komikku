@@ -5,6 +5,8 @@ import androidx.compose.runtime.Immutable
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.presentation.home.HomeSection
+import eu.kanade.presentation.home.SectionOrder
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.suggestion.RelatedSuggestions
 import kotlinx.collections.immutable.ImmutableList
@@ -120,6 +122,15 @@ class HomeTabScreenModel(
         }
     }
 
+    init {
+        screenModelScope.launchIO {
+            uiPreferences.homeSections.changes().collect { names ->
+                val sections = SectionOrder.fromNames(names, HomeSection.entries).visible.toImmutableList()
+                mutableState.update { it.copy(sections = sections) }
+            }
+        }
+    }
+
     fun updateLibrary(): Boolean = LibraryUpdateJob.startNow(Injekt.get<Application>())
 
     /** The lists are null while they're loading. */
@@ -133,6 +144,7 @@ class HomeTabScreenModel(
         val forYou: ImmutableList<GetSuggestions.Suggestion> = persistentListOf(),
         /** Not in the library yet. */
         val related: RelatedSuggestions.Result? = null,
+        val sections: ImmutableList<HomeSection> = persistentListOf(),
     ) {
         val isEmpty: Boolean get() = continueReading?.isEmpty() == true && newChapters?.isEmpty() == true && readNext.isEmpty()
     }

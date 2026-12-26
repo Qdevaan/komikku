@@ -1,14 +1,15 @@
 package eu.kanade.presentation.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,50 +17,52 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Badge
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.components.AppBar
+import dev.icerock.moko.resources.StringResource
+import eu.kanade.presentation.components.LinkTile
 import eu.kanade.presentation.components.Placeholder
+import eu.kanade.presentation.components.TileRow
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.more.stats.ReadingGoalProgress
 import eu.kanade.presentation.more.stats.rememberReadingGoalProgress
-import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.ui.home.HomeTabScreenModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import mihon.core.designsystem.utils.isMediumWidthWindow
 import tachiyomi.domain.chapter.model.Chapter
-import tachiyomi.domain.history.interactor.GetContinueReading
 import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
@@ -69,10 +72,11 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
+import java.time.LocalTime
 import kotlin.time.Duration.Companion.seconds
 
-private val LargeCoverHeight = 180.dp
-private val CoverWidth = 112.dp
+private val CoverWidth = 116.dp
+private val HeaderHeight = 72.dp
 
 @Composable
 fun HomeTabContent(
@@ -86,23 +90,30 @@ fun HomeTabContent(
     onClickReadNext: () -> Unit,
     onClickGoal: () -> Unit,
     onClickDiscover: () -> Unit,
+    onClickEdit: () -> Unit,
     onUpdateLibrary: () -> Boolean,
 ) {
     val scope = rememberCoroutineScope()
     var isRefreshing by remember { mutableStateOf(false) }
-    val isWide = isMediumWidthWindow()
+    var peekedMangaId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val onLongClickManga: (Long) -> Unit = { peekedMangaId = it }
 
-    Scaffold(
-        topBar = { scrollBehavior ->
-            AppBar(
-                title = stringResource(KMR.strings.label_home),
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) { contentPadding ->
+    peekedMangaId?.let { mangaId ->
+        TitlePeekSheet(
+            mangaId = mangaId,
+            onOpen = {
+                peekedMangaId = null
+                onClickManga(mangaId)
+            },
+            onDismissRequest = { peekedMangaId = null },
+        )
+    }
+
+    Scaffold { contentPadding ->
+        val topPadding = contentPadding.calculateTopPadding()
         if (state.isEmpty) {
             Column(modifier = Modifier.padding(contentPadding)) {
-                SearchBox(onClickSearch)
+                Header(onClickSearch)
                 EmptyScreen(
                     stringRes = KMR.strings.home_empty,
                     actions = persistentListOf(
@@ -117,6 +128,10 @@ fun HomeTabContent(
             return@Scaffold
         }
 
+        val listState = rememberLazyListState()
+        val isScrolled by remember {
+            derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 }
+        }
         PullRefresh(
             refreshing = isRefreshing,
             enabled = true,
@@ -131,137 +146,193 @@ fun HomeTabContent(
             },
             indicatorPadding = contentPadding,
         ) {
-            LazyColumn(contentPadding = contentPadding) {
-                item(key = "search") { SearchBox(onClickSearch) }
-                item(key = "mood") {
-                    AssistChip(
-                        onClick = onClickMood,
-                        label = { Text(stringResource(KMR.strings.label_mood_picker)) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Casino,
-                                contentDescription = null,
-                                modifier = Modifier.size(AssistChipDefaults.IconSize),
-                            )
-                        },
-                        modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium),
-                    )
-                }
-                if (state.continueReading?.isEmpty() != true) {
-                    item(key = "continue-header") {
-                        SectionHeader(stringResource(KMR.strings.home_continue_reading), onClickHistory)
-                    }
-                    item(key = "continue-first") {
-                        Row {
-                            Box(modifier = Modifier.weight(1f)) {
-                                val item = state.continueReading?.firstOrNull()
-                                if (item == null) {
-                                    LargePlaceholder()
-                                } else {
-                                    LargeContinueCard(
-                                        item = item,
-                                        onClick = { onClickContinue(item.chapter) },
-                                        onClickCover = { onClickManga(item.mangaId) },
-                                    )
-                                }
-                            }
-                            // Next to it when there's room, instead of below everything else
-                            if (isWide) {
-                                Box(modifier = Modifier.weight(1f)) { GoalCard(onClickGoal) }
-                            }
-                        }
-                    }
-                    if (state.continueReading == null || state.continueReading.size > 1) {
-                        item(key = "continue-row") {
-                            CoverRow(
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+            ) {
+                item(key = "top") {
+                    val hasContinueReading = state.continueReading?.isEmpty() != true
+                    Box {
+                        if (hasContinueReading) {
+                            ContinueReadingPager(
                                 items = state.continueReading,
-                                skip = 1,
-                                key = { it.mangaId },
-                            ) { item ->
-                                CoverItem(
-                                    coverData = item.coverData,
-                                    title = item.title,
-                                    subtitle = item.chapter.getDisplayName(),
-                                    onClick = { onClickContinue(item.chapter) },
-                                )
-                            }
-                        }
-                    }
-                }
-                if (state.readNext.isNotEmpty()) {
-                    item(key = "next-header") {
-                        SectionHeader(stringResource(KMR.strings.label_read_next), onClickReadNext)
-                    }
-                    item(key = "next-row") {
-                        CoverRow(items = state.readNext, key = { it.id }) { manga ->
-                            CoverItem(
-                                coverData = manga.asMangaCover(),
-                                title = manga.title,
-                                subtitle = null,
-                                onClick = { onClickManga(manga.id) },
+                                topPadding = topPadding + HeaderHeight,
+                                onClickContinue = onClickContinue,
+                                onClickManga = onClickManga,
+                                onLongClickManga = onLongClickManga,
                             )
                         }
+                        Header(onClickSearch, Modifier.padding(top = topPadding))
                     }
                 }
-                if (state.newChapters?.isEmpty() != true) {
-                    item(key = "new-header") {
-                        SectionHeader(stringResource(KMR.strings.home_new_chapters), onClickUpdates)
+                item(key = "tiles") {
+                    TileRow(modifier = Modifier.padding(top = MaterialTheme.padding.medium)) {
+                        LinkTile(
+                            title = stringResource(KMR.strings.home_pick),
+                            icon = Icons.Outlined.Casino,
+                            onClick = onClickMood,
+                        )
+                        LinkTile(
+                            title = stringResource(KMR.strings.label_read_next),
+                            icon = Icons.Outlined.BookmarkAdd,
+                            onClick = onClickReadNext,
+                        )
+                        LinkTile(
+                            title = stringResource(MR.strings.label_recent_manga),
+                            icon = Icons.Outlined.History,
+                            onClick = onClickHistory,
+                        )
+                        LinkTile(
+                            title = stringResource(MR.strings.label_recent_updates),
+                            icon = Icons.Outlined.NewReleases,
+                            onClick = onClickUpdates,
+                        )
                     }
-                    item(key = "new-row") {
-                        CoverRow(items = state.newChapters, key = { it.mangaId }) { item ->
+                }
+                state.sections.forEach { section ->
+                    when (section) {
+                        HomeSection.NEW_CHAPTERS -> coverSection(
+                            section = section,
+                            items = state.newChapters,
+                            onClickSeeAll = onClickUpdates,
+                            key = { it.mangaId },
+                        ) { item ->
                             CoverItem(
                                 coverData = item.coverData,
                                 title = item.title,
                                 subtitle = null,
                                 newChapters = item.count,
                                 onClick = { onClickManga(item.mangaId) },
+                                onLongClick = { onLongClickManga(item.mangaId) },
                             )
                         }
-                    }
-                }
-                if (state.forYou.isNotEmpty()) {
-                    item(key = "for-you-header") {
-                        SectionHeader(stringResource(KMR.strings.home_for_you), onClickSeeAll = null)
-                    }
-                    item(key = "for-you-row") {
-                        CoverRow(items = state.forYou, key = { it.manga.id }) { (manga, reasons) ->
-                            CoverItem(
-                                coverData = manga.asMangaCover(),
-                                title = manga.title,
-                                subtitle = reasons.joinToString(),
-                                onClick = { onClickManga(manga.id) },
-                            )
-                        }
-                    }
-                }
-                state.related?.let { (likedTitle, mangas) ->
-                    item(key = "related-header") {
-                        SectionHeader(
-                            title = stringResource(KMR.strings.home_because_you_liked, likedTitle.title),
-                            onClickSeeAll = null,
-                        )
-                    }
-                    item(key = "related-row") {
-                        CoverRow(items = mangas.toImmutableList(), key = { it.id }) { manga ->
+                        HomeSection.READ_NEXT -> coverSection(
+                            section = section,
+                            items = state.readNext,
+                            onClickSeeAll = onClickReadNext,
+                            key = { it.id },
+                        ) { manga ->
                             CoverItem(
                                 coverData = manga.asMangaCover(),
                                 title = manga.title,
                                 subtitle = null,
                                 onClick = { onClickManga(manga.id) },
+                                onLongClick = { onLongClickManga(manga.id) },
                             )
+                        }
+                        HomeSection.FOR_YOU -> coverSection(
+                            section = section,
+                            items = state.forYou,
+                            onClickSeeAll = null,
+                            key = { it.manga.id },
+                        ) { (manga, reasons) ->
+                            CoverItem(
+                                coverData = manga.asMangaCover(),
+                                title = manga.title,
+                                subtitle = reasons.joinToString(),
+                                onClick = { onClickManga(manga.id) },
+                                onLongClick = { onLongClickManga(manga.id) },
+                            )
+                        }
+                        HomeSection.RELATED -> state.related?.let { (likedTitle, mangas) ->
+                            coverSection(
+                                section = section,
+                                title = { stringResource(KMR.strings.home_because_you_liked, likedTitle.title) },
+                                items = mangas.toImmutableList(),
+                                onClickSeeAll = null,
+                                key = { it.id },
+                            ) { manga ->
+                                CoverItem(
+                                    coverData = manga.asMangaCover(),
+                                    title = manga.title,
+                                    subtitle = null,
+                                    onClick = { onClickManga(manga.id) },
+                                    onLongClick = { onLongClickManga(manga.id) },
+                                )
+                            }
+                        }
+                        HomeSection.GOAL -> item(key = section.name) {
+                            Box(modifier = Modifier.padding(vertical = MaterialTheme.padding.medium)) {
+                                GoalCard(onClickGoal)
+                            }
                         }
                     }
                 }
-                if (!isWide || state.continueReading?.isEmpty() == true) {
-                    item(key = "goal") {
-                        Box(modifier = Modifier.padding(vertical = MaterialTheme.padding.medium)) {
-                            GoalCard(onClickGoal)
+                item(key = "edit") {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        TextButton(onClick = onClickEdit) {
+                            Icon(
+                                imageVector = Icons.Outlined.Tune,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = stringResource(KMR.strings.home_edit),
+                                modifier = Modifier.padding(start = MaterialTheme.padding.small),
+                            )
                         }
                     }
                 }
             }
         }
+        // Keeps the clock readable above what scrolls under it
+        AnimatedVisibility(visible = isScrolled, enter = fadeIn(), exit = fadeOut()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(topPadding)
+                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.92f)),
+            )
+        }
     }
+}
+
+/** @param items Null while they're loading. Nothing is shown if it's empty. */
+private fun <T> LazyListScope.coverSection(
+    section: HomeSection,
+    items: ImmutableList<T>?,
+    onClickSeeAll: (() -> Unit)?,
+    key: (T) -> Any,
+    title: @Composable () -> String = { stringResource(section.titleRes) },
+    content: @Composable (T) -> Unit,
+) {
+    if (items?.isEmpty() == true) return
+    item(key = "${section.name}-header") { SectionHeader(title(), onClickSeeAll) }
+    item(key = "${section.name}-row") { CoverRow(items = items, key = key, content = content) }
+}
+
+/** A greeting, and the button for the search. */
+@Composable
+private fun Header(onClickSearch: () -> Unit, modifier: Modifier = Modifier) {
+    val greeting = remember { getGreeting(LocalTime.now().hour) }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(HeaderHeight)
+            .padding(start = 20.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(greeting),
+            style = MaterialTheme.typography.headlineSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        FilledTonalIconButton(onClick = onClickSearch, modifier = Modifier.size(48.dp)) {
+            Icon(
+                imageVector = Icons.Outlined.Search,
+                contentDescription = stringResource(KMR.strings.home_search),
+            )
+        }
+    }
+}
+
+internal fun getGreeting(hour: Int): StringResource = when (hour) {
+    in 5..11 -> KMR.strings.home_good_morning
+    in 12..17 -> KMR.strings.home_good_afternoon
+    in 18..22 -> KMR.strings.home_good_evening
+    else -> KMR.strings.home_good_night
 }
 
 @Composable
@@ -270,37 +341,13 @@ private fun GoalCard(onClick: () -> Unit) {
     if (progress.goal <= 0) return
     Card(
         onClick = onClick,
+        shape = MaterialTheme.shapes.extraLarge,
         modifier = Modifier
             .padding(horizontal = MaterialTheme.padding.medium)
             .widthIn(max = 600.dp)
             .fillMaxWidth(),
     ) {
-        ReadingGoalProgress(progress, Modifier.padding(MaterialTheme.padding.medium))
-    }
-}
-
-/** Opens the search, which has its own text field. */
-@Composable
-private fun SearchBox(onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier
-            .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small)
-            .widthIn(max = 600.dp)
-            .fillMaxWidth()
-            .height(48.dp),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(imageVector = Icons.Outlined.Search, contentDescription = null)
-            Text(text = stringResource(KMR.strings.home_search), style = MaterialTheme.typography.bodyLarge)
-        }
+        ReadingGoalProgress(progress, Modifier.padding(20.dp))
     }
 }
 
@@ -309,13 +356,13 @@ private fun SectionHeader(title: String, onClickSeeAll: (() -> Unit)?) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = MaterialTheme.padding.medium, end = MaterialTheme.padding.small)
+            .padding(start = 20.dp, end = MaterialTheme.padding.small)
             .padding(top = MaterialTheme.padding.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -328,77 +375,11 @@ private fun SectionHeader(title: String, onClickSeeAll: (() -> Unit)?) {
     }
 }
 
-@Composable
-private fun LargeContinueCard(
-    item: GetContinueReading.Item,
-    onClick: () -> Unit,
-    onClickCover: () -> Unit,
-) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier
-            .padding(horizontal = MaterialTheme.padding.medium)
-            .widthIn(max = 600.dp)
-            .fillMaxWidth()
-            .height(LargeCoverHeight),
-    ) {
-        Row {
-            MangaCover.Book(
-                data = item.coverData,
-                modifier = Modifier.fillMaxHeight(),
-                contentDescription = item.title,
-                onClick = onClickCover,
-                size = MangaCover.Size.Medium,
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .padding(MaterialTheme.padding.medium),
-            ) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = listOfNotNull(
-                        item.chapter.getDisplayName(),
-                        item.chapter.lastPageRead.takeIf { it > 0 }
-                            ?.let { stringResource(KMR.strings.home_continue_page, it.toInt() + 1) },
-                        stringResource(KMR.strings.home_chapters_left, item.chaptersLeft),
-                    )
-                        .joinToString(" • "),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = MaterialTheme.padding.extraSmall),
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                Button(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-                    Icon(
-                        imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Text(
-                        text = stringResource(KMR.strings.action_continue_reading),
-                        modifier = Modifier.padding(start = MaterialTheme.padding.small),
-                    )
-                }
-            }
-        }
-    }
-}
-
 /** @param items Null while they're loading. */
 @Composable
 private fun <T> CoverRow(
     items: ImmutableList<T>?,
     key: (T) -> Any,
-    skip: Int = 0,
     content: @Composable (T) -> Unit,
 ) {
     LazyRow(
@@ -409,7 +390,7 @@ private fun <T> CoverRow(
         if (items == null) {
             items(5) { CoverPlaceholder() }
         } else {
-            items(items.drop(skip), key = key) {
+            items(items, key = key) {
                 // The order changes after reading something
                 Box(modifier = Modifier.animateItem()) { content(it) }
             }
@@ -423,13 +404,14 @@ private fun CoverItem(
     title: String,
     subtitle: String?,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     newChapters: Int = 0,
 ) {
     Column(
         modifier = Modifier
             .width(CoverWidth)
             .clip(MaterialTheme.shapes.small)
-            .clickable(onClick = onClick),
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
         Box {
             MangaCover.Book(
@@ -471,27 +453,6 @@ private fun CoverItem(
 }
 
 @Composable
-private fun LargePlaceholder() {
-    Placeholder(
-        modifier = Modifier
-            .padding(horizontal = MaterialTheme.padding.medium)
-            .widthIn(max = 600.dp)
-            .fillMaxWidth()
-            .height(LargeCoverHeight),
-        shape = MaterialTheme.shapes.medium,
-    )
-}
-
-@Composable
 private fun CoverPlaceholder() {
     Placeholder(modifier = Modifier.size(width = CoverWidth, height = CoverWidth * 1.5f))
-}
-
-@Composable
-private fun Chapter.getDisplayName(): String {
-    return if (isRecognizedNumber) {
-        stringResource(MR.strings.display_mode_chapter, formatChapterNumber(chapterNumber))
-    } else {
-        name
-    }
 }

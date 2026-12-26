@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -11,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
+import eu.kanade.presentation.components.GroupedItem
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
 import eu.kanade.presentation.more.settings.widget.PreferenceGroupHeader
 import kotlinx.coroutines.delay
@@ -53,15 +55,25 @@ fun PreferenceScreen(
                     if (!preference.enabled) return@fastForEachIndexed
 
                     item {
-                        Column {
+                        // KMK -->
+                        Column(modifier = Modifier.padding(horizontal = 12.dp)) {
+                            // KMK <--
                             PreferenceGroupHeader(title = preference.title)
                         }
                     }
+                    // KMK -->
+                    val first = preference.preferenceItems.firstOrNull { it.enabled }
+                    val last = preference.preferenceItems.lastOrNull { it.enabled }
+                    // KMK <--
                     items(preference.preferenceItems) { item ->
-                        PreferenceItem(
-                            item = item,
-                            highlightKey = highlightKey,
-                        )
+                        // KMK -->
+                        GroupedItem(isFirst = item === first, isLast = item === last, isShown = item.enabled) {
+                            // KMK <--
+                            PreferenceItem(
+                                item = item,
+                                highlightKey = highlightKey,
+                            )
+                        }
                     }
                     item {
                         if (i < items.lastIndex) {
@@ -72,15 +84,32 @@ fun PreferenceScreen(
 
                 // Create Preference Item
                 is Preference.PreferenceItem<*, *> -> item {
-                    PreferenceItem(
-                        item = preference,
-                        highlightKey = highlightKey,
-                    )
+                    // KMK -->
+                    GroupedItem(
+                        isFirst = !items.hasItemNextTo(i, -1),
+                        isLast = !items.hasItemNextTo(i, 1),
+                        isShown = preference.enabled,
+                    ) {
+                        // KMK <--
+                        PreferenceItem(
+                            item = preference,
+                            highlightKey = highlightKey,
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+// KMK -->
+/** Whether there's an item right before or after the one at [index], and not a group. */
+private fun List<Preference>.hasItemNextTo(index: Int, step: Int): Boolean {
+    var i = index + step
+    while (i in indices && !get(i).enabled) i += step
+    return getOrNull(i) is Preference.PreferenceItem<*, *>
+}
+// KMK <--
 
 private fun List<Preference>.findHighlightedIndex(highlightKey: String): Int {
     return flatMap {

@@ -3,11 +3,12 @@ package eu.kanade.tachiyomi.ui.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -15,17 +16,23 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +45,9 @@ import cafe.adriel.voyager.navigator.tab.TabNavigator
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.presentation.components.FloatingNavigationBar
+import eu.kanade.presentation.components.FloatingNavigationBarItem
+import eu.kanade.presentation.components.floatingNavigationBarInsets
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
@@ -60,10 +70,10 @@ import soup.compose.material.motion.animation.materialFadeThroughIn
 import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.NavigationBar
 import tachiyomi.presentation.core.components.material.NavigationRail
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
+import tachiyomi.presentation.core.util.LocalFloatingBarInsets
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -82,40 +92,28 @@ object HomeScreen : Screen() {
     @Suppress("ConstPropertyName")
     private const val TabNavigatorKey = "HomeTabs"
 
-    private val TABS = listOf(
-        LibraryTab,
-        UpdatesTab,
-        HistoryTab,
-        BrowseTab,
-        MoreTab,
-    )
-
     // KMK -->
-    private val HOME_LAYOUT_TABS = listOf(
+    private val TABS = listOf(
         HomeTab,
         LibraryTab,
         FeedHomeTab,
         BrowseTab,
         MoreTab,
     )
-
-    /** Whether the tabs are Home, Library, Feed, Discover and You. */
-    @Composable
-    fun isHomeLayout(): Boolean = remember { Injekt.get<UiPreferences>().homeLayout }.collectAsState().value
     // KMK <--
 
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
         // KMK -->
-        val isHomeLayout = isHomeLayout()
         val hideFeedTab by remember { Injekt.get<UiPreferences>().hideFeedTab }.collectAsState()
-        val tabs = when {
-            !isHomeLayout -> TABS
-            hideFeedTab -> HOME_LAYOUT_TABS - FeedHomeTab
-            else -> HOME_LAYOUT_TABS
-        }
+        val tabs = if (hideFeedTab) TABS - FeedHomeTab else TABS
         val firstTab = tabs.first()
+        val isTablet = isTabletUi()
+        val bottomNavVisible by produceState(initialValue = true) {
+            showBottomNavEvent.receiveAsFlow().collectLatest { value = it }
+        }
+        val hideOnScroll = remember { HideOnScroll() }
         // KMK <--
 
         // SY -->
@@ -133,7 +131,7 @@ object HomeScreen : Screen() {
             CompositionLocalProvider(LocalNavigator provides navigator) {
                 Scaffold(
                     startBar = {
-                        if (isTabletUi()) {
+                        if (/* KMK --> */ isTablet /* KMK <-- */) {
                             NavigationRail {
                                 /* KMK --> */ tabs /* KMK <-- */
                                     // SY -->
@@ -145,34 +143,16 @@ object HomeScreen : Screen() {
                             }
                         }
                     },
-                    bottomBar = {
-                        if (!isTabletUi()) {
-                            val bottomNavVisible by produceState(initialValue = true) {
-                                showBottomNavEvent.receiveAsFlow().collectLatest { value = it }
-                            }
-                            AnimatedVisibility(
-                                visible = bottomNavVisible,
-                                enter = expandVertically(),
-                                exit = shrinkVertically(),
-                            ) {
-                                NavigationBar {
-                                    /* KMK --> */ tabs /* KMK <-- */
-                                        // SY -->
-                                        .fastFilter { it.isEnabled() }
-                                        // SY <--
-                                        .fastForEach {
-                                            NavigationBarItem(it/* SY --> */, alwaysShowLabel/* SY <-- */)
-                                        }
-                                }
-                            }
-                        }
-                    },
+                    // KMK: The bottom bar floats over the content
                     contentWindowInsets = WindowInsets(0),
                 ) { contentPadding ->
                     Box(
                         modifier = Modifier
                             .padding(contentPadding)
-                            .consumeWindowInsets(contentPadding),
+                            .consumeWindowInsets(contentPadding)
+                            // KMK -->
+                            .nestedScroll(hideOnScroll),
+                        // KMK <--
                     ) {
                         AnimatedContent(
                             targetState = tabNavigator.current,
@@ -184,9 +164,31 @@ object HomeScreen : Screen() {
                             contentKey = { it.key },
                         ) {
                             tabNavigator.saveableState(key = "currentTab", it) {
-                                it.Content()
+                                // KMK -->
+                                CompositionLocalProvider(
+                                    LocalFloatingBarInsets provides if (!isTablet && bottomNavVisible) {
+                                        floatingNavigationBarInsets()
+                                    } else {
+                                        WindowInsets(0)
+                                    },
+                                ) {
+                                    // KMK <--
+                                    it.Content()
+                                    // KMK -->
+                                }
+                                // KMK <--
                             }
                         }
+                        // KMK -->
+                        if (!isTablet) {
+                            FloatingTabs(
+                                tabs = tabs,
+                                showLabels = alwaysShowLabel,
+                                isVisible = bottomNavVisible && !hideOnScroll.isHidden,
+                                modifier = Modifier.align(Alignment.BottomCenter),
+                            )
+                        }
+                        // KMK <--
                     }
                 }
             }
@@ -194,8 +196,10 @@ object HomeScreen : Screen() {
             val goToLibraryTab = { tabNavigator.current = LibraryTab }
 
             // KMK -->
+            LaunchedEffect(tabNavigator.current) { hideOnScroll.isHidden = false }
+
             LaunchedEffect(tabs) {
-                // The layout was changed in the settings
+                // The feed was hidden in the settings
                 if (tabNavigator.current !in tabs) tabNavigator.current = firstTab
             }
 
@@ -212,30 +216,23 @@ object HomeScreen : Screen() {
                 launch {
                     openTabEvent.receiveAsFlow().collectLatest {
                         // KMK -->
-                        if (Injekt.get<UiPreferences>().homeLayout.get()) {
-                            // These don't have a tab there
-                            val screen = when {
-                                it is Tab.Updates -> UpdatesTab
-                                it is Tab.History -> HistoryTab
-                                it is Tab.Browse && it.toExtensions -> ManageSourcesScreen()
-                                else -> null
-                            }
-                            if (screen != null) {
-                                navigator.push(screen)
-                                return@collectLatest
-                            }
+                        // These don't have a tab
+                        val screen = when {
+                            it is Tab.Updates -> UpdatesTab
+                            it is Tab.History -> HistoryTab
+                            it is Tab.Browse && it.toExtensions -> ManageSourcesScreen()
+                            else -> null
+                        }
+                        if (screen != null) {
+                            navigator.push(screen)
+                            return@collectLatest
                         }
                         // KMK <--
                         tabNavigator.current = when (it) {
                             is Tab.Library -> LibraryTab
                             Tab.Updates -> UpdatesTab
                             Tab.History -> HistoryTab
-                            is Tab.Browse -> {
-                                if (it.toExtensions) {
-                                    BrowseTab.showExtension()
-                                }
-                                BrowseTab
-                            }
+                            is Tab.Browse -> /* KMK --> */ BrowseTab /* KMK <-- */
                             is Tab.More -> MoreTab
                         }
 
@@ -259,38 +256,62 @@ object HomeScreen : Screen() {
         }
     }
 
+    // KMK -->
     @Composable
-    private fun RowScope.NavigationBarItem(
-        tab: eu.kanade.presentation.util.Tab,
-        // SY -->
-        alwaysShowLabel: Boolean,
-        // SY <--
+    private fun FloatingTabs(
+        tabs: List<eu.kanade.presentation.util.Tab>,
+        showLabels: Boolean,
+        isVisible: Boolean,
+        modifier: Modifier = Modifier,
     ) {
         val tabNavigator = LocalTabNavigator.current
         val navigator = LocalNavigator.currentOrThrow
         val scope = rememberCoroutineScope()
-        val selected = tabNavigator.current::class == tab::class
-        NavigationBarItem(
-            selected = selected,
-            onClick = {
-                if (!selected) {
-                    tabNavigator.current = tab
-                } else {
-                    scope.launch { tab.onReselect(navigator) }
+        AnimatedVisibility(
+            visible = isVisible,
+            modifier = modifier,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+        ) {
+            FloatingNavigationBar(
+                selectedIndex = tabs.indexOfFirst { it::class == tabNavigator.current::class },
+                count = tabs.size,
+            ) {
+                tabs.fastForEach { tab ->
+                    val selected = tabNavigator.current::class == tab::class
+                    FloatingNavigationBarItem(
+                        selected = selected,
+                        onClick = {
+                            if (!selected) {
+                                tabNavigator.current = tab
+                            } else {
+                                scope.launch { tab.onReselect(navigator) }
+                            }
+                        },
+                        icon = { NavigationIconItem(tab) },
+                        label = tab.options.title,
+                        showLabel = showLabels,
+                    )
                 }
-            },
-            icon = { NavigationIconItem(tab) },
-            label = {
-                Text(
-                    text = tab.options.title,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            alwaysShowLabel = /* SY --> */alwaysShowLabel, /* SY <-- */
-        )
+            }
+        }
     }
+
+    /** Makes room for the covers while going down a list. */
+    private class HideOnScroll : NestedScrollConnection {
+        var isHidden by mutableStateOf(false)
+
+        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+            if (consumed.y < -THRESHOLD) isHidden = true
+            if (consumed.y > THRESHOLD || available.y > 0) isHidden = false
+            return Offset.Zero
+        }
+
+        private companion object {
+            const val THRESHOLD = 6f
+        }
+    }
+    // KMK <--
 
     @Composable
     fun NavigationRailItem(
@@ -353,7 +374,7 @@ object HomeScreen : Screen() {
                             }
                         }
                     }
-                    (/* KMK --> */ if (isHomeLayout()) MoreTab else /* KMK <-- */ BrowseTab)::class.isInstance(tab) -> {
+                    /* KMK --> */ MoreTab /* KMK <-- */::class.isInstance(tab) -> {
                         val count by produceState(initialValue = 0) {
                             Injekt.get<SourcePreferences>().extensionUpdatesCount.changes()
                                 .collectLatest { value = it }

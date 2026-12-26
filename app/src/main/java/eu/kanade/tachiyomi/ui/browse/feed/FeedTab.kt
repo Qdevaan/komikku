@@ -30,6 +30,7 @@ import eu.kanade.presentation.browse.components.bulkSelectionButton
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
+import eu.kanade.tachiyomi.ui.browse.ManageSourcesScreen
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
@@ -206,6 +207,10 @@ fun Screen.feedTab(
                             onAdd = {
                                 onDismissRequest()
                                 screenModel.addSources(it)
+                            },
+                            onManageSources = {
+                                onDismissRequest()
+                                navigator.push(ManageSourcesScreen())
                             },
                             onDismissRequest = onDismissRequest,
                         )

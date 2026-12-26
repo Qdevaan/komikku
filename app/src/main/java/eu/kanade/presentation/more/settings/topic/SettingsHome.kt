@@ -5,7 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
@@ -17,7 +19,6 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -43,14 +43,13 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import cafe.adriel.voyager.core.screen.Screen
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AppBar
-import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.components.GroupedItem
 import eu.kanade.presentation.more.settings.PreferenceItem
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
 import eu.kanade.presentation.more.settings.widget.PreferenceGroupHeader
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.system.powerManager
-import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.library.service.LibraryPreferences
@@ -76,7 +75,6 @@ internal fun SettingsHome(
     containerColor: Color,
     navigateUp: () -> Unit,
     onOpen: (Screen) -> Unit,
-    onUseOldLayout: () -> Unit,
 ) {
     val uiPreferences = remember { Injekt.get<UiPreferences>() }
     val showAll by uiPreferences.showAllSettings.collectAsState()
@@ -90,16 +88,6 @@ internal fun SettingsHome(
                 AppBar(
                     title = stringResource(MR.strings.label_settings),
                     navigateUp = navigateUp,
-                    actions = {
-                        AppBarActions(
-                            persistentListOf(
-                                AppBar.OverflowAction(
-                                    title = stringResource(KMR.strings.settings_use_old_layout),
-                                    onClick = onUseOldLayout,
-                                ),
-                            ),
-                        )
-                    },
                     scrollBehavior = scrollBehavior,
                 )
                 SearchButton(onClick = { onOpen(SettingsFinderScreen()) })
@@ -124,15 +112,24 @@ internal fun SettingsHome(
                         PreferenceGroupHeader(title = stringResource(KMR.strings.settings_pinned))
                     }
                     items(pinned, key = { "pinned-${it.id}" }) { entry ->
-                        PreferenceItem(item = entry.item, highlightKey = null)
+                        GroupedItem(
+                            isFirst = entry == pinned.first(),
+                            isLast = entry == pinned.last(),
+                            isShown = entry.item.enabled,
+                        ) {
+                            PreferenceItem(item = entry.item, highlightKey = null)
+                        }
                     }
                     item(key = "pinned-end") {
-                        HorizontalDivider()
+                        Spacer(modifier = Modifier.height(12.dp))
                     }
                 }
-                items(SettingsTopic.entries.filter { it.parent == null }, key = { it.name }) { topic ->
+                val topics = SettingsTopic.entries.filter { it.parent == null }
+                items(topics, key = { it.name }) { topic ->
                     val shownTopic = (shown as? SettingsTopicScreen)?.topic
                     HomeItem(
+                        isFirst = topic == topics.first(),
+                        isLast = topic == topics.last(),
                         title = stringResource(topic.titleRes),
                         subtitle = getTopicSummary(topic),
                         icon = topic.icon,
@@ -141,10 +138,11 @@ internal fun SettingsHome(
                     )
                 }
                 item(key = "divider") {
-                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
                 item(key = "presets") {
                     HomeItem(
+                        isFirst = true,
                         title = stringResource(KMR.strings.presets),
                         subtitle = stringResource(KMR.strings.presets_summary),
                         icon = Icons.Outlined.Tune,
@@ -163,6 +161,7 @@ internal fun SettingsHome(
                 }
                 item(key = "about") {
                     HomeItem(
+                        isLast = true,
                         title = stringResource(MR.strings.pref_category_about),
                         subtitle = "${stringResource(MR.strings.app_name)} " +
                             AboutScreen.getVersionName(withBuildDate = false),
@@ -237,21 +236,28 @@ private fun AmountSwitch(showAll: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun HomeItem(title: String, subtitle: String, icon: Any, isShown: Boolean, onClick: () -> Unit) {
-    TextPreferenceWidget(
-        modifier = if (isShown) {
-            Modifier
-                .padding(horizontal = 8.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-        } else {
-            Modifier
-        },
-        title = title,
-        subtitle = subtitle,
-        icon = icon,
-        onPreferenceClick = onClick,
-    )
+private fun HomeItem(
+    title: String,
+    subtitle: String,
+    icon: Any,
+    isShown: Boolean,
+    onClick: () -> Unit,
+    isFirst: Boolean = false,
+    isLast: Boolean = false,
+) {
+    GroupedItem(isFirst = isFirst, isLast = isLast) {
+        TextPreferenceWidget(
+            modifier = if (isShown) {
+                Modifier.background(MaterialTheme.colorScheme.secondaryContainer)
+            } else {
+                Modifier
+            },
+            title = title,
+            subtitle = subtitle,
+            icon = icon,
+            onPreferenceClick = onClick,
+        )
+    }
 }
 
 @Composable

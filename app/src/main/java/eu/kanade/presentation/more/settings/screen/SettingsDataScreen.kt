@@ -47,6 +47,7 @@ import com.hippo.unifile.UniFile
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import eu.kanade.domain.sync.SyncPreferences
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SettingsSecurityScreen.PasswordDialog
 import eu.kanade.presentation.more.settings.screen.data.CreateBackupScreen
@@ -80,6 +81,7 @@ import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -714,23 +716,32 @@ object SettingsDataScreen : SearchableSettings {
     @Composable
     private fun getSyncPreferences(syncPreferences: SyncPreferences, syncService: Int): List<Preference> {
         val context = LocalContext.current
+        // KMK -->
+        val showAllSettings by remember { Injekt.get<UiPreferences>().showAllSettings }.collectAsState()
+        // KMK <--
         return listOf(
             Preference.PreferenceGroup(
                 title = stringResource(SYMR.strings.pref_sync_service_category),
                 preferenceItems = persistentListOf(
                     Preference.PreferenceItem.ListPreference(
                         preference = syncPreferences.syncService,
-                        entries = persistentMapOf(
-                            SyncManager.SyncService.NONE.value to stringResource(MR.strings.off),
-                            // KMK -->
-                            SyncManager.SyncService.OWN_DRIVE.value to stringResource(KMR.strings.sync_own_drive),
-                            // KMK <--
-                            SyncManager.SyncService.SYNCYOMI.value to stringResource(SYMR.strings.syncyomi),
-                            // KMK -->
-                            // The other kind of sync with Google Drive only works in official versions
-                            SyncManager.SyncService.WEB_DAV.value to stringResource(KMR.strings.web_dav),
-                            // KMK <--
-                        ),
+                        // KMK -->
+                        // The other kind of sync with Google Drive only works in official versions
+                        entries = listOf(
+                            SyncManager.SyncService.NONE to MR.strings.off,
+                            SyncManager.SyncService.OWN_DRIVE to KMR.strings.sync_own_drive,
+                            SyncManager.SyncService.SYNCYOMI to SYMR.strings.syncyomi,
+                            SyncManager.SyncService.WEB_DAV to KMR.strings.web_dav,
+                        )
+                            // Those for a server of one's own are only offered with all settings
+                            .filter { (service, _) ->
+                                showAllSettings || service.value == syncService ||
+                                    service == SyncManager.SyncService.NONE ||
+                                    service == SyncManager.SyncService.OWN_DRIVE
+                            }
+                            .associate { (service, name) -> service.value to stringResource(name) }
+                            .toImmutableMap(),
+                        // KMK <--
                         title = stringResource(SYMR.strings.pref_sync_service),
                         onValueChanged = {
                             // KMK -->

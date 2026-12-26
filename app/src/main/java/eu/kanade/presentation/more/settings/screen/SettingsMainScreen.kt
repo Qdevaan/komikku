@@ -103,10 +103,6 @@ object SettingsMainScreen : Screen() {
                 containerColor = containerColor,
                 navigateUp = backPress::invoke,
                 onOpen = { navigator.navigate(it, twoPane) },
-                onUseOldLayout = {
-                    if (twoPane) navigator.replaceAll(SettingsAppearanceScreen)
-                    topicSettings.set(false)
-                },
             )
             return
         }

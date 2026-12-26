@@ -356,13 +356,8 @@
     <string name="action_see_all">See all</string>
     <string name="action_continue_reading">Continue</string>
     <string name="action_find_series">Find something to read</string>
-    <string name="pref_home_layout">New layout with Home</string>
-    <string name="pref_home_layout_summary">Shows Home, Library, Discover and You. Turn off for the tabs of Komikku.</string>
 
     <!-- Settings by topic -->
-    <string name="pref_topic_settings">New settings layout</string>
-    <string name="pref_topic_settings_summary">Settings sorted by topic, with a better search. Turn off to get the old pages back.</string>
-    <string name="settings_use_old_layout">Use the old settings</string>
     <string name="settings_use_new_layout">Use the new settings</string>
     <string name="settings_look">Look and feel</string>
     <string name="settings_look_summary">%1$s, %2$s</string>
@@ -882,4 +877,23 @@
     <!-- Sharper pages -->
     <string name="pref_sharper_pages">Sharper pages</string>
     <string name="pref_sharper_pages_summary">Shows small, blurry pages with clearer lines. They take a moment longer to appear</string>
+
+    <!-- You -->
+    <string name="you_reading">Your reading</string>
+    <string name="you_manage">Manage</string>
+    <string name="you_streak">Day %1$d in a row</string>
+    <string name="you_goal_today">%1$d of %2$d chapters today</string>
+    <string name="you_downloaded_only_summary">Reads without internet</string>
+
+    <!-- Home -->
+    <string name="home_good_morning">Good morning</string>
+    <string name="home_good_afternoon">Good afternoon</string>
+    <string name="home_good_evening">Good evening</string>
+    <string name="home_good_night">Still up?</string>
+    <string name="home_pick">Pick for me</string>
+    <string name="home_edit">Edit Home</string>
+    <string name="home_edit_summary">Drag to change the order, and turn off what you don\'t need.</string>
+    <string name="home_related">Because you liked it</string>
+    <string name="home_open_title">Open</string>
+    <string name="feed_no_sources">You don\'t have any sources yet. Install some extensions first.</string>
 </resources>

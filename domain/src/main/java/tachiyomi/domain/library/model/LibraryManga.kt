@@ -18,6 +18,12 @@ data class LibraryManga(
 ) {
     val id: Long = manga.id
 
+    // KMK -->
+    /** From 0 to 1, or null if it wasn't started or if there's nothing left. */
+    val readProgress: Float?
+        get() = if (readCount in 1..<totalChapters) readCount.toFloat() / totalChapters else null
+    // KMK <--
+
     val unreadCount
         get() = when {
             // KMK -->

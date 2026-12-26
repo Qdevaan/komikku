@@ -177,10 +177,9 @@ fun MangaInfoBox(
                 }
                 // KMK -->
                 .background(MaterialTheme.colorScheme.surfaceTint.copy(alpha = 0.4f))
-                .blur(7.dp)
-                // .blur(4.dp)
+                .blur(24.dp)
                 // KMK <--
-                .alpha(0.2f),
+                .alpha(/* KMK --> */ 0.45f /* KMK <-- */),
         )
 
         // Manga & source info
@@ -643,7 +642,7 @@ private fun MangaAndSourceTitlesSmall(
             // KMK <--
             MangaCover.Book(
                 modifier = Modifier
-                    .sizeIn(maxWidth = 100.dp)
+                    .sizeIn(maxWidth = /* KMK --> */ 128.dp /* KMK <-- */)
                     // KMK -->
                     .align(if (topAlignCover) Alignment.Top else Alignment.CenterVertically),
                 // KMK <--
