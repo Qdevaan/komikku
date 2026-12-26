@@ -67,8 +67,10 @@ import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.domain.manga.model.readingMode
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.privatelibrary.hidePrivateLibraryOnShake
+import eu.kanade.presentation.reader.BreakReminder
 import eu.kanade.presentation.reader.ChapterListDialog
 import eu.kanade.presentation.reader.DisplayRefreshHost
+import eu.kanade.presentation.reader.NightOverlay
 import eu.kanade.presentation.reader.OrientationSelectDialog
 import eu.kanade.presentation.reader.ReaderContentOverlay
 import eu.kanade.presentation.reader.ReaderPageActionsDialog
@@ -96,6 +98,7 @@ import eu.kanade.tachiyomi.ui.reader.loader.HttpPageLoader
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
+import eu.kanade.tachiyomi.ui.reader.setting.PenButtonAction
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsScreenModel
@@ -395,6 +398,11 @@ class ReaderActivity : BaseActivity() {
             )
             // KMK <--
 
+            // KMK -->
+            val breakReminderMinutes by readerPreferences.breakReminderMinutes.collectAsState()
+            BreakReminder(afterMinutes = breakReminderMinutes, onStopReading = ::finish)
+            // KMK <--
+
             val onDismissRequest = viewModel::closeDialog
             when (state.dialog) {
                 is ReaderViewModel.Dialog.Loading -> {
@@ -645,9 +653,28 @@ class ReaderActivity : BaseActivity() {
      * implementation.
      */
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        // KMK -->
+        if (penButton.onHover(event) && onPenButtonPress()) return true
+        // KMK <--
         val handled = viewModel.state.value.viewer?.handleGenericMotionEvent(event) ?: false
         return handled || super.dispatchGenericMotionEvent(event)
     }
+
+    // KMK -->
+    private val penButton = PenButton()
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (penButton.onTouch(event)) onPenButtonPress()
+        val isTaken = penButton.isTouchTaken && readerPreferences.penButton.get() != PenButtonAction.NONE
+        return isTaken || super.dispatchTouchEvent(event)
+    }
+
+    /** @return whether it did something. */
+    private fun onPenButtonPress(): Boolean {
+        val keyCode = readerPreferences.penButton.get().keyCode ?: return false
+        return viewModel.state.value.viewer?.handleKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode)) ?: false
+    }
+    // KMK <--
 
     @Composable
     private fun ContentOverlay(state: ReaderViewModel.State) {
@@ -665,6 +692,17 @@ class ReaderActivity : BaseActivity() {
             color = colorOverlay.takeIf { colorOverlayEnabled },
             colorBlendMode = colorOverlayBlendMode,
         )
+
+        // KMK -->
+        val nightReading by readerPreferences.nightReading.collectAsState()
+        if (nightReading) {
+            val startHour by readerPreferences.nightStartHour.collectAsState()
+            val endHour by readerPreferences.nightEndHour.collectAsState()
+            val dim by readerPreferences.nightDim.collectAsState()
+            val warmth by readerPreferences.nightWarmth.collectAsState()
+            NightOverlay(startHour = startHour, endHour = endHour, dim = dim, warmth = warmth)
+        }
+        // KMK <--
 
         if (flashOnPageChange) {
             DisplayRefreshHost(hostState = displayRefreshHost)

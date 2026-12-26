@@ -720,4 +720,24 @@
     <string name="duplicates_ignore">Not duplicates</string>
     <string name="duplicates_chapters">%1$d chapters, %2$d read</string>
     <string name="duplicates_merge_info">This merges %1$d entries into one and takes the separate ones out of your library. Chapters, progress and downloads are kept. Trackers have to be linked again.</string>
+
+    <!-- Reader: night, breaks and pen -->
+    <string name="pref_category_night">At night</string>
+    <string name="pref_night_reading">Darker, warmer pages at night</string>
+    <string name="pref_night_reading_summary">Easier on the eyes in the dark. Turns on and off by itself.</string>
+    <string name="pref_night_start">From</string>
+    <string name="pref_night_end">Until</string>
+    <string name="pref_night_dim">Darker</string>
+    <string name="pref_night_warmth">Warmer</string>
+    <string name="pref_category_breaks">Breaks</string>
+    <string name="pref_break_reminder">Remind me to take a break</string>
+    <string name="pref_break_reminder_after">After %1$d minutes</string>
+    <string name="break_reminder_title">Time for a break?</string>
+    <string name="break_reminder_text">You\'ve been reading for %1$d minutes. Look at something far away for a moment to rest your eyes.</string>
+    <string name="break_reminder_continue">Keep reading</string>
+    <string name="break_reminder_stop">Stop here</string>
+    <string name="pref_pen_button">Pen button</string>
+    <string name="pref_pen_button_summary">Press it with the pen on or just above the screen</string>
+    <string name="pref_pen_button_next">Next page</string>
+    <string name="pref_pen_button_previous">Previous page</string>
 </resources>

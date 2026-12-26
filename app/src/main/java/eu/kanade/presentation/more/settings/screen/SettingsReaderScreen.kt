@@ -1,11 +1,15 @@
 package eu.kanade.presentation.more.settings.screen
 
+import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.presentation.reader.MAX_NIGHT_DIM
+import eu.kanade.tachiyomi.ui.reader.setting.PenButtonAction
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderBottomButton
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -26,6 +30,7 @@ import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.text.NumberFormat
+import java.util.Calendar
 
 object SettingsReaderScreen : SearchableSettings {
     @Suppress("unused")
@@ -101,6 +106,10 @@ object SettingsReaderScreen : SearchableSettings {
             ),
             SY <-- */
             getDisplayGroup(readerPreferences = readerPref),
+            // KMK -->
+            getNightGroup(readerPreferences = readerPref),
+            getBreakGroup(readerPreferences = readerPref),
+            // KMK <--
             getEInkGroup(readerPreferences = readerPref),
             getReadingGroup(readerPreferences = readerPref),
             getPagedGroup(readerPreferences = readerPref),
@@ -523,6 +532,86 @@ object SettingsReaderScreen : SearchableSettings {
     }
     // SY <--
 
+    // KMK -->
+    @Composable
+    private fun getNightGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
+        val context = LocalContext.current
+        val nightReading by readerPreferences.nightReading.collectAsState()
+        val dim by readerPreferences.nightDim.collectAsState()
+        val warmth by readerPreferences.nightWarmth.collectAsState()
+        val hours = remember(context) {
+            val format = DateFormat.getTimeFormat(context)
+            (0..23).associateWith { hour ->
+                val time = Calendar.getInstance().apply {
+                    set(Calendar.HOUR_OF_DAY, hour)
+                    set(Calendar.MINUTE, 0)
+                }
+                format.format(time.time)
+            }.toImmutableMap()
+        }
+        return Preference.PreferenceGroup(
+            title = stringResource(KMR.strings.pref_category_night),
+            preferenceItems = persistentListOf(
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.nightReading,
+                    title = stringResource(KMR.strings.pref_night_reading),
+                    subtitle = stringResource(KMR.strings.pref_night_reading_summary),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.nightStartHour,
+                    entries = hours,
+                    title = stringResource(KMR.strings.pref_night_start),
+                    enabled = nightReading,
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.nightEndHour,
+                    entries = hours,
+                    title = stringResource(KMR.strings.pref_night_end),
+                    enabled = nightReading,
+                ),
+                Preference.PreferenceItem.SliderPreference(
+                    value = dim,
+                    valueRange = 0..MAX_NIGHT_DIM,
+                    title = stringResource(KMR.strings.pref_night_dim),
+                    valueString = "$dim%",
+                    enabled = nightReading,
+                    onValueChanged = { readerPreferences.nightDim.set(it) },
+                    preference = readerPreferences.nightDim,
+                ),
+                Preference.PreferenceItem.SliderPreference(
+                    value = warmth,
+                    valueRange = 0..100,
+                    title = stringResource(KMR.strings.pref_night_warmth),
+                    valueString = "$warmth%",
+                    enabled = nightReading,
+                    onValueChanged = { readerPreferences.nightWarmth.set(it) },
+                    preference = readerPreferences.nightWarmth,
+                ),
+            ),
+        )
+    }
+
+    @Composable
+    private fun getBreakGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
+        return Preference.PreferenceGroup(
+            title = stringResource(KMR.strings.pref_category_breaks),
+            preferenceItems = persistentListOf(
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.breakReminderMinutes,
+                    entries = listOf(0, 20, 30, 45, 60, 90, 120).associateWith { minutes ->
+                        if (minutes == 0) {
+                            stringResource(MR.strings.off)
+                        } else {
+                            stringResource(KMR.strings.pref_break_reminder_after, minutes)
+                        }
+                    }.toImmutableMap(),
+                    title = stringResource(KMR.strings.pref_break_reminder),
+                ),
+            ),
+        )
+    }
+    // KMK <--
+
     @Composable
     private fun getNavigationGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
         val readWithVolumeKeysPref = readerPreferences.readWithVolumeKeys
@@ -553,6 +642,14 @@ object SettingsReaderScreen : SearchableSettings {
                     preference = readerPreferences.thumbControls,
                     title = stringResource(KMR.strings.pref_reader_thumb_controls),
                     subtitle = stringResource(KMR.strings.pref_reader_thumb_controls_summary),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.penButton,
+                    entries = PenButtonAction.entries
+                        .associateWith { stringResource(it.titleRes) }
+                        .toImmutableMap(),
+                    title = stringResource(KMR.strings.pref_pen_button),
+                    subtitle = "%s. " + stringResource(KMR.strings.pref_pen_button_summary),
                 ),
                 // KMK <--
                 Preference.PreferenceItem.SwitchPreference(

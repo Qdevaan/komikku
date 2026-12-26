@@ -206,6 +206,25 @@ class ReaderPreferences(
 
     /** How many pages of the next chapter to load near the end of a chapter. */
     val nextChapterPages: Preference<Int> = preferenceStore.getInt("reader_next_chapter_pages", 3)
+
+    /** Darker and warmer pages between two hours of the day. */
+    val nightReading: Preference<Boolean> = preferenceStore.getBoolean("reader_night", false)
+
+    val nightStartHour: Preference<Int> = preferenceStore.getInt("reader_night_start", 22)
+
+    val nightEndHour: Preference<Int> = preferenceStore.getInt("reader_night_end", 7)
+
+    /** In percent. */
+    val nightDim: Preference<Int> = preferenceStore.getInt("reader_night_dim", 20)
+
+    /** In percent. */
+    val nightWarmth: Preference<Int> = preferenceStore.getInt("reader_night_warmth", 40)
+
+    /** Minutes of reading after which to suggest a break, or 0 for never. */
+    val breakReminderMinutes: Preference<Int> = preferenceStore.getInt("reader_break_reminder", 0)
+
+    /** What a press on the button of a pen does. */
+    val penButton: Preference<PenButtonAction> = preferenceStore.getEnum("reader_pen_button", PenButtonAction.NEXT)
     // KMK <--
 
     // endregion
