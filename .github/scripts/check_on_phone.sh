@@ -334,12 +334,14 @@ take_screenshots() {
 # The next page is at the left
 read_comic() {
   local step
+  # Android explains full screen apps once, over the pages
+  adb shell settings put secure immersive_mode_confirmations confirmed
   adb shell am force-stop "$PKG"
   adb shell am start -W -n "$PKG/eu.kanade.tachiyomi.ui.reader.ReaderActivity" \
     --el manga $COMIC --el chapter $((COMIC * 100 + 2)) > /dev/null
   sleep 10
   adb exec-out screencap -p > "$OUT/reader-previously.png"
-  tap_text 'Continue reading' || true
+  tap_text 'Continue' || true
   sleep 3
   adb exec-out screencap -p > "$OUT/reader-0.png"
   for step in 1 2 3 4 5; do
@@ -350,6 +352,11 @@ read_comic() {
   adb shell input swipe 700 1200 700 1200 1200
   sleep 2
   adb exec-out screencap -p > "$OUT/reader-hold.png"
+  adb shell input keyevent BACK
+  sleep 2
+  adb shell input tap 540 1200
+  sleep 2
+  adb exec-out screencap -p > "$OUT/reader-menu.png"
   adb shell input keyevent BACK
   sleep 1
 }
