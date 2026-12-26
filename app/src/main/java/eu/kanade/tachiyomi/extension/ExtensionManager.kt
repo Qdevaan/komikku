@@ -34,9 +34,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
 import mihon.domain.extension.model.ChangedExtensionStore
 import mihon.domain.extension.model.label
@@ -50,6 +53,7 @@ import tachiyomi.i18n.kmk.KMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.util.Locale
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The manager of extensions installed as another apk which extend the available sources. It handles
@@ -79,8 +83,6 @@ class ExtensionManager(
      */
     private val installer by lazy { ExtensionInstaller(context) }
 
-    private val iconMap = mutableMapOf<String, Drawable>()
-
     private val installedExtensionMapFlow = MutableStateFlow(emptyMap<String, Extension.Installed>())
     val installedExtensionsFlow = installedExtensionMapFlow.mapExtensions(scope)
 
@@ -94,19 +96,38 @@ class ExtensionManager(
     private val untrustedExtensionMapFlow = MutableStateFlow(emptyMap<String, Extension.Untrusted>())
     val untrustedExtensionsFlow = untrustedExtensionMapFlow.mapExtensions(scope)
 
-    init {
-        initExtensions()
-        ExtensionInstallReceiver(InstallationListener()).register(context)
-    }
-
     private var subLanguagesEnabledOnFirstRun = preferences.enabledLanguages.isSet()
 
     fun getExtensionPackage(sourceId: Long): String? {
-        return installedExtensionsFlow.value.find { extension ->
-            extension.sources.any { it.id == sourceId }
-        }
-            ?.pkgName
+        // KMK -->
+        return getInstalledExtension(sourceId)?.pkgName
+        // KMK <--
     }
+
+    // KMK -->
+    private class SourceIndex(val extensions: Map<String, Extension.Installed>) {
+        val extensionBySourceId = HashMap<Long, Extension.Installed>().apply {
+            extensions.values.forEach { extension -> extension.sources.forEach { putIfAbsent(it.id, extension) } }
+        }
+    }
+
+    @Volatile
+    private var sourceIndex = SourceIndex(emptyMap())
+
+    /** The lists ask this for every source they show, so it doesn't search all the extensions each time. */
+    fun getInstalledExtension(sourceId: Long): Extension.Installed? {
+        val extensions = installedExtensionMapFlow.value
+        val index = sourceIndex.takeIf { it.extensions === extensions }
+            ?: SourceIndex(extensions).also { sourceIndex = it }
+        return index.extensionBySourceId[sourceId]
+    }
+
+    /** Waits until the extensions are loaded. */
+    suspend fun getInstalledExtensions(): List<Extension.Installed> {
+        isInitialized.first { it }
+        return installedExtensionMapFlow.value.values.toList()
+    }
+    // KMK <--
 
     fun getExtensionPackageAsFlow(sourceId: Long): Flow<String?> {
         return installedExtensionsFlow.map { extensions ->
@@ -117,13 +138,16 @@ class ExtensionManager(
         }
     }
 
+    // KMK -->
+    /** Reads the file of the extension, so don't call this from the main thread. */
+    // KMK <--
     fun getAppIconForSource(sourceId: Long): Drawable? {
         val pkgName = getExtensionPackage(sourceId)
         if (pkgName != null) {
-            return iconMap[pkgName] ?: iconMap.getOrPut(pkgName) {
-                ExtensionLoader.getExtensionPackageInfoFromPkgName(context, pkgName)!!.applicationInfo!!
-                    .loadIcon(context.packageManager)
-            }
+            // KMK -->
+            return ExtensionLoader.getExtensionPackageInfoFromPkgName(context, pkgName)?.applicationInfo
+                ?.loadIcon(context.packageManager)
+            // KMK <--
         }
 
         // SY -->
@@ -149,10 +173,27 @@ class ExtensionManager(
 
     fun getSourceData(id: Long) = availableExtensionsSourcesData[id]
 
+    // KMK -->
+    // After all the properties, because it starts to use them right away. In the background, because it takes seconds
+    // with hundreds of extensions, and Android closes an app that keeps the main thread busy for that long.
+    init {
+        scope.launch {
+            try {
+                initExtensions()
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e) { "Failed to load the extensions" }
+            } finally {
+                _isInitialized.value = true
+            }
+            ExtensionInstallReceiver(InstallationListener()).register(context)
+        }
+    }
+    // KMK <--
+
     /**
      * Loads and registers the installed extensions.
      */
-    private fun initExtensions() {
+    private /* KMK --> */ suspend /* KMK <-- */ fun initExtensions() {
         val extensions = ExtensionLoader.loadExtensions(context)
 
         installedExtensionMapFlow.value = extensions
@@ -166,7 +207,11 @@ class ExtensionManager(
             .filterNotBlacklisted()
         // SY <--
 
-        _isInitialized.value = true
+        // KMK -->
+        // This flow follows a moment later, and others read its value as soon as this is initialized
+        val count = installedExtensionMapFlow.value.size
+        withTimeoutOrNull(5.seconds) { installedExtensionsFlow.first { it.size >= count } }
+        // KMK <--
     }
 
     // EXH -->
@@ -213,6 +258,7 @@ class ExtensionManager(
         enableAdditionalSubLanguages(extensions)
 
         // KMK -->
+        isInitialized.first { it }
         // Several stores can list the same package signed by the same key: keep the newest one, which is
         // also the one updatedInstalledExtensionsStatuses picks as the update.
         availableExtensionMapFlow.value = extensions

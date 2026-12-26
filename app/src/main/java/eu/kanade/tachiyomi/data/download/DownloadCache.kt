@@ -106,13 +106,20 @@ class DownloadCache(
         get() = File(context.cacheDir, "dl_index_cache_v3")
 
     private val rootDownloadsDirMutex = Mutex()
-    private var rootDownloadsDir = RootDirectory(storageManager.getDownloadsDirectory())
+
+    // KMK -->
+    // Filled in the background, because opening the folder is slow
+    private var rootDownloadsDir = RootDirectory(null)
+    // KMK <--
 
     init {
         // Attempt to read cache file
         scope.launch {
             rootDownloadsDirMutex.withLock {
                 try {
+                    // KMK -->
+                    rootDownloadsDir = RootDirectory(storageManager.getDownloadsDirectory())
+                    // KMK <--
                     if (diskCacheFile.exists()) {
                         val diskCache = diskCacheFile.inputStream().use {
                             ProtoBuf.decodeFromByteArray<RootDirectory>(it.readBytes())

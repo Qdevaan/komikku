@@ -44,6 +44,7 @@ import tachiyomi.domain.manga.interactor.GetFlatMetadataById
 import tachiyomi.domain.manga.interactor.InsertFlatMetadata
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.domain.source.service.awaitInitialized
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
@@ -100,6 +101,9 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
     }
 
     private suspend fun startUpdating() {
+        // KMK -->
+        sourceManager.awaitInitialized()
+        // KMK <--
         logger()?.d("Update job started!")
         val startTime = System.currentTimeMillis()
 

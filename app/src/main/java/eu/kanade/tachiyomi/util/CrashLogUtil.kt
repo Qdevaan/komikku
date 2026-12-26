@@ -1,7 +1,10 @@
 package eu.kanade.tachiyomi.util
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
+import androidx.core.content.getSystemService
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.extension.ExtensionManager
@@ -14,6 +17,7 @@ import tachiyomi.core.common.util.lang.withNonCancellableContext
 import tachiyomi.core.common.util.lang.withUIContext
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneId
 
@@ -30,6 +34,9 @@ class CrashLogUtil(
             file.appendText(getDebugInfo() + "\n\n")
             getExtensionsInfo()?.let { file.appendText("$it\n\n") }
             exception?.let { file.appendText("$it\n\n") }
+            // KMK -->
+            getLastExits()?.let { file.appendText("$it\n\n") }
+            // KMK <--
 
             Runtime.getRuntime().exec("logcat *:E -d -v year -v zone -f ${file.absolutePath}").waitFor()
 
@@ -55,6 +62,26 @@ class CrashLogUtil(
             Current time: ${OffsetDateTime.now(ZoneId.systemDefault())}
         """.trimIndent()
     }
+
+    // KMK -->
+    /** Android remembers why the app was closed, also when it froze or was killed and couldn't save a log itself. */
+    private fun getLastExits(): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        return context.getSystemService<ActivityManager>()
+            ?.getHistoricalProcessExitReasons(null, 0, 5)
+            .orEmpty()
+            .joinToString("\n\n") { exit ->
+                val trace = if (exit.reason == ApplicationExitInfo.REASON_ANR) {
+                    exit.traceInputStream?.bufferedReader()?.useLines { it.take(300).joinToString("\n") }
+                } else {
+                    null
+                }
+                "Closed at ${Instant.ofEpochMilli(exit.timestamp)}, reason ${exit.reason}: ${exit.description}\n" +
+                    trace.orEmpty()
+            }
+            .ifEmpty { null }
+    }
+    // KMK <--
 
     private fun getExtensionsInfo(): String? {
         val availableExtensions = extensionManager.availableExtensionsFlow.value.associateBy { it.pkgName }

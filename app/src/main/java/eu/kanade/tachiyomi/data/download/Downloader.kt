@@ -26,7 +26,6 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asFlow
@@ -139,12 +138,23 @@ class Downloader(
     @Volatile
     var isPaused: Boolean = false
 
-    init {
-        launchNow {
-            val chapters = async { store.restore() }
-            addAllToQueue(chapters.await())
+    // KMK -->
+    private val restoreJob = launchNow {
+        val downloads = withIOContext {
+            // Downloads of sources that aren't loaded yet would be lost
+            sourceManager.awaitInitialized()
+            store.restore()
         }
+        // Chapters that were added in the meantime. Restoring empties the store, so save them again.
+        val queued = queueState.value
+        store.addAll(queued)
+        val queuedIds = queued.mapTo(HashSet()) { it.chapter.id }
+        addAllToQueue(downloads.filterNot { it.chapter.id in queuedIds })
     }
+
+    /** Waits until the queue has the downloads from before the app was closed. */
+    suspend fun awaitRestored() = restoreJob.join()
+    // KMK <--
 
     /**
      * Starts the downloader. It doesn't do anything if it's already running or there isn't anything

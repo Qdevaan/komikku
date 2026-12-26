@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import tachiyomi.domain.source.model.StubSource
 
 interface SourceManager {
@@ -32,3 +33,10 @@ interface SourceManager {
 
     fun getStubSources(): List<StubSource>
 }
+
+// KMK -->
+/** The extensions load in the background, so call this before using sources in something that starts with the app. */
+suspend fun SourceManager.awaitInitialized() {
+    isInitialized.first { it }
+}
+// KMK <--

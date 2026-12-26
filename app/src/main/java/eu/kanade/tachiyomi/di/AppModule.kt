@@ -66,6 +66,7 @@ import uy.kohesive.injekt.api.addSingletonFactory
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import java.lang.ref.WeakReference
+import kotlin.concurrent.thread
 
 private val lock = Any()
 
@@ -210,15 +211,20 @@ class AppModule(val app: Application) : InjektModule {
         ContextCompat.getMainExecutor(app).execute {
             get<NetworkHelper>()
 
-            get<SourceManager>()
+            // KMK -->
+            // These read files, so they would hold up the first screen on the main thread
+            thread(name = "warm-up") {
+                // KMK <--
+                get<SourceManager>()
 
-            get<Database>()
+                get<Database>()
 
-            get<DownloadManager>()
+                get<DownloadManager>()
 
-            // SY -->
-            get<GetCustomMangaInfo>()
-            // SY <--
+                // SY -->
+                get<GetCustomMangaInfo>()
+                // SY <--
+            }
         }
 
         addSingletonFactory { GoogleDriveService(app) }

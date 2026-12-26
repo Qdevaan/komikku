@@ -98,6 +98,8 @@ import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.privatelibrary.service.PrivateLibraryLock
+import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.domain.source.service.awaitInitialized
 import tachiyomi.domain.storage.service.StorageManager
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.widget.WidgetManager
@@ -325,6 +327,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         Injekt.get<PrivateLibraryLock>().onAppOpened()
         owner.lifecycleScope.launchIO {
             try {
+                Injekt.get<SourceManager>().awaitInitialized()
                 Injekt.get<MakePrivateAutomatically>().awaitExisting()
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Failed to look for 18+ titles" }

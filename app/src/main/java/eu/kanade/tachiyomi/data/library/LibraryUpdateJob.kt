@@ -90,6 +90,7 @@ import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.model.SourceNotInstalledException
 import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.domain.source.service.awaitInitialized
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.InsertTrack
 import tachiyomi.i18n.MR
@@ -158,6 +159,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         }
 
         // KMK -->
+        sourceManager.awaitInitialized()
         libraryUpdateStatus.start()
 
         // Everything below can fail before the per-manga progress loop ever runs (bad input data,

@@ -23,6 +23,8 @@ import kotlinx.coroutines.runBlocking
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.domain.source.service.awaitInitialized
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -51,6 +53,9 @@ class BackupRestoreJob(private val context: Context, workerParams: WorkerParamet
         val isSync = inputData.getBoolean(SYNC_KEY, false)
 
         setForegroundSafely()
+        // KMK -->
+        Injekt.get<SourceManager>().awaitInitialized()
+        // KMK <--
 
         return try {
             BackupRestorer(context, notifier, isSync).restore(uri, options)

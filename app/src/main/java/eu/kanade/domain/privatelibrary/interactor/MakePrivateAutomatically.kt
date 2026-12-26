@@ -41,7 +41,7 @@ class MakePrivateAutomatically(
         // Titles that are in the main library already stay there
         if (lock.isInPrivateMode() && !manga.favorite) {
             privateLibrary.add(listOf(manga))
-        } else if (isUnsafe(manga) || parts.any(::isUnsafe)) {
+        } else if (isUnsafe(manga) || parts.any { isUnsafe(it) }) {
             privateLibrary.addAutomatically(manga)
         }
     }
@@ -68,13 +68,13 @@ class MakePrivateAutomatically(
     suspend fun awaitExisting(): Int {
         awaitExtensions()
         val existing = mangaRepository.getFavorites() + mangaRepository.getReadMangaNotInLibrary()
-        return privateLibrary.addAutomatically(existing.filter(::isUnsafe))
+        return privateLibrary.addAutomatically(filterUnsafe(existing))
     }
 
     /** Applies the rules to the entries of a backup, before they are restored. */
     suspend fun awaitBackup(mangas: Collection<Manga>) {
         awaitExtensions()
-        privateLibrary.addAutomatically(mangas.filter(::isUnsafe))
+        privateLibrary.addAutomatically(filterUnsafe(mangas))
     }
 
     /** The ratings of the sources aren't known before this. */
@@ -90,12 +90,18 @@ class MakePrivateAutomatically(
         return mangaRepository.getMangaById(mangaId)
     }
 
-    private fun isUnsafe(manga: Manga): Boolean {
+    private fun filterUnsafe(mangas: Collection<Manga>): List<Manga> {
+        // Getting a rating searches all the extensions, so do it only once for each source
+        val ratings = HashMap<Long, SourceRating>()
+        return mangas.filter { manga -> isUnsafe(manga) { ratings.getOrPut(manga.source) { getRating(manga.source) } } }
+    }
+
+    private fun isUnsafe(manga: Manga, rating: () -> SourceRating = { getRating(manga.source) }): Boolean {
         if (manga.source.toString() in preferences.autoPrivateSources.get()) return true
         if (!preferences.autoPrivateNsfw.get()) return false
         // Includes the tags of the source, in case the user removed some
         val tags = manga.genre.orEmpty() + manga.ogGenre.orEmpty()
-        return manga.isLewd() || isUnsafeTitle(manga.ogTitle, tags, getRating(manga.source))
+        return manga.isLewd() || isUnsafeTitle(manga.ogTitle, tags, rating())
     }
 
     private fun isUnsafeSource(manga: Manga) =

@@ -15,9 +15,11 @@ import eu.kanade.tachiyomi.source.SourceFactory
 import eu.kanade.tachiyomi.util.lang.Hash
 import eu.kanade.tachiyomi.util.storage.copyAndSetReadOnlyTo
 import eu.kanade.tachiyomi.util.system.ChildFirstPathClassLoader
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.domain.extension.interactor.GetExtensionStores
 import mihon.domain.extension.model.ExtensionStore
@@ -77,6 +79,12 @@ internal object ExtensionLoader {
         (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else 0)
 
     private const val PRIVATE_EXTENSION_EXTENSION = "ext"
+
+    // KMK -->
+    /** Leaves some of the processor for the screen, which opens at the same time. */
+    private val loadDispatcher = Dispatchers.Default
+        .limitedParallelism((Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 4))
+    // KMK <--
 
     private fun getPrivateExtensionDir(context: Context) = File(context.filesDir, "exts")
 
@@ -150,7 +158,9 @@ internal object ExtensionLoader {
      *
      * @param context The application context.
      */
-    fun loadExtensions(context: Context): List<LoadResult> {
+    // KMK -->
+    suspend fun loadExtensions(context: Context): List<LoadResult> = withContext(loadDispatcher) {
+        // KMK <--
         val pkgManager = context.packageManager
 
         val installedPkgs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -160,60 +170,66 @@ internal object ExtensionLoader {
         }
 
         val sharedExtPkgs = installedPkgs
-            .asSequence()
             .filter { isPackageAnExtension(it) }
             .map { ExtensionInfo(packageInfo = it, isShared = true) }
 
+        // KMK -->
+        // Reading a file is slow, so read each one only once
         val privateExtPkgs = getPrivateExtensionDir(context)
             .listFiles()
-            ?.asSequence()
-            ?.filter { it.isFile && it.extension == PRIVATE_EXTENSION_EXTENSION }
-            ?.mapNotNull {
-                // Just in case, since Android 14+ requires them to be read-only
-                if (it.canWrite()) {
-                    it.setReadOnly()
-                }
-
-                val path = it.absolutePath
-                pkgManager.getPackageArchiveInfo(path, PACKAGE_FLAGS)
-                    ?.apply { applicationInfo!!.fixBasePaths(path) }
-            }
-            ?.filter { isPackageAnExtension(it) }
-            ?.map { ExtensionInfo(packageInfo = it, isShared = false) }
-            ?: emptySequence()
+            .orEmpty()
+            .filter { it.isFile && it.extension == PRIVATE_EXTENSION_EXTENSION }
+            .map { async { readPrivateExtension(pkgManager, it) } }
+            .awaitAll()
+            .filterNotNull()
+        val privateExtPkgsByName = privateExtPkgs.associateBy { it.packageInfo.packageName }
+        // KMK <--
 
         val extPkgs = (sharedExtPkgs + privateExtPkgs)
             // Remove duplicates. Shared takes priority than private by default
             .distinctBy { it.packageInfo.packageName }
             // Compare version number
             .mapNotNull { sharedPkg ->
-                val privatePkg = privateExtPkgs
-                    .singleOrNull { it.packageInfo.packageName == sharedPkg.packageInfo.packageName }
+                val privatePkg = /* KMK --> */ privateExtPkgsByName[sharedPkg.packageInfo.packageName] /* KMK <-- */
                 selectExtensionPackage(sharedPkg, privatePkg)
             }
-            .toList()
 
-        if (extPkgs.isEmpty()) return emptyList()
+        if (extPkgs.isEmpty()) return@withContext emptyList()
 
         // Load each extension concurrently and wait for completion
-        return runBlocking {
-            // KMK -->
-            val extStores = getExtensionStores.get()
-            // KMK <--
-            val deferred = extPkgs.map {
-                async {
-                    loadExtension(
-                        context,
-                        it,
-                        // KMK -->
-                        extStores,
-                        // KMK <--
-                    )
+        // KMK -->
+        val extStores = getExtensionStores.get()
+        extPkgs.map {
+            async {
+                try {
+                    loadExtension(context, it, extStores)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    // One broken extension shouldn't keep the app from opening
+                    logcat(LogPriority.ERROR, e) { "Failed to load ${it.packageInfo.packageName}" }
+                    LoadResult.Error
                 }
             }
-            deferred.awaitAll()
         }
+            .awaitAll()
+        // KMK <--
     }
+
+    // KMK -->
+    private fun readPrivateExtension(pkgManager: PackageManager, file: File): ExtensionInfo? {
+        // Just in case, since Android 14+ requires them to be read-only
+        if (file.canWrite()) {
+            file.setReadOnly()
+        }
+
+        val path = file.absolutePath
+        return pkgManager.getPackageArchiveInfo(path, PACKAGE_FLAGS)
+            ?.takeIf { isPackageAnExtension(it) }
+            ?.apply { applicationInfo!!.fixBasePaths(path) }
+            ?.let { ExtensionInfo(packageInfo = it, isShared = false) }
+    }
+    // KMK <--
 
     /**
      * Attempts to load an extension from the given package name. It checks if the extension
@@ -312,7 +328,15 @@ internal object ExtensionLoader {
         if (signatures.isNullOrEmpty()) {
             logcat(LogPriority.WARN) { "Package $pkgName isn't signed" }
             return LoadResult.Error
-        } else if (!trustExtension.isTrusted(pkgInfo, signatures)) {
+        } else if (
+            !trustExtension.isTrusted(
+                pkgInfo,
+                signatures,
+                // KMK -->
+                stores,
+                // KMK <--
+            )
+        ) {
             val extension = Extension.Untrusted(
                 extName,
                 pkgName,
@@ -384,7 +408,10 @@ internal object ExtensionLoader {
             isNsfw = isNsfw,
             sources = sources,
             pkgFactory = appInfo.metaData.getString(METADATA_SOURCE_FACTORY),
-            icon = appInfo.loadIcon(pkgManager),
+            // KMK -->
+            // The screens load it when they show it. Hundreds of icons would take a lot of time and memory here.
+            icon = null,
+            // KMK <--
             isShared = extensionInfo.isShared,
             // KMK -->
             signatureHash = signatures.last(),

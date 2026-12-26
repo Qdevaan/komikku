@@ -33,20 +33,14 @@ class GetExtensionsByType(
             val untrusted = _untrusted
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
 
+            // KMK -->
+            val presentExtensions = (_installed + _untrusted).mapTo(HashSet()) { it.pkgName to it.signatureHash }
+            // KMK <--
             val available = _available
                 .filter { extension ->
-                    _installed.none {
-                        // KMK -->
-                        it.signatureHash == extension.signatureHash &&
-                            // KMK <--
-                            it.pkgName == extension.pkgName
-                    } &&
-                        _untrusted.none {
-                            // KMK -->
-                            it.signatureHash == extension.signatureHash &&
-                                // KMK <--
-                                it.pkgName == extension.pkgName
-                        } &&
+                    // KMK -->
+                    (extension.pkgName to extension.signatureHash) !in presentExtensions &&
+                        // KMK <--
                         (showNsfwSources || !extension.isNsfw)
                 }
                 .flatMap { ext ->

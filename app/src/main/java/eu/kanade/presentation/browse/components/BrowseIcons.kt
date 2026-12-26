@@ -1,6 +1,7 @@
 package eu.kanade.presentation.browse.components
 
 import android.util.DisplayMetrics
+import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -10,9 +11,13 @@ import androidx.compose.material.icons.filled.Dangerous
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -31,7 +36,9 @@ import eu.kanade.presentation.util.rememberResourceBitmapPainter
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.util.ExtensionLoader
+import logcat.LogPriority
 import tachiyomi.core.common.util.lang.withIOContext
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.model.Source
 import tachiyomi.source.local.isLocal
 
@@ -39,14 +46,46 @@ private val defaultModifier = Modifier
     .height(40.dp)
     .aspectRatio(1f)
 
+// KMK -->
+private val sourceIcons = LruCache<Long, ImageBitmap>(200)
+
+private suspend fun loadSourceIcon(source: Source): ImageBitmap? = withIOContext {
+    try {
+        source.icon?.also { sourceIcons.put(source.id, it) }
+    } catch (e: Exception) {
+        logcat(LogPriority.ERROR, e) { "Failed to load the icon of a source" }
+        null
+    }
+}
+// KMK <--
+
 @Composable
 fun SourceIcon(
     source: Source,
     modifier: Modifier = Modifier,
 ) {
-    val icon = source.icon
+    // KMK -->
+    var icon by remember(source.id, source.isStub) { mutableStateOf(sourceIcons[source.id]) }
+    var isLoading by remember(source.id, source.isStub) { mutableStateOf(icon == null) }
+    LaunchedEffect(source.id, source.isStub) {
+        if (isLoading) {
+            icon = loadSourceIcon(source)
+            isLoading = false
+        }
+    }
+    SourceIcon(source, icon, isLoading, modifier)
+}
 
+@Composable
+private fun SourceIcon(
+    source: Source,
+    icon: ImageBitmap?,
+    isLoading: Boolean,
+    modifier: Modifier,
+) {
     when {
+        isLoading && icon == null -> Box(modifier = modifier.then(defaultModifier))
+        // KMK <--
         source.isStub && icon == null -> {
             Image(
                 imageVector = Icons.Filled.Warning,

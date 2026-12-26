@@ -29,6 +29,7 @@ import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.domain.source.service.awaitInitialized
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.util.concurrent.CopyOnWriteArrayList
@@ -50,6 +51,9 @@ class MetadataUpdateJob(private val context: Context, workerParams: WorkerParame
 
     override suspend fun doWork(): Result {
         setForegroundSafely()
+        // KMK -->
+        sourceManager.awaitInitialized()
+        // KMK <--
 
         addMangaToQueue()
 

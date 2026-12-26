@@ -28,6 +28,7 @@ import tachiyomi.domain.chapter.model.NoChaptersException
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.domain.source.service.awaitInitialized
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -56,6 +57,7 @@ class DeepLinkScreenModel(
         // screenModelScope again returns another scope, which is active
         val scope = screenModelScope
         val resolve = (scope + resolveFailed).launchIO {
+            sourceManager.awaitInitialized()
             // KMK <--
             val source = sourceManager.getAll()
                 .filterIsInstance<ResolvableSource>()

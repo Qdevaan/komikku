@@ -32,6 +32,8 @@ import tachiyomi.domain.backup.service.BackupEncryption
 import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.privatelibrary.service.PrivateLibrary
 import tachiyomi.domain.privatelibrary.service.PrivateLibraryPreferences
+import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.domain.source.service.awaitInitialized
 import tachiyomi.domain.storage.service.StorageManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -52,6 +54,9 @@ class BackupCreateJob(private val context: Context, workerParams: WorkerParamete
             ?: return Result.failure()
 
         setForegroundSafely()
+        // KMK -->
+        Injekt.get<SourceManager>().awaitInitialized()
+        // KMK <--
 
         val options = inputData.getBooleanArray(OPTIONS_KEY)?.let { BackupOptions.fromBooleanArray(it) }
             ?: BackupOptions()

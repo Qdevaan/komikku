@@ -22,6 +22,8 @@ import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.runBlocking
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.domain.source.service.awaitInitialized
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.util.concurrent.TimeUnit
@@ -51,6 +53,9 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
         // KMK <--
 
         setForegroundSafely()
+        // KMK -->
+        Injekt.get<SourceManager>().awaitInitialized()
+        // KMK <--
 
         return try {
             SyncManager(context).syncData()

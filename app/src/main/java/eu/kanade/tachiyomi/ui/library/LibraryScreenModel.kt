@@ -864,7 +864,11 @@ class LibraryScreenModel(
             getLibraryManga.subscribe(),
             getLibraryItemPreferencesFlow(),
             downloadCache.changes,
-        ) { libraryManga, preferences, _ ->
+            // KMK -->
+            // The names and languages of the sources aren't known before this
+            sourceManager.isInitialized,
+        ) { libraryManga, preferences, _, _ ->
+            // KMK <--
             libraryManga.map { manga ->
                 // Display mode based on user preference: take it from global library setting or category
                 // KMK -->

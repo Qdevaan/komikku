@@ -60,6 +60,10 @@ class DownloadJob(private val context: Context, workerParams: WorkerParameters) 
     }
 
     override suspend fun doWork(): Result {
+        // KMK -->
+        // The queue is still empty if this job is what started the app
+        downloadManager.awaitRestored()
+        // KMK <--
         var networkCheck = checkNetworkState(
             applicationContext.activeNetworkState(),
             downloadPreferences.downloadOnlyOverWifi.get(),

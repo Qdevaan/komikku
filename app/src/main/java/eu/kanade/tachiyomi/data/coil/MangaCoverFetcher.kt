@@ -38,6 +38,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.domain.source.service.awaitInitialized
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
@@ -166,6 +167,10 @@ class MangaCoverFetcher(
             }
 
             // Fetch from network
+            // KMK -->
+            // Some sources only send covers with their own headers
+            Injekt.get<SourceManager>().awaitInitialized()
+            // KMK <--
             val response = executeNetworkRequest()
             val responseBody = checkNotNull(response.body) { "Null response source" }
             try {

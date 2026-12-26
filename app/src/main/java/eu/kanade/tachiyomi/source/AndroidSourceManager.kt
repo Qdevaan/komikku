@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -82,6 +83,12 @@ class AndroidSourceManager(
 
     init {
         scope.launch {
+            // KMK -->
+            // The list is empty before this, which would look like there are no extensions
+            extensionManager.isInitialized.first { it }
+            // Read all at once, instead of one query for every source
+            val knownStubSources = sourceRepository.subscribeAll().first().associateByTo(HashMap()) { it.id }
+            // KMK <--
             extensionManager.installedExtensionsFlow
                 // SY -->
                 .combine(exhPreferences.enableExhentai.changes()) { extensions, enableExhentai ->
@@ -140,7 +147,10 @@ class AndroidSourceManager(
                             // KMK <--
                         }.forEach {
                             mutableMap[it.id] = it
-                            registerStubSource(StubSource.from(it))
+                            // KMK -->
+                            val stubSource = StubSource.from(it)
+                            if (knownStubSources.put(it.id, stubSource) != stubSource) registerStubSource(stubSource)
+                            // KMK <--
                         }
                     }
                     sourcesMapFlow.value = mutableMap
@@ -224,7 +234,7 @@ class AndroidSourceManager(
     override fun getOnlineSources() = sourcesMapFlow.value.values.filterIsInstance<HttpSource>()
 
     override fun getStubSources(): List<StubSource> {
-        val onlineSourceIds = getOnlineSources().map { it.id }
+        val onlineSourceIds = getOnlineSources()./* KMK --> */ mapTo(HashSet()) /* KMK <-- */ { it.id }
         return stubSourcesMap.values.filterNot { it.id in onlineSourceIds }
     }
 
